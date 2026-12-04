@@ -65,7 +65,8 @@ fun SettingsScreen(
     onNavigateToHijriConverter: (() -> Unit)? = null,
     onNavigateToAbout: (() -> Unit)? = null,
     onNavigateToWatch: (() -> Unit)? = null,
-    onNavigateToAdhanSound: (() -> Unit)? = null
+    onNavigateToAdhanSound: (() -> Unit)? = null,
+    onNavigateToNotifMode: (() -> Unit)? = null
 ) {
     val contextApp = LocalContext.current.applicationContext
     val vibration by viewModel.vibrationEnabled.collectAsState()
@@ -101,6 +102,7 @@ fun SettingsScreen(
         onVibrationOnly = { viewModel.updateVibrationOnly(it) },
         alertMode = alertMode,
         onAlertMode = { viewModel.updateAlertMode(it) },
+        onNotifMode = onNavigateToNotifMode,
         fontTitle = appFont.localizedTitle(),
         themeTitle = themeTitle,
         onBack = onBack,
@@ -210,6 +212,7 @@ fun SettingsContent(
     onVibrationOnly: (Boolean) -> Unit = {},
     alertMode: Int = 0,
     onAlertMode: (Int) -> Unit = {},
+    onNotifMode: (() -> Unit)? = null,
     adhanSummary: String? = null,
     onAdhanSound: (() -> Unit)? = null,
     onPickFont: () -> Unit,
@@ -283,7 +286,9 @@ fun SettingsContent(
                         onClick = onAdhanSound
                     )
                 }
-                // 3.7.0 (his call): one notification mode instead of two separate switches.
+                // 3.7.1 (his request): the three alert-mode radios moved into their own sub-page
+                // (NotifModeScreen), same pattern as نغمة الإشعار/صوت الأذان; this row navigates and
+                // shows the current choice as its summary, refreshed from viewModel.alertMode.
                 OneUIRow(
                     title = L10n.t(S.NotifModeTitle),
                     summary = when (alertMode) {
@@ -291,19 +296,10 @@ fun SettingsContent(
                         com.example.utils.NotifPrefs.MODE_SILENT -> L10n.t(S.NotifModeSilent)
                         else -> L10n.t(S.NotifModeSound)
                     },
-                    leading = { OneUIIconBadge(if (alertMode == com.example.utils.NotifPrefs.MODE_SILENT) Icons.Outlined.VolumeOff else Icons.Outlined.Vibration) }
+                    leading = { OneUIIconBadge(if (alertMode == com.example.utils.NotifPrefs.MODE_SILENT) Icons.Outlined.VolumeOff else Icons.Outlined.Vibration) },
+                    trailing = { ChevronIcon() },
+                    onClick = onNotifMode
                 )
-                for (option in listOf(
-                    com.example.utils.NotifPrefs.MODE_SOUND_VIBRATE to L10n.t(S.NotifModeSound),
-                    com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY to L10n.t(S.NotifModeVibrate),
-                    com.example.utils.NotifPrefs.MODE_SILENT to L10n.t(S.NotifModeSilent)
-                )) {
-                    OneUIRow(
-                        title = option.second,
-                        leading = { androidx.compose.material3.RadioButton(selected = alertMode == option.first, onClick = null) },
-                        onClick = com.example.utils.AppHaptics.tap { onAlertMode(option.first) }
-                    )
-                }
                 val hapticCtx = androidx.compose.ui.platform.LocalContext.current
                 val reminderCtx = androidx.compose.ui.platform.LocalContext.current
                 var reminderCard by androidx.compose.runtime.remember {

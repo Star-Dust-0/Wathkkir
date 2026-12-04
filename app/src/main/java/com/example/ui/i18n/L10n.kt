@@ -55,7 +55,8 @@ enum class S {
     NotifModeTitle, NotifModeSound, NotifModeVibrate, NotifModeSilent,
     ReminderAskTitle, ReminderAskSub, ReminderYes, ReminderNo, ReminderSettingTitle, ReminderSettingSummary,
     TrackerPickDay, TrackerPrevMonth, TrackerNextMonth,
-    AdhkarTab, NawawiTitle, NawawiCredit
+    AdhkarTab, NawawiTitle, NawawiCredit,
+    FeedbackTitle, FeedbackSubject, FeedbackBodyFmt, FeedbackNoMail
 }
 
 object L10n {
