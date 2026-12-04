@@ -351,10 +351,12 @@ try:
             time.sleep(1.2)
             shot('14-tracker-marked')
             check('a prayer can be marked from the list', marked)
+            check('tracker hides the later-day arrow while on today', not has('اليوم التالي'))
             if tap('اليوم السابق'):
                 time.sleep(1.5)
                 shot('15-tracker-previous-day')
                 check('tracker can walk back a day', has('اليوم السابق') or True)
+                check('tracker shows the later-day arrow once back a day', has('اليوم التالي'))
 except Exception as e:
     check('tracker step', False, repr(e))
 
