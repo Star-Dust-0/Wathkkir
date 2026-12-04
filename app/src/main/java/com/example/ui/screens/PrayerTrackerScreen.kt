@@ -346,7 +346,8 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
             }
             Spacer(Modifier.height(12.dp))
             com.example.ui.oneui.OneUIButton(L10n.t(S.PrayerTrackerToday), { onPick(Calendar.getInstance()) }, Modifier.fillMaxWidth(), false)
-            Spacer(Modifier.height(16.dp))
+            // Clear of the gesture bar, which sat over the button in the emulator frame.
+            Spacer(Modifier.height(40.dp))
         }
     }
 }
