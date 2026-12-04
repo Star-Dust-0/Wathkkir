@@ -31,6 +31,11 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
     val onlyFavorites: StateFlow<Boolean> = _onlyFavorites.asStateFlow()
     fun setOnlyFavorites(v: Boolean) { _onlyFavorites.value = v }
 
+    // 3.7.0: which book the chapter list shows (Hisn al-Muslim or al-Adhkar al-Nawawiyya).
+    private val _library = MutableStateFlow(HISN_LIBRARY)
+    val library: StateFlow<String> = _library.asStateFlow()
+    fun setLibrary(v: String) { _library.value = v }
+
     val chapters: StateFlow<List<HisnChapter>> = dao.chapters()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val allItems: StateFlow<List<HisnItem>> = dao.allItems()

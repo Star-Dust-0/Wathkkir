@@ -24,7 +24,10 @@ import androidx.compose.material.icons.outlined.MoreTime
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
@@ -61,10 +64,14 @@ fun SettingsScreen(
     onNavigateToOptionalTimes: (() -> Unit)? = null,
     onNavigateToHijriConverter: (() -> Unit)? = null,
     onNavigateToAbout: (() -> Unit)? = null,
-    onNavigateToWatch: (() -> Unit)? = null
+    onNavigateToWatch: (() -> Unit)? = null,
+    onNavigateToAdhanSound: (() -> Unit)? = null,
+    onNavigateToNotifMode: (() -> Unit)? = null
 ) {
     val contextApp = LocalContext.current.applicationContext
     val vibration by viewModel.vibrationEnabled.collectAsState()
+    val vibrationOnly by viewModel.vibrationOnly.collectAsState()
+    val alertMode: Int by viewModel.alertMode.collectAsState()
     val toneState by viewModel.notificationSound.collectAsState()
     val toneSummary = remember(toneState) { com.example.utils.NotifPrefs.toneTitle(contextApp) ?: L10n.t(S.Default) }
     val appFont by viewModel.appFont.collectAsState()
@@ -89,6 +96,13 @@ fun SettingsScreen(
 
     SettingsContent(
         vibration = vibration,
+        vibrationOnly = vibrationOnly,
+        adhanSummary = com.example.utils.AdhanSounds.label(contextApp, com.example.utils.AdhanSounds.selected(contextApp)),
+        onAdhanSound = onNavigateToAdhanSound,
+        onVibrationOnly = { viewModel.updateVibrationOnly(it) },
+        alertMode = alertMode,
+        onAlertMode = { viewModel.updateAlertMode(it) },
+        onNotifMode = onNavigateToNotifMode,
         fontTitle = appFont.localizedTitle(),
         themeTitle = themeTitle,
         onBack = onBack,
@@ -194,6 +208,13 @@ fun SettingsContent(
     onBack: () -> Unit,
     onVibration: (Boolean) -> Unit,
     toneSummary: String,
+    vibrationOnly: Boolean = false,
+    onVibrationOnly: (Boolean) -> Unit = {},
+    alertMode: Int = 0,
+    onAlertMode: (Int) -> Unit = {},
+    onNotifMode: (() -> Unit)? = null,
+    adhanSummary: String? = null,
+    onAdhanSound: (() -> Unit)? = null,
     onPickFont: () -> Unit,
     fontScale: Float = 1f,
     onScaleChange: (Float) -> Unit = {},
@@ -255,13 +276,35 @@ fun SettingsContent(
                     trailing = { ChevronIcon() },
                     onClick = onPickSound
                 )
+                if (onAdhanSound != null) {
+                    OneUIDivider(70.dp)
+                    OneUIRow(
+                        title = L10n.t(S.AdhanSoundTitle),
+                        summary = adhanSummary,
+                        leading = { OneUIIconBadge(Icons.Outlined.VolumeUp) },
+                        trailing = { ChevronIcon() },
+                        onClick = onAdhanSound
+                    )
+                }
+                // 3.7.1 (his request): the three alert-mode radios moved into their own sub-page
+                // (NotifModeScreen), same pattern as نغمة الإشعار/صوت الأذان; this row navigates and
+                // shows the current choice as its summary, refreshed from viewModel.alertMode.
                 OneUIRow(
-                    title = when (L10n.lang) { com.example.ui.i18n.Lang.AR -> "الاهتزاز للإشعارات"; com.example.ui.i18n.Lang.EN -> "Notification vibration"; else -> L10n.t(S.Vibration) },
-                    leading = { OneUIIconBadge(Icons.Outlined.Vibration) },
-                    trailing = { OneUISwitch(vibration, onVibration) },
-                    onClick = com.example.utils.AppHaptics.tap { onVibration(!vibration) }
+                    title = L10n.t(S.NotifModeTitle),
+                    summary = when (alertMode) {
+                        com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY -> L10n.t(S.NotifModeVibrate)
+                        com.example.utils.NotifPrefs.MODE_SILENT -> L10n.t(S.NotifModeSilent)
+                        else -> L10n.t(S.NotifModeSound)
+                    },
+                    leading = { OneUIIconBadge(if (alertMode == com.example.utils.NotifPrefs.MODE_SILENT) Icons.Outlined.VolumeOff else Icons.Outlined.Vibration) },
+                    trailing = { ChevronIcon() },
+                    onClick = onNotifMode
                 )
                 val hapticCtx = androidx.compose.ui.platform.LocalContext.current
+                val reminderCtx = androidx.compose.ui.platform.LocalContext.current
+                var reminderCard by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(com.example.utils.NotifPrefs.prayerReminderCard(reminderCtx))
+                }
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.example.utils.AppHaptics.load(hapticCtx) }
                 val hapticOn = com.example.utils.AppHaptics.enabled
                 OneUIRow(
@@ -269,6 +312,22 @@ fun SettingsContent(
                     leading = { OneUIIconBadge(Icons.Outlined.TouchApp) },
                     trailing = { OneUISwitch(hapticOn, { com.example.utils.AppHaptics.set(hapticCtx, it) }) },
                     onClick = com.example.utils.AppHaptics.tap { com.example.utils.AppHaptics.set(hapticCtx, !hapticOn) }
+                )
+                OneUIDivider(70.dp)
+                OneUIRow(
+                    title = L10n.t(S.ReminderSettingTitle),
+                    summary = L10n.t(S.ReminderSettingSummary),
+                    leading = { OneUIIconBadge(Icons.Outlined.EventAvailable) },
+                    trailing = {
+                        OneUISwitch(reminderCard, {
+                            reminderCard = it
+                            com.example.utils.NotifPrefs.setPrayerReminderCard(reminderCtx, it)
+                        })
+                    },
+                    onClick = {
+                        reminderCard = !reminderCard
+                        com.example.utils.NotifPrefs.setPrayerReminderCard(reminderCtx, reminderCard)
+                    }
                 )
             }
         }

@@ -91,6 +91,18 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             // enforces the timeout (API 26+), so it also works when the app process is gone. This applies
             // to the full-screen style too: the alert never lingers in the notification list.
             builder.setTimeoutAfter(5 * 60 * 1000L)
+            // 3.7.0 (his request): "تم أداء الصلاة" straight from the adhan and the iqama notification,
+            // marking the prayer in متتبع الصلوات for the day the notification belongs to.
+            val doneIntent = PendingIntent.getBroadcast(
+                context, 800 + prayer + kind * 10,
+                Intent(context, com.example.receiver.NotificationActionReceiver::class.java)
+                    .setAction(com.example.receiver.NotificationActionReceiver.ACTION_PRAYER_DONE)
+                    .putExtra(com.example.receiver.NotificationActionReceiver.EXTRA_PRAYER, prayer)
+                    .putExtra(com.example.receiver.NotificationActionReceiver.EXTRA_DATE, com.example.utils.PrayerTrackerStore.todayKey())
+                    .putExtra("NOTIFICATION_ID", 400 + prayer + kind * 10),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, L10n.t(S.PrayerDone), doneIntent)
         }
         if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.fullScreen(context, prayer)) {
             val fsIntent = PendingIntent.getActivity(
@@ -140,14 +152,25 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             if (isIqama) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_HIGH
         )
         channel.setShowBadge(true)
-        return if (own) {
-            com.example.utils.NotifPrefs.configureChannel(
-                context, nm, channel,
-                PrayerAlertStore.effectiveTone(context, prayer), PrayerAlertStore.effectiveVibration(context, prayer)
+        // 3.7.0: a prayer with its own choice gets its own channel and follows it exactly - a custom
+        // adhan, the app settings it follows, or silence. Channels without an own choice stay shared
+        // and follow the app settings, so one prayer's custom adhan never leaks into the others.
+        val appTone = if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) ""
+        else if (isIqama) com.example.utils.NotifPrefs.tone(context)
+        else com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
+        val appVibOnly = com.example.utils.NotifPrefs.vibrationOnly(context)
+        val appVib = com.example.utils.NotifPrefs.vibration(context)
+        if (own) {
+            val silent = if (isIqama) PrayerAlertStore.soundMode(context, prayer) == PrayerAlertStore.SOUND_NOTIFY_ONLY
+            else PrayerAlertStore.alertSilent(context, prayer)
+            val tone = if (silent) "" else if (isIqama) appTone else PrayerAlertStore.alertTone(context, prayer)
+            return com.example.utils.NotifPrefs.configureChannel(
+                context, nm, channel, tone,
+                PrayerAlertStore.alertVibrate(context, prayer),
+                if (silent) true else PrayerAlertStore.alertVibOnly(context, prayer)
             )
-        } else {
-            com.example.utils.NotifPrefs.configureChannel(context, nm, channel)
         }
+        return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly)
     }
 
     private fun enableDnd(context: Context) = Companion.enableDnd(context)

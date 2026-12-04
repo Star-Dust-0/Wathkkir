@@ -3,6 +3,7 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.AdsClick
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.foundation.background
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -80,7 +81,7 @@ val oneUITabs: List<BottomTab> = listOf(
     BottomTab("prayer", L10n.t(S.PrayerTab)) { c ->
         Icon(Icons.Outlined.Mosque, null, Modifier.size(24.dp), tint = c)
     },
-    BottomTab("hisn", L10n.t(S.HisnTab)) { c ->
+    BottomTab("hisn", L10n.t(S.AdhkarTab)) { c ->
         Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(24.dp), tint = c)
     },
     BottomTab("azkar", L10n.t(S.AzkarTab)) { c ->
@@ -99,6 +100,7 @@ val oneUIDrawerItems: List<OneUIDrawerItem> = listOf(
     OneUIDrawerItem("hijri_converter", L10n.t(S.HijriConvTitle), Icons.Outlined.DateRange, Color(4284061916L)),
     OneUIDrawerItem("qibla", L10n.t(S.QiblaTitle), Icons.Outlined.Explore, Color(4280391411L)),
     OneUIDrawerItem("tasbeeh", L10n.t(S.TasbeehTab), Icons.Outlined.AdsClick, Color(4290617322L)),
+    OneUIDrawerItem("prayer_tracker", L10n.t(S.PrayerTrackerTitle), Icons.Outlined.CheckCircle, Color(4290617322L)),
     OneUIDrawerItem("fajr_alarm", L10n.t(S.FajrAlarm), Icons.Outlined.Alarm, Color(0xFFE5B455)),
     OneUIDrawerItem("settings", L10n.t(S.Settings), Icons.Outlined.Settings, Color(4287669422L)),
     OneUIDrawerItem("about", L10n.t(S.About), Icons.Outlined.Info, Color(4287532691L))
@@ -226,7 +228,9 @@ fun MainScreen(viewModel: MainViewModel) {
                         onNavigateToOptionalTimes = { navController.navigate("optional_times") },
                         onNavigateToHijriConverter = { navController.navigate("hijri_converter") },
                         onNavigateToAbout = { navController.navigate("about") },
-                        onNavigateToWatch = { navController.navigate("watch_settings") }
+                        onNavigateToWatch = { navController.navigate("watch_settings") },
+                        onNavigateToAdhanSound = { navController.navigate("adhan_sound") },
+                        onNavigateToNotifMode = { navController.navigate("notif_mode") }
                     )
                 }
                 framed("optional_times") {
@@ -247,7 +251,10 @@ fun MainScreen(viewModel: MainViewModel) {
                     FajrAlarmSettingsScreen(fajrAlarmVm) { navController.popBackStack() }
                 }
                 framed("watch_settings") { WatchSettingsScreen { navController.popBackStack() } }
+                framed("adhan_sound") { AdhanSoundScreen { navController.popBackStack() } }
+                framed("notif_mode") { NotifModeScreen(viewModel) { navController.popBackStack() } }
                 framed("tasbeeh") { TasbeehScreen(viewModel) { navController.popBackStack() } }
+                framed("prayer_tracker") { PrayerTrackerScreen { navController.popBackStack() } }
                 framed("about") { AboutScreen { navController.popBackStack() } }
             }
             }

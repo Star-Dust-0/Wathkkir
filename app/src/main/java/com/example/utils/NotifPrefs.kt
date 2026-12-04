@@ -16,7 +16,16 @@ object NotifPrefs {
     private const val K_TONE = "notification_sound"          // "default" or a uri string
     private const val K_TITLE = "notification_sound_title"
     private const val K_VIB = "vibration_enabled"
+    private const val K_VIB_ONLY = "vibration_only"
     private const val K_MIGRATED = "notif_unified_v330"
+    private const val K_MODE = "alert_mode"
+    private const val K_MODE_MIGRATED = "alert_mode_v370"
+    private const val K_REMINDER_CARD = "prayer_reminder_card"
+
+    // 3.7.0 (his call): one notification mode instead of two separate switches.
+    const val MODE_SOUND_VIBRATE = 0
+    const val MODE_VIBRATE_ONLY = 1
+    const val MODE_SILENT = 2
 
     private fun sp(c: Context) = c.applicationContext.getSharedPreferences(APP, Context.MODE_PRIVATE)
 
@@ -56,11 +65,77 @@ object NotifPrefs {
         android.media.RingtoneManager.getRingtone(c, Uri.parse(uri))?.getTitle(c)
     } catch (_: Throwable) { null }
 
+    /** The notification mode: sound + vibration, vibration only, or a silent notification. */
     @JvmStatic
-    fun vibration(c: Context): Boolean { migrate(c); return sp(c).getBoolean(K_VIB, true) }
+    fun alertMode(c: Context): Int {
+        migrate(c)
+        migrateMode(c)
+        return sp(c).getInt(K_MODE, MODE_SOUND_VIBRATE).coerceIn(MODE_SOUND_VIBRATE, MODE_SILENT)
+    }
 
     @JvmStatic
-    fun setVibration(c: Context, on: Boolean) { migrate(c); sp(c).edit().putBoolean(K_VIB, on).apply(); refreshChannels(c) }
+    fun setAlertMode(c: Context, mode: Int) {
+        migrate(c)
+        migrateMode(c)
+        sp(c).edit().putInt(K_MODE, mode.coerceIn(MODE_SOUND_VIBRATE, MODE_SILENT)).apply()
+        refreshChannels(c)
+    }
+
+    /** One-time: the two old switches (vibration on/off, vibration only) become one mode, so no
+     *  existing install starts behaving differently under the user. */
+    @JvmStatic
+    fun migrateMode(c: Context) {
+        val s = sp(c)
+        if (s.getBoolean(K_MODE_MIGRATED, false)) return
+        val mode = when {
+            s.getBoolean(K_VIB_ONLY, false) -> MODE_VIBRATE_ONLY
+            !s.getBoolean(K_VIB, true) -> MODE_SILENT
+            else -> MODE_SOUND_VIBRATE
+        }
+        s.edit().putInt(K_MODE, mode).putBoolean(K_MODE_MIGRATED, true).apply()
+    }
+
+    /** 3.7.0 (his call): the prayer-tracker reminder card on the home screen, on by default.
+     *  It only shows or hides the card; the notification action keeps marking the prayer
+     *  whether it is on or off. */
+    @JvmStatic
+    fun prayerReminderCard(c: Context): Boolean = sp(c).getBoolean(K_REMINDER_CARD, true)
+
+    @JvmStatic
+    fun setPrayerReminderCard(c: Context, on: Boolean) {
+        sp(c).edit().putBoolean(K_REMINDER_CARD, on).apply()
+    }
+
+    /** "" when the mode keeps notifications silent. */
+    @JvmStatic
+    fun effectiveTone(c: Context): String = if (alertMode(c) == MODE_SILENT) "" else tone(c)
+
+    @JvmStatic
+    fun vibration(c: Context): Boolean = alertMode(c) != MODE_SILENT
+
+    @JvmStatic
+    fun setVibration(c: Context, on: Boolean) {
+        val mode = alertMode(c)
+        setAlertMode(c, when {
+            !on -> MODE_SILENT
+            mode == MODE_SILENT -> MODE_SOUND_VIBRATE
+            else -> mode
+        })
+    }
+
+    /** 3.7.0: alerts vibrate and stay silent - no tone at all on the notification channels. */
+    @JvmStatic
+    fun vibrationOnly(c: Context): Boolean = alertMode(c) == MODE_VIBRATE_ONLY
+
+    @JvmStatic
+    fun setVibrationOnly(c: Context, on: Boolean) {
+        val mode = alertMode(c)
+        setAlertMode(c, when {
+            on -> MODE_VIBRATE_ONLY
+            mode == MODE_VIBRATE_ONLY -> MODE_SOUND_VIBRATE
+            else -> mode
+        })
+    }
 
     /** Applies the current values to every notification channel right away. */
     @JvmStatic
@@ -74,12 +149,12 @@ object NotifPrefs {
      *  are therefore part of the channel id: default values keep the original id, any other
      *  combination gets "<base>_s<hash>". Changing a setting means a different id (fresh channel). */
     @JvmStatic
-    fun variantId(base: String, tone: String, vib: Boolean): String =
-        if (tone.isEmpty() && vib) base else base + "_s" + Integer.toHexString("$tone|$vib".hashCode())
+    fun variantId(base: String, tone: String, vib: Boolean, vibOnly: Boolean = false): String =
+        if (tone.isEmpty() && vib && !vibOnly) base else base + "_s" + Integer.toHexString("$tone|$vib|$vibOnly".hashCode())
 
     /** The channel id to post to, for the global tone/vibration. */
     @JvmStatic
-    fun channelId(c: Context, base: String): String = variantId(base, tone(c), vibration(c))
+    fun channelId(c: Context, base: String): String = variantId(base, effectiveTone(c), vibration(c), vibrationOnly(c))
 
     /** Deletes every variant of [base] (the plain id and "_s<hash>" ones) except [keep]. */
     @JvmStatic
@@ -96,26 +171,34 @@ object NotifPrefs {
     /** Creates the channel with the global tone/vibration; returns the id to post to. */
     @JvmStatic
     fun configureChannel(c: Context, nm: NotificationManager?, ch: NotificationChannel): String =
-        configureChannel(c, nm, ch, tone(c), vibration(c))
+        configureChannel(c, nm, ch, effectiveTone(c), vibration(c), vibrationOnly(c))
 
     /** Same, with explicit values (used for a prayer that has its own tone/vibration). */
     @JvmStatic
-    fun configureChannel(c: Context, nm: NotificationManager?, ch: NotificationChannel, tone: String, vib: Boolean): String {
-        val id = variantId(ch.id, tone, vib)
+    fun configureChannel(
+        c: Context,
+        nm: NotificationManager?,
+        ch: NotificationChannel,
+        tone: String,
+        vib: Boolean,
+        vibOnly: Boolean = vibrationOnly(c)
+    ): String {
+        val id = variantId(ch.id, tone, vib, vibOnly)
         if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return id
         if (nm.getNotificationChannel(id) == null) {
             val n = NotificationChannel(id, ch.name, ch.importance)
             n.description = ch.description
             n.setShowBadge(ch.canShowBadge())
-            if (tone.isNotEmpty()) {
+            // Vibration-only: no sound at all, so the alert is felt and never heard.
+            if (tone.isNotEmpty() && !vibOnly) {
                 n.setSound(
                     Uri.parse(tone),
                     android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
                 )
             }
-            n.enableVibration(vib)
+            n.enableVibration(vib || vibOnly)
             nm.createNotificationChannel(n)
-            android.util.Log.i("NotifPrefs", "created channel $id vib=$vib tone=$tone")
+            android.util.Log.i("NotifPrefs", "created channel $id vib=$vib vibOnly=$vibOnly tone=$tone")
         }
         deleteVariants(nm, ch.id, id)
         return id
