@@ -587,6 +587,19 @@ try:
 except Exception as e:
     check('reminder card step', False, repr(e))
 
+# --- 11) the reminder card in dark mode: same OneUIButton styles, theme-aware ------------------
+try:
+    adb('shell', 'rm', '-f', '/data/data/%s/shared_prefs/prayer_tracker.xml' % pkg)
+    adb('shell', 'cmd', 'uimode', 'night', 'yes')
+    time.sleep(2)
+    launch(); time.sleep(4)
+    shot('33-reminder-card-dark')
+    check('reminder card shows in dark mode', has('هل صليت') and has('نعم، صليت') and has('لا'))
+    adb('shell', 'cmd', 'uimode', 'night', 'no')
+    time.sleep(2)
+except Exception as e:
+    check('reminder card dark step', False, repr(e))
+
 print('PREFS app_prefs', json.dumps(prefs('app_prefs'), ensure_ascii=False), flush=True)
 print('PREFS tasbeeh_prefs', json.dumps(prefs('tasbeeh_prefs'), ensure_ascii=False), flush=True)
 print('PREFS adhan_prefs', json.dumps(prefs('adhan_prefs'), ensure_ascii=False), flush=True)
