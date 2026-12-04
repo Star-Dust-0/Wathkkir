@@ -37,7 +37,6 @@ import com.example.ui.i18n.S
 import com.example.ui.oneui.OneUICard
 import com.example.ui.oneui.OneUIDivider
 import com.example.ui.oneui.OneUIIconAction
-import com.example.ui.oneui.OneUIIconBadge
 import com.example.ui.oneui.OneUIRow
 import com.example.ui.oneui.OneUIScreen
 import com.example.ui.oneui.SectionLabel
@@ -114,7 +113,8 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
                             hasCome -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        leading = { OneUIIconBadge(if (isDone) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked) },
+                        // The trailing status icon is the only mark on the row: the leading badge that
+                        // repeated it was removed on his instruction (it read as a second checkbox).
                         trailing = {
                             if (hasCome) {
                                 Icon(
