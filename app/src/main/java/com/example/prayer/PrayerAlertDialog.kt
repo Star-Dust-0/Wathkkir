@@ -319,19 +319,6 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                             .padding(6.dp)
                     )
                 }
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Vibration, null, tint = cs.primary)
-                        Spacer(Modifier.width(10.dp))
-                        Text(L10n.t(S.VibrateDuringAlarm), color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    }
-                    OneUISwitch(PrayerAlertStore.effectiveVibration(context, prayer), { PrayerAlertStore.setVibrationOverride(context, prayer, it); tick++ })
-                }
 
             }
         }

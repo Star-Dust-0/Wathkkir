@@ -233,8 +233,8 @@ try:
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
             if choose('اهتزاز فقط'):
                 time.sleep(1.2)
-                shot('12-vibration-only')
-                check('vibration-only switch toggles', prefs('app_prefs').get('vibration_only') == 'true')
+                shot('12-notification-mode')
+                check('vibration-only mode is saved', prefs('app_prefs').get('alert_mode') == '1')
 except Exception as e:
     check('settings step', False, repr(e))
 
@@ -272,7 +272,7 @@ try:
         shot('16-prayer-sound-follow')
         check('sheet offers the three sound choices',
               all(has(x) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
-        check('follow row says what it will play', has('هيشتغل:'))
+        check('follow row says what it will play', has('يتبع:'))
         if tap('إشعار فقط'):
             time.sleep(1.5)
             shot('17-prayer-sound-notify-only')
