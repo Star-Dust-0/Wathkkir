@@ -44,6 +44,7 @@ enum class S {
     AdhanAlertType, AlertTypeNotification, AlertTypeFullScreen, ExactAlarmDeniedTitle, ExactAlarmDeniedBody,
     HisnLibraryNawawi, TasbeehCustomTarget, TasbeehTargetTitle, TasbeehTargetHint, TasbeehTargetRange,
     AdhanSoundTitle, AdhanSoundNote, AdhanDefaultBadge, AdhanTakbirOnly, AdhanAddCustom, AdhanCustomSub,
+    AdhanCustomTitle,
     AdhanNotBundled, AdhanPreview, AdhanMakki, AdhanMadani, AdhanMasri, AdhanQudsi, AdhanAlafasy, AdhanQatami,
     VibrationOnly, VibrationOnlySub,
     PrayerTrackerTitle, PrayerTrackerToday, PrayerTrackerPrevDay, PrayerTrackerNextDay, PrayerTrackerDone,

@@ -103,6 +103,10 @@ fun AdhanSoundScreen(onBack: () -> Unit) {
                     if (index > 0) OneUIDivider(70.dp)
                     val bundled = remember(revision, entry.id) { AdhanSounds.isBundled(context, entry.id) }
                     val takbir = remember(revision, entry.id) { AdhanSounds.takbirOnly(context, entry.id) }
+                    val takbirToggle: ((Boolean) -> Unit)? = if (bundled) ({ on: Boolean ->
+                        AdhanSounds.setTakbirOnly(context, entry.id, on)
+                        revision++
+                    }) else null
                     val isSelected = selected == entry.id
                     OneUIRow(
                         title = AdhanSounds.label(context, entry.id),
@@ -133,10 +137,7 @@ fun AdhanSoundScreen(onBack: () -> Unit) {
                                         fontSize = 13.sp
                                     )
                                     androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
-                                    OneUISwitch(takbir, if (bundled) { on ->
-                                        AdhanSounds.setTakbirOnly(context, entry.id, on)
-                                        revision++
-                                    } else null)
+                                    OneUISwitch(takbir, takbirToggle)
                                 }
                             }
                         },
