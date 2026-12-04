@@ -20,6 +20,7 @@ object NotifPrefs {
     private const val K_MIGRATED = "notif_unified_v330"
     private const val K_MODE = "alert_mode"
     private const val K_MODE_MIGRATED = "alert_mode_v370"
+    private const val K_REMINDER_CARD = "prayer_reminder_card"
 
     // 3.7.0 (his call): one notification mode instead of two separate switches.
     const val MODE_SOUND_VIBRATE = 0
@@ -92,6 +93,17 @@ object NotifPrefs {
             else -> MODE_SOUND_VIBRATE
         }
         s.edit().putInt(K_MODE, mode).putBoolean(K_MODE_MIGRATED, true).apply()
+    }
+
+    /** 3.7.0 (his call): the prayer-tracker reminder card on the home screen, on by default.
+     *  It only shows or hides the card; the notification action keeps marking the prayer
+     *  whether it is on or off. */
+    @JvmStatic
+    fun prayerReminderCard(c: Context): Boolean = sp(c).getBoolean(K_REMINDER_CARD, true)
+
+    @JvmStatic
+    fun setPrayerReminderCard(c: Context, on: Boolean) {
+        sp(c).edit().putBoolean(K_REMINDER_CARD, on).apply()
     }
 
     /** "" when the mode keeps notifications silent. */
