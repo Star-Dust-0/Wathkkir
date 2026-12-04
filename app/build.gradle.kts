@@ -12,7 +12,7 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 23
     targetSdk = 36
-    versionCode = 87
+    versionCode = 88
     versionName = "3.7"
   }
 
