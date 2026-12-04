@@ -98,19 +98,26 @@ def long_press(desc):
 
 
 def scroll_dialog():
-    """Scroll inside an open dialog: a swipe over the scrim would dismiss it, so start the swipe
-    just above the dialog's Cancel button and move up from there."""
+    """Scroll the open sheet itself. A swipe over the scrim dismisses it, and the sheet can be
+    taller than the screen, so swipe inside the last scrollable node in the hierarchy (the sheet
+    is drawn after the screen behind it)."""
     root = ET.fromstring(tree())
+    boxes = []
     for n in root.iter('node'):
-        if n.get('text') in ('إلغاء', 'Cancel'):
+        if n.get('scrollable') == 'true':
             b = rect(n)
-            if len(b) == 4 and b[1] > 300:
-                cx = (b[0] + b[2]) // 2
-                y0 = b[1] - 60
-                y1 = max(y0 - 520, 140)
-                adb('shell', 'input', 'swipe', str(cx), str(y0), str(cx), str(y1), '400')
-                time.sleep(.8)
-                return True
+            if len(b) == 4 and b[0] < b[2] and b[1] < b[3]:
+                boxes.append(b)
+    if boxes:
+        b = boxes[-1]
+        cx = (b[0] + b[2]) // 2
+        y0, y1 = b[3] - 80, b[1] + 100
+        if y0 > y1 + 60:
+            adb('shell', 'input', 'swipe', str(cx), str(y0), str(cx), str(y1), '500')
+            time.sleep(.9)
+            return True
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '800', '500')
+    time.sleep(.9)
     return False
 
 
@@ -298,7 +305,10 @@ try:
     if long_press('bell_2'):
         time.sleep(2)
         # the sound section sits below the sheet's first card, so scroll the sheet itself
-        scroll_dialog(); scroll_dialog(); time.sleep(.6)
+        for _ in range(4):
+            if find("يتبع إعدادات التطبيق", tries=1): break
+            scroll_dialog()
+        time.sleep(.5)
         shot('16-prayer-sound-follow')
         check('follow row says what it will play', find('يتبع:', tries=3))
         check('sheet offers the three sound choices',
