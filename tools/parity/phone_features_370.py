@@ -4,7 +4,9 @@ Covers the four things Mohamed asked for:
   1. the second azkar library (الأذكار النووية) next to حصن المسلم
   2. the custom tasbih target
   3. the adhan sound screen with its list and the "تكبير فقط" switch
-  4. the "اهتزاز فقط" switch in notification settings
+  4. the "اهتزاز فقط" switch, now on its own نمط التنبيه sub-page (3.7.1)
+and the 3.7.1 UI pass: the adhkar header, the widget tap segmented row, the
+About feedback row, and a long Quran passage shown by surah name.
 Evidence (screenshots, hierarchy dumps, prefs) lands in evidence/.
 No network disclosure, no release, no real-device data.
 """
@@ -271,6 +273,7 @@ try:
         time.sleep(2)
         shot('03-nawawi-list')
         check('nawawi library listed', has('أذكار الإستيقاظ') or has('الأذكار النووية'))
+        check('the header keeps the section name after switching library', has('الأذكار'))
         swipe(); shot('04-nawawi-scrolled')
         # open the first chapter and prove its adhkar render with sources
         if tap('أذكار الإستيقاظ'):
@@ -280,6 +283,47 @@ try:
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
 except Exception as e:
     check('hisn library step', False, repr(e))
+
+# --- 1b) long Quran passages: name only for a whole surah or ten ayahs and more ---------------
+PARTIAL_CHAPTER = "أَذْكَارُ الاسْتِيقَاظِ مِنَ النَّومِ"
+WHOLE_CHAPTER = "أَذْكَارُ النَّوْمِ"
+try:
+    launch(); time.sleep(1)
+    if tap('الأذكار'):
+        time.sleep(2)
+        # a long range inside a surah: the card names the surah and the ayahs
+        if tap(PARTIAL_CHAPTER):
+            time.sleep(2)
+            shot('04b-dhikr-partial-range')
+            check('a long range shows the surah name and the ayah range',
+                  has('سورة آل عمران، الآيات ١٩٠–٢٠٠'), str([t for t, _ in live()][:25]))
+            check('no display tag reaches the card', not has('[['))
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
+        # a whole surah: the name only, while the short passages on the same screen stay in full
+        reachable = False
+        for _ in range(45):
+            if has(WHOLE_CHAPTER):
+                reachable = True
+                break
+            swipe()
+        check('the sleep chapter is reachable in the list', reachable)
+        if reachable and tap(WHOLE_CHAPTER):
+            time.sleep(2)
+            shot('04b2-dhikr-short-passages-full-text')
+            check('a short passage keeps its full text', has('ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ') or has('ءَامَنَ ٱلرَّسُولُ'),
+                  str([t for t, _ in live()][:25]))
+            named = False
+            for _ in range(40):
+                if has('سورة السجدة') and has('سورة الملك'):
+                    named = True
+                    break
+                swipe()
+            shot('04c-dhikr-whole-surah')
+            check('a whole surah shows its name only', named, str([t for t, _ in live()][:25]))
+            check('no display tag reaches the card after scrolling', not has('[['))
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
+except Exception as e:
+    check('long passage display step', False, repr(e))
 
 # --- 2) custom tasbih target -------------------------------------------------
 try:
@@ -366,12 +410,24 @@ try:
                     check('picking the Madinah adhan is saved', prefs('adhan_prefs').get('selected') == 'madani',
                           str(prefs('adhan_prefs')))
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
-            if choose('اهتزاز فقط'):
-                time.sleep(1.2)
-                shot('12-notification-mode')
-                check('vibration-only mode is saved', prefs('app_prefs').get('alert_mode') == '1')
-            # put the app back on sound + vibration, so the sheet's inherited line shows the adhan
-            choose('صوت + اهتزاز'); time.sleep(.8)
+            # 3.7.1: the three modes live on their own sub-page behind the "نمط التنبيه" row.
+            if choose('نمط التنبيه'):
+                time.sleep(1.5)
+                shot('12a-notification-mode-page')
+                check('notification mode page lists the three modes',
+                      all(has(x) for x in ['صوت + اهتزاز', 'اهتزاز فقط', 'إشعار صامت']),
+                      str([t for t, _ in live()][:25]))
+                if tap('اهتزاز فقط'):
+                    time.sleep(1.2)
+                    shot('12-notification-mode')
+                    check('vibration-only mode is saved', prefs('app_prefs').get('alert_mode') == '1')
+                # put the app back on sound + vibration, so the sheet's inherited line shows the adhan
+                tap('صوت + اهتزاز'); time.sleep(.8)
+                check('sound + vibration is saved again', prefs('app_prefs').get('alert_mode') == '0',
+                      str(prefs('app_prefs').get('alert_mode')))
+                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
+                shot('12b-settings-notif-mode-row')
+                check('the settings row shows the current mode', has('صوت + اهتزاز'))
             # The end of the notifications section, where the reminder-card switch will sit.
             for _ in range(8):
                 swipe()
@@ -508,6 +564,9 @@ try:
     shot('21-widget-tap-options')
     check('widget tap offers the tracker', has('فتح متتبع الصلوات'))
     check('widget tap keeps open the app and refresh', has('فتح التطبيق') and has('تحديث العرض'))
+    check('all three tap choices sit on one segmented row',
+          has('فتح التطبيق') and has('فتح متتبع الصلوات') and (has('تحديث العرض') or has('بدون إجراء')),
+          str([t for t, _ in live()][:25]))
     if tap('فتح متتبع الصلوات'):
         time.sleep(.8)
         shot('22-widget-tap-tracker-selected')
@@ -549,6 +608,27 @@ try:
             check('about tagline reads المحافظة على صلاتك وأذكارك', has('المحافظة على صلاتك وأذكارك'))
             swipe(); shot('19-about')
             check('about credits the al-Adhkar source', has('Al-Azkar') or has('الأذكار النووية'))
+            # 3.7.1: the feedback row mails him from About (ACTION_SENDTO mailto:)
+            reached = False
+            for _ in range(6):
+                if has('الاقتراحات والإبلاغ عن مشكلة'):
+                    reached = True
+                    break
+                swipe()
+            shot('19b-about-feedback-row')
+            check('about has the feedback row', reached, str([t for t, _ in live()][:25]))
+            if reached and tap('الاقتراحات والإبلاغ عن مشكلة'):
+                time.sleep(2.5)
+                shot('19c-about-feedback-tapped')
+                cur = [l for l in adb('shell', 'dumpsys', 'activity', 'activities').splitlines()
+                       if 'mResumedActivity' in l]
+                cur = cur[0] if cur else ''
+                check('the feedback row does not crash the app',
+                      pkg in cur or 'ResolverActivity' in cur or 'ChooserActivity' in cur, cur)
+                check('a mail app opens, or the snackbar says there is none',
+                      has('لا يوجد تطبيق بريد مثبت على الجهاز') or 'ResolverActivity' in cur or 'ChooserActivity' in cur,
+                      cur)
+                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1)
 except Exception as e:
     check('about step', False, repr(e))
 

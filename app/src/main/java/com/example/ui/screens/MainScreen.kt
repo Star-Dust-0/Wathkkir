@@ -229,7 +229,8 @@ fun MainScreen(viewModel: MainViewModel) {
                         onNavigateToHijriConverter = { navController.navigate("hijri_converter") },
                         onNavigateToAbout = { navController.navigate("about") },
                         onNavigateToWatch = { navController.navigate("watch_settings") },
-                        onNavigateToAdhanSound = { navController.navigate("adhan_sound") }
+                        onNavigateToAdhanSound = { navController.navigate("adhan_sound") },
+                        onNavigateToNotifMode = { navController.navigate("notif_mode") }
                     )
                 }
                 framed("optional_times") {
@@ -251,6 +252,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
                 framed("watch_settings") { WatchSettingsScreen { navController.popBackStack() } }
                 framed("adhan_sound") { AdhanSoundScreen { navController.popBackStack() } }
+                framed("notif_mode") { NotifModeScreen(viewModel) { navController.popBackStack() } }
                 framed("tasbeeh") { TasbeehScreen(viewModel) { navController.popBackStack() } }
                 framed("prayer_tracker") { PrayerTrackerScreen { navController.popBackStack() } }
                 framed("about") { AboutScreen { navController.popBackStack() } }
