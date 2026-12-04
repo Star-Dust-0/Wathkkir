@@ -435,6 +435,10 @@ fun PrayerTimesContent(
     // they keep their theme-driven tints. Only the big title follows the scene.
     val sc = sceneColors(period.darkScene)
     val skyHaze = dev.chrisbanes.haze.rememberHazeState()
+    // Keep the last name so the reminder card still has its text while it animates away.
+    var lastReminderName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(reminderName) { if (reminderName != null) lastReminderName = reminderName }
+    val cardName = remember(reminderName) { reminderName ?: lastReminderName }
     Box(Modifier.fillMaxSize()) {
         TimeOfDayBackground(period, skyHaze, LocalHazeState.current)
         SkyStatusBarEffect(period.darkScene)
@@ -636,10 +640,6 @@ fun PrayerTimesContent(
     ) {
         // The reminder card sits above the rest of the page and animates away on close, so the
         // cards below slide up instead of jumping.
-        // Keep the last name so the card still has its text while it animates away.
-        var lastReminderName by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(reminderName) { if (reminderName != null) lastReminderName = reminderName }
-        val cardName = remember(reminderName) { reminderName ?: lastReminderName }
         item(key = "prayer-reminder") {
             AnimatedVisibility(
                 visible = reminderPrayer != null,
