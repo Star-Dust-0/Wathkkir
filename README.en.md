@@ -47,18 +47,12 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 | 📱 **Lock-screen widgets** | Fully customizable widgets (colors, background, text) showing prayer times on the lock screen. |
 | 🎨 **Personalization** | Eleven UI languages with full RTL and LTR support, light/dark/system themes, and multiple Arabic fonts (Cairo, Naskh, Amiri, Ruqaa). |
 
-### 🔔 More about the alert system
-
-- Alerts arrive precisely on time and are automatically rescheduled after the device reboots.
-- Each prayer has its own settings sheet via a long-press on its bell: timing, iqama reminder, and automatic DND.
-- If the Do-Not-Disturb policy permission is missing, the app routes you to the system permission screen.
-
 ## 🆕 New in 3.7
 
 - **A second adhkar book**: the complete Nawawi Adhkar alongside Hisn al-Muslim, with search and favorites.
 - **Custom tasbeeh target**: choose the count you want to reach, from 1 to 10000.
 - **Six bundled adhan sounds**: Makkah, Madinah (the default), Egyptian, Al-Quds, Rashid Al-Afasy, and Al-Qatami, each with a play preview, a "Takbir only" option per sound, and the option to add your own sound from your device.
-- **One alert mode with three states**: sound with vibration, vibration only, or a silent notification, and your existing settings move over automatically.
+- **One alert mode with three states**: sound with vibration, vibration only, or a silent notification, and your existing settings move over automatically. Alerts arrive precisely on time and are automatically rescheduled after the device reboots. Each prayer has its own settings sheet via a long-press on its bell: timing, iqama reminder, and automatic DND. If the Do-Not-Disturb policy permission is missing, the app routes you to the system permission screen.
 - **An independent sound per prayer**: follow the chosen adhan, pick a tone from your device files, or get a soundless notification.
 - **Prayer tracker**: log what you prayed each day, browse earlier days, and open the month grid from the calendar icon to jump to any day.
 - **A "Prayer done" action** on the adhan and iqama notifications logs the prayer in the tracker right away.
