@@ -6,7 +6,7 @@ import android.content.Context
  * 3.7.0: the adhan recordings the app plays with the prayer alert.
  *
  * The owner asked for a list of adhans (مكي، مدني، مصري، قدس، راشد العفاسي، القطامي) with the
- * Egyptian one as the default, a custom "add your own" option, and a "تكبير فقط" variant
+ * Madinah one as the default, a custom "add your own" option, and a "تكبير فقط" variant
  * beside every entry (only the الله أكبر part of that same recording).
  *
  * Every entry names the raw resource it expects (`adhan_masri`, `adhan_masri_takbir`, ...).
@@ -23,7 +23,7 @@ object AdhanSounds {
     private const val K_TAKBIR = "takbir_"
 
     const val CUSTOM = "custom"
-    const val DEFAULT = "masri"
+    const val DEFAULT = "madani"
 
     /** [full] is the whole adhan; [takbir] is its الله أكبر only part. */
     data class Entry(val id: String, val full: String, val takbir: String)

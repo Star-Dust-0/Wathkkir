@@ -322,6 +322,18 @@ try:
                       'missing: %s' % [x for x in adhan_names if x not in seen])
                 check('takbir-only option present', find('تكبير فقط'))
                 check('add-your-own option present', find('إضافة صوت'))
+                # the bundled recordings: picking one must reach the notification channel
+                if tap('الأذان المكي'):
+                    time.sleep(1.5)
+                    shot('11b-adhan-makki-selected')
+                    check('picking the Makkah adhan is saved', prefs('adhan_prefs').get('selected') == 'makki',
+                          str(prefs('adhan_prefs')))
+                    out_n = adb('shell', 'dumpsys', 'notification')
+                    check('the prayer channel plays the bundled file', 'android.resource://' in out_n,
+                          'no android.resource sound on any channel')
+                    tap('الأذان المدني'); time.sleep(1.2)
+                    check('picking the Madinah adhan is saved', prefs('adhan_prefs').get('selected') == 'madani',
+                          str(prefs('adhan_prefs')))
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
             if choose('اهتزاز فقط'):
                 time.sleep(1.2)
@@ -395,7 +407,7 @@ try:
         time.sleep(.5)
         shot('16-prayer-sound-follow')
         check('follow row says what it will play', find('يتبع:', tries=3))
-        check('follow row names the configured adhan', has('يتبع: الأذان المصري'))
+        check('follow row names the configured adhan', has('يتبع: الأذان المدني'))
         check('follow row no longer says الافتراضي', not has('الافتراضي'))
         check('sound section heading reads إشعار أذان الصلاة', has('إشعار أذان الصلاة'))
         check('custom row subtitle reads اختر نغمة من الملفات', has('اختر نغمة من الملفات'))
