@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.FilterDrama
 import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.foundation.layout.offset
 import com.example.ui.oneui.OneUIDimens
+import com.example.ui.theme.OneUISurfaceDark
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.NightsStay
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -372,23 +374,30 @@ private fun PrayerReminderCard(
             }
         }
         Spacer(Modifier.height(12.dp))
+        // His final colours: the same two buttons as the adhkar card. "نعم، صليت" is the filled
+        // button - the theme accent, exactly what "تمت القراءة" paints. "لا" is the secondary
+        // button: the accent at 14% over the dark surface, the navy "أضف إلى أذكاري" chip, with the
+        // accent itself as its label.
+        val accent = MaterialTheme.colorScheme.primary
+        val navy = accent.copy(alpha = 0.14f).compositeOver(OneUISurfaceDark)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.height(32.dp).clip(CircleShape).background(Color(0xFF0381FE))
+                Modifier.height(32.dp).clip(CircleShape).background(accent)
                     .plainClickable(onYes).padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(L10n.t(S.ReminderYes), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
             Box(
-                Modifier.height(32.dp).clip(CircleShape).plainClickable(onDismiss).padding(horizontal = 10.dp),
+                Modifier.height(32.dp).clip(CircleShape).background(navy)
+                    .plainClickable(onDismiss).padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(L10n.t(S.ReminderNo), color = Color(0xFF5FA8FF), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(L10n.t(S.ReminderNo), color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
     }
