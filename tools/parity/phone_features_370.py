@@ -657,11 +657,45 @@ except Exception as e:
     check('about step', False, repr(e))
 
 # --- 9b) tracker month grid: calendar icon opens it, picking a day opens that day ---------------
-try:
+def seed_tracker(day_counts):
+    """Fill the tracker store so the month grid shows all three states at once: a day with all
+    five prayers, a day with some, and a day with none. adb runs as root here, so the file is
+    written straight into the app's shared_prefs and handed back to the app's uid; the app is
+    then restarted so SharedPreferences reload from disk instead of its in-memory copy."""
+    import datetime
+    dev_today = adb('shell', 'date', '+%Y-%m-%d').strip().splitlines()[-1]
+    base = datetime.date.fromisoformat(dev_today)
+    rows = []
+    for back, n in sorted(day_counts.items()):
+        d = (base - datetime.timedelta(days=back)).isoformat()
+        for i in range(n):
+            rows.append('    <boolean name="done_%s_%d" value="true" />' % (d, i))
+    xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
+           + "\n".join(rows) + "\n</map>\n")
+    local = out / 'seed-prayer-tracker.xml'
+    local.write_text(xml)
+    path = '/data/data/%s/shared_prefs/prayer_tracker.xml' % pkg
+    adb('push', str(local), '/data/local/tmp/seed-prayer-tracker.xml')
+    owner = adb('shell', 'stat', '-c', '%U:%G', '/data/data/%s' % pkg).strip().splitlines()[-1]
+    adb('shell', 'mkdir', '-p', '/data/data/%s/shared_prefs' % pkg)
+    adb('shell', 'cp', '/data/local/tmp/seed-prayer-tracker.xml', path)
+    adb('shell', 'chown', owner, path)
+    adb('shell', 'chmod', '660', path)
     adb('shell', 'am', 'force-stop', pkg)
+    return dev_today, owner
+
+
+try:
+    # today: three of five (amber, inside the frame); yesterday: all five (green);
+    # two days ago: two of five (amber); three days ago: nothing (default colour).
+    seeded_day, seeded_owner = seed_tracker({0: 3, 1: 5, 2: 2, 3: 0})
     adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
         '-d', 'wathakker://open?go=prayer_tracker', '-n', pkg + '/com.example.MainActivity')
     time.sleep(7)
+    tp_seed = prefs('prayer_tracker')
+    seeded = {k: v for k, v in tp_seed.items() if k.startswith('done_')}
+    check('tracker month grid is seeded with three day states', len(seeded) == 10,
+          'day=%s owner=%s done_keys=%d %s' % (seeded_day, seeded_owner, len(seeded), sorted(seeded)[:12]))
     check('tracker header has the calendar icon', has('اختر يومًا'))
     if tap('اختر يومًا'):
         time.sleep(1.5)
