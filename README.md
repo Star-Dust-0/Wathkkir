@@ -19,7 +19,8 @@
 
 - [نظرة عامة](#-نظرة-عامة)
 - [الميزات الرئيسية](#-الميزات-الرئيسية)
-- [أحدث الإضافات](#-أحدث-الإضافات)
+- [المميزات الجديدة في 3.7](#-المميزات-الجديدة-في-37)
+- [إضافات سابقة](#-إضافات-سابقة)
 - [معرض الصور](#-معرض-الصور)
 - [تطبيق الساعة](#-تطبيق-الساعة)
 - [اللغات المدعومة](#-اللغات-المدعومة)
@@ -59,7 +60,31 @@
 
 </details>
 
-## 🆕 أحدث الإضافات
+## 🆕 المميزات الجديدة في 3.7
+
+<div dir="rtl">
+
+- **كتاب ثانٍ في مكتبة الأذكار**: «الأذكار النووية» كاملة إلى جانب حصن المسلم، مع البحث والمفضلة.
+- **هدف مخصص للمسبحة**: اختر العدد الذي تريد التسبيح إليه، من 1 إلى 10000.
+- **ستة أصوات مضمّنة للأذان**: المكي والمدني والمصري وأذان القدس وراشد العفاسي والقطامي، والمدني هو الافتراضي، مع الاستماع قبل الاختيار، وخيار «تكبير فقط» لكل صوت، وإمكانية إضافة صوت من جهازك.
+- **نمط تنبيه واحد بثلاث حالات**: صوت مع اهتزاز، أو اهتزاز فقط، أو إشعار صامت، وتنتقل إعداداتك الحالية إليه تلقائيًا.
+- **صوت مستقل لكل صلاة**: يتبع صوت الأذان المختار، أو نغمة تختارها من ملفات جهازك، أو إشعار بلا صوت.
+- **متتبع الصلوات**: سجّل ما أدّيته كل يوم، وتنقّل بين الأيام السابقة، وافتح شبكة الشهر من أيقونة التقويم للانتقال إلى أي يوم.
+- **زر «تم أداء الصلاة»** في إشعارات الأذان والإقامة يسجّل الصلاة في المتتبع مباشرة.
+- **بطاقة «هل صليت؟»** على الشاشة الرئيسية تسألك بعد دخول وقت الصلاة، ولها مفتاح تشغيل في الإعدادات.
+- **تبويب «الأذكار»** في الشريط السفلي بدلًا من «حصن المسلم»، وسطر جديد في صفحة «حول التطبيق».
+
+</div>
+
+<div align="center" dir="rtl">
+  <table>
+    <tr><td align="center"><img src="docs/screenshots/3.7/adhkar-nawawi.png" width="200" alt="الأذكار النووية"><br><sub>الأذكار النووية</sub></td><td align="center"><img src="docs/screenshots/3.7/tasbeeh-target.png" width="200" alt="هدف المسبحة"><br><sub>هدف المسبحة</sub></td><td align="center"><img src="docs/screenshots/3.7/adhan-sounds.png" width="200" alt="أصوات الأذان"><br><sub>أصوات الأذان</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/prayer-tracker.png" width="200" alt="متتبع الصلوات"><br><sub>متتبع الصلوات</sub></td><td align="center"><img src="docs/screenshots/3.7/month-grid.png" width="200" alt="شبكة الشهر"><br><sub>شبكة الشهر</sub></td><td align="center"><img src="docs/screenshots/3.7/prayer-sound.png" width="200" alt="صوت كل صلاة"><br><sub>صوت كل صلاة</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="زر تم أداء الصلاة في الإشعار"><br><sub>زر «تم أداء الصلاة» في الإشعار</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="نمط التنبيه في الإعدادات"><br><sub>نمط التنبيه في الإعدادات</sub></td><td align="center"></td></tr>
+  </table>
+</div>
+
+## 🕰️ إضافات سابقة
 
 - **منبه صلاة الفجر** بشاشة كاملة وصفحة إعدادات خاصة: نغمة أو ملف صوتي، مستوى الصوت، الاهتزاز، الرنين قبل الأذان و/أو بعده، مدة الرنين، مدة الغفوة، وزر تجربة.
 - **قوائم ونوافذ بأسلوب One UI** في كل التطبيق، وأزرار «تطبيق» و«إلغاء» في المنتقيات، وهي تتبع حجم الخط الذي يختاره المستخدم.
@@ -76,7 +101,7 @@
 <div align="center" dir="rtl">
   <table>
     <tr><td align="center"><img src="docs/screenshots/04-prayer.png" width="200" alt="شاشة الصلاة"><br><sub>شاشة الصلاة</sub></td><td align="center"><img src="docs/screenshots/05-fajr-alarm.png" width="200" alt="منبه صلاة الفجر"><br><sub>منبه صلاة الفجر</sub></td><td align="center"><img src="docs/screenshots/06-hisn.png" width="200" alt="حصن المسلم"><br><sub>حصن المسلم</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/07-reminders.png" width="200" alt="التذكيرات"><br><sub>التذكيرات</sub></td><td align="center"><img src="docs/screenshots/08-calendar.png" width="200" alt="التقويم"><br><sub>التقويم</sub></td><td align="center"><img src="docs/screenshots/09-qibla.png" width="200" alt="القبلة"><br><sub>القبلة</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/07-reminders.png" width="200" alt="بطاقة هل صليت؟"><br><sub>بطاقة «هل صليت؟»</sub></td><td align="center"><img src="docs/screenshots/08-calendar.png" width="200" alt="التقويم"><br><sub>التقويم</sub></td><td align="center"><img src="docs/screenshots/09-qibla.png" width="200" alt="القبلة"><br><sub>القبلة</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/10-menu.png" width="200" alt="قوائم بأسلوب One UI"><br><sub>قوائم بأسلوب One UI</sub></td><td align="center"><img src="docs/screenshots/11-dialog.png" width="200" alt="نوافذ الحوار"><br><sub>نوافذ الحوار</sub></td><td align="center"><img src="docs/screenshots/01-language.png" width="200" alt="بداية الاستخدام: اللغة"><br><sub>بداية الاستخدام: اللغة</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/02-calculation.png" width="200" alt="طريقة الحساب"><br><sub>طريقة الحساب</sub></td><td align="center"><img src="docs/screenshots/03-alerts.png" width="200" alt="تفعيل التنبيهات"><br><sub>تفعيل التنبيهات</sub></td><td align="center"><img src="docs/screenshots/14-time-picker.png" width="200" alt="أوقات التنبيه"><br><sub>أوقات التنبيه</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/12-converter-g2h.png" width="200" alt="محوّل التاريخ: ميلادي إلى هجري"><br><sub>ميلادي إلى هجري</sub></td><td align="center"><img src="docs/screenshots/13-converter-h2g.png" width="200" alt="محوّل التاريخ: هجري إلى ميلادي"><br><sub>هجري إلى ميلادي</sub></td></tr>
