@@ -33,10 +33,22 @@ def tree():
     return next((x.split('=', 1)[1] for x in s.splitlines() if x.startswith('INSTRUMENTATION_RESULT: hierarchy=')), '<hierarchy/>')
 
 
+def _cap():
+    """adb exec-out screencap occasionally fails with 255 on a loaded emulator; retry it."""
+    last = None
+    for _ in range(4):
+        try:
+            return subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=40)
+        except Exception as e:
+            last = e
+            time.sleep(2)
+    raise last
+
+
 def shot(n):
     x = tree()
     (out / (slug + '-' + n + '.xml')).write_text(x)
-    (out / (slug + '-' + n + '.png')).write_bytes(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=40))
+    (out / (slug + '-' + n + '.png')).write_bytes(_cap())
     states[n] = [(z.get('text', ''), z.get('content-desc', '')) for z in ET.fromstring(x).iter('node') if z.get('text') or z.get('content-desc')]
     (out / 'states.json').write_text(json.dumps(states, ensure_ascii=False, indent=2))
     print('SHOT', n, [t for t, _ in states[n]][:40], flush=True)
@@ -99,7 +111,7 @@ def long_press(desc):
 
 def screencap(n):
     """Screenshot without a hierarchy dump, for screens owned by another app (the system picker)."""
-    (out / (slug + '-' + n + '.png')).write_bytes(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=40))
+    (out / (slug + '-' + n + '.png')).write_bytes(_cap())
     print('CAP', n, flush=True)
 
 
