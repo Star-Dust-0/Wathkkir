@@ -21,7 +21,7 @@
 - [الميزات الرئيسية](#-الميزات-الرئيسية)
 - [المميزات الجديدة في 3.7](#-المميزات-الجديدة-في-37)
 - [مميزات ووظائف التطبيق](#-مميزات-ووظائف-التطبيق)
-- [معرض الصور](#-معرض-الصور)
+- [المعرض](#-المعرض)
 - [تطبيق الساعة](#-تطبيق-الساعة)
 - [اللغات المدعومة](#-اللغات-المدعومة)
 - [التحميل](#-التحميل)
@@ -67,15 +67,6 @@
 
 </div>
 
-<div align="center" dir="rtl">
-  <table>
-    <tr><td align="center"><img src="docs/screenshots/3.7/adhkar-nawawi.png" width="200" alt="الأذكار النووية"><br><sub>الأذكار النووية</sub></td><td align="center"><img src="docs/screenshots/3.7/tasbeeh-target.png" width="200" alt="هدف المسبحة"><br><sub>هدف المسبحة</sub></td><td align="center"><img src="docs/screenshots/3.7/adhan-sounds.png" width="200" alt="أصوات الأذان"><br><sub>أصوات الأذان</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/3.7/prayer-tracker.png" width="200" alt="متتبع الصلوات"><br><sub>متتبع الصلوات</sub></td><td align="center"><img src="docs/screenshots/3.7/month-grid.png" width="200" alt="شبكة الشهر"><br><sub>شبكة الشهر</sub></td><td align="center"><img src="docs/screenshots/3.7/prayer-sound.png" width="200" alt="صوت كل صلاة"><br><sub>صوت كل صلاة</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="زر تم أداء الصلاة في الإشعار"><br><sub>زر «تم أداء الصلاة» في الإشعار</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="نمط التنبيه"><br><sub>نمط التنبيه</sub></td><td align="center"><img src="docs/screenshots/3.7/about-feedback.png" width="200" alt="الاقتراحات في صفحة «حول التطبيق»"><br><sub>الاقتراحات في «حول التطبيق»</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/3.7/surah-name.png" width="200" alt="سورة طويلة باسمها"><br><sub>سورة طويلة باسمها</sub></td></tr>
-  </table>
-</div>
-
 ## 🕰️ مميزات ووظائف التطبيق
 
 - **منبه صلاة الفجر** بشاشة كاملة وصفحة إعدادات خاصة: نغمة أو ملف صوتي، مستوى الصوت، الاهتزاز، الرنين قبل الأذان و/أو بعده، مدة الرنين، مدة الغفوة، وزر تجربة.
@@ -88,15 +79,18 @@
 - **محوّل تاريخ بتصميم جديد**: صندوق واحد ومفتاح اتجاه بأسلوب One UI وزر «اليوم».
 - **عجلات الوقت**: القيمة المختارة داخل إطار الاختيار، وعجلة ص/م من عنصرين فقط بلا تكرار.
 
-## 📸 معرض الصور
+## 📸 المعرض
 
 <div align="center" dir="rtl">
   <table>
-    <tr><td align="center"><img src="docs/screenshots/04-prayer.png" width="200" alt="شاشة الصلاة"><br><sub>شاشة الصلاة</sub></td><td align="center"><img src="docs/screenshots/05-fajr-alarm.png" width="200" alt="منبه صلاة الفجر"><br><sub>منبه صلاة الفجر</sub></td><td align="center"><img src="docs/screenshots/06-hisn.png" width="200" alt="حصن المسلم"><br><sub>حصن المسلم</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/07-reminders.png" width="200" alt="بطاقة هل صليت؟"><br><sub>بطاقة «هل صليت؟»</sub></td><td align="center"><img src="docs/screenshots/08-calendar.png" width="200" alt="التقويم"><br><sub>التقويم</sub></td><td align="center"><img src="docs/screenshots/09-qibla.png" width="200" alt="القبلة"><br><sub>القبلة</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/10-menu.png" width="200" alt="قوائم بأسلوب One UI"><br><sub>قوائم بأسلوب One UI</sub></td><td align="center"><img src="docs/screenshots/11-dialog.png" width="200" alt="نوافذ الحوار"><br><sub>نوافذ الحوار</sub></td><td align="center"><img src="docs/screenshots/01-language.png" width="200" alt="بداية الاستخدام: اللغة"><br><sub>بداية الاستخدام: اللغة</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/02-calculation.png" width="200" alt="طريقة الحساب"><br><sub>طريقة الحساب</sub></td><td align="center"><img src="docs/screenshots/03-alerts.png" width="200" alt="تفعيل التنبيهات"><br><sub>تفعيل التنبيهات</sub></td><td align="center"><img src="docs/screenshots/14-time-picker.png" width="200" alt="أوقات التنبيه"><br><sub>أوقات التنبيه</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/12-converter-g2h.png" width="200" alt="محوّل التاريخ: ميلادي إلى هجري"><br><sub>ميلادي إلى هجري</sub></td><td align="center"><img src="docs/screenshots/13-converter-h2g.png" width="200" alt="محوّل التاريخ: هجري إلى ميلادي"><br><sub>هجري إلى ميلادي</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/adhkar-nawawi.png" width="200" alt="الأذكار النووية"><br><sub>الأذكار النووية</sub></td><td align="center"><img src="docs/screenshots/3.7/tasbeeh-target.png" width="200" alt="هدف المسبحة"><br><sub>هدف المسبحة</sub></td><td align="center"><img src="docs/screenshots/3.7/adhan-sounds.png" width="200" alt="أصوات الأذان"><br><sub>أصوات الأذان</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/prayer-tracker.png" width="200" alt="متتبع الصلوات"><br><sub>متتبع الصلوات</sub></td><td align="center"><img src="docs/screenshots/3.7/month-grid.png" width="200" alt="شبكة الشهر"><br><sub>شبكة الشهر</sub></td><td align="center"><img src="docs/screenshots/3.7/prayer-sound.png" width="200" alt="صوت كل صلاة"><br><sub>صوت كل صلاة</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="زر تم أداء الصلاة في الإشعار"><br><sub>زر «تم أداء الصلاة» في الإشعار</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="نمط التنبيه"><br><sub>نمط التنبيه</sub></td><td align="center"><img src="docs/screenshots/3.7/about-feedback.png" width="200" alt="الاقتراحات في صفحة «حول التطبيق»"><br><sub>الاقتراحات في «حول التطبيق»</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/surah-name.png" width="200" alt="سورة طويلة باسمها"><br><sub>سورة طويلة باسمها</sub></td><td align="center"><img src="docs/screenshots/04-prayer.png" width="200" alt="شاشة الصلاة"><br><sub>شاشة الصلاة</sub></td><td align="center"><img src="docs/screenshots/05-fajr-alarm.png" width="200" alt="منبه صلاة الفجر"><br><sub>منبه صلاة الفجر</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/06-hisn.png" width="200" alt="حصن المسلم"><br><sub>حصن المسلم</sub></td><td align="center"><img src="docs/screenshots/07-reminders.png" width="200" alt="بطاقة هل صليت؟"><br><sub>بطاقة «هل صليت؟»</sub></td><td align="center"><img src="docs/screenshots/08-calendar.png" width="200" alt="التقويم"><br><sub>التقويم</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/09-qibla.png" width="200" alt="القبلة"><br><sub>القبلة</sub></td><td align="center"><img src="docs/screenshots/10-menu.png" width="200" alt="قوائم بأسلوب One UI"><br><sub>قوائم بأسلوب One UI</sub></td><td align="center"><img src="docs/screenshots/11-dialog.png" width="200" alt="نوافذ الحوار"><br><sub>نوافذ الحوار</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/01-language.png" width="200" alt="بداية الاستخدام: اللغة"><br><sub>بداية الاستخدام: اللغة</sub></td><td align="center"><img src="docs/screenshots/02-calculation.png" width="200" alt="طريقة الحساب"><br><sub>طريقة الحساب</sub></td><td align="center"><img src="docs/screenshots/03-alerts.png" width="200" alt="تفعيل التنبيهات"><br><sub>تفعيل التنبيهات</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/14-time-picker.png" width="200" alt="أوقات التنبيه"><br><sub>أوقات التنبيه</sub></td><td align="center"><img src="docs/screenshots/12-converter-g2h.png" width="200" alt="محوّل التاريخ: ميلادي إلى هجري"><br><sub>ميلادي إلى هجري</sub></td><td align="center"><img src="docs/screenshots/13-converter-h2g.png" width="200" alt="محوّل التاريخ: هجري إلى ميلادي"><br><sub>هجري إلى ميلادي</sub></td></tr>
   </table>
 </div>
 
