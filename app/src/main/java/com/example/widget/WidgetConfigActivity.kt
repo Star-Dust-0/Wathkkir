@@ -204,20 +204,27 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                 Spacer(Modifier.height(16.dp))
                 Text(L10n.t(S.WidgetTapTitle), color = cs.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
-                com.example.ui.oneui.OneUISegmented(
-                    options = listOf(
-                        L10n.t(S.WidgetTapOpenApp),
-                        L10n.t(S.WidgetTapTracker),
-                        L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)
-                    ),
-                    selected = tapValues.indexOf(tapValue).let { if (it < 0) 0 else it },
-                    onSelect = { tapValue = tapValues[it] },
-                    // Three Arabic labels in one row: "فتح متتبع الصلوات" clipped to "فتح متتبع" at
-                    // 14sp, so this one control wraps it onto a second line.
-                    labelSize = 12.sp,
-                    height = 54.dp,
-                    maxLines = 2
+                // 3.7.1 (his request): Material 3 segmented buttons - the selection indicator is
+                // the button itself, so it always matches the segment bounds exactly (the custom
+                // sliding pill in OneUISegmented mis-sized against the two-line Arabic label).
+                val tapOptions = listOf(
+                    L10n.t(S.WidgetTapOpenApp),
+                    L10n.t(S.WidgetTapTracker),
+                    L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)
                 )
+                val tapSelected = tapValues.indexOf(tapValue).let { if (it < 0) 0 else it }
+                @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+                androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    tapOptions.forEachIndexed { i, label ->
+                        androidx.compose.material3.SegmentedButton(
+                            selected = i == tapSelected,
+                            onClick = { tapValue = tapValues[i] },
+                            shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index = i, count = tapOptions.size)
+                        ) {
+                            Text(label, fontSize = 12.sp, maxLines = 2)
+                        }
+                    }
+                }
             }
             // One UI "Scan phone" style: one centered filled blue pill. Back discards.
             Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), contentAlignment = Alignment.Center) {

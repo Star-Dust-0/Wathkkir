@@ -105,7 +105,7 @@ fun HisnListContent(
     val hisnListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val searchScope = androidx.compose.runtime.rememberCoroutineScope()
     OneUIScreen(
-        title = L10n.t(S.HisnTab), subtitle = subtitle, onMenu = onMenu, listState = hisnListState,
+        title = L10n.t(S.AdhkarTab), subtitle = subtitle, onMenu = onMenu, listState = hisnListState,
         actions = {
             OneUIIconAction(Icons.Outlined.Search, L10n.t(S.SearchHisn)) {
                 searchScope.launch {
@@ -269,7 +269,8 @@ fun HisnItemCard(item: HisnItem, favorite: Boolean, onFavorite: () -> Unit) {
     val hasNotes = item.fadl.isNotBlank() || meta.isNotBlank()
     OneUICard(padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         Text(
-            item.text,
+            // 3.7.1: long surah passages collapse to the surah name here; full text stays in data.
+            DhikrText.display(item.text),
             modifier = Modifier.fillMaxWidth(),
             color = cs.onSurface,
             fontSize = 20.sp,
@@ -416,7 +417,7 @@ fun HisnChapterScreen(
         onToggleChapterFavorite = { viewModel.toggleChapterFavorite(chapterId) },
         onToggleItemFavorite = { viewModel.toggleItemFavorite(chapterId, it.id) },
         onMarkRead = { viewModel.markChapterRead(chapterId) },
-        onAddToMyAzkar = { onAddToMyAzkar(chapter.name, items.joinToString("\n\n") { it.text }) },
+        onAddToMyAzkar = { onAddToMyAzkar(chapter.name, items.joinToString("\n\n") { DhikrText.plain(it.text) }) },
         alreadyAdded = chapter.name in onAddedTitles
     )
 }
