@@ -49,7 +49,7 @@ enum class S {
     VibrationOnly, VibrationOnlySub,
     PrayerTrackerTitle, PrayerTrackerToday, PrayerTrackerPrevDay, PrayerTrackerNextDay, PrayerTrackerDone,
     PrayerDone, PrayerTrackerNotYet, PrayerTrackerSummary, PrayerTrackerAllDone, PrayerTrackerNoPrayers,
-    PrayerTrackerDoneLine, PrayerTrackerMissedLine, PrayerTrackerNothingDue,
+    PrayerTrackerDoneLine, PrayerTrackerMissedLine, PrayerTrackerNothingDue, PrayerTrackerRemaining,
     PrayerSoundTitle, PrayerSoundFollow, PrayerSoundFollowNow, PrayerSoundCustom, PrayerSoundPick, PrayerSoundChange,
     PrayerSoundNotifyOnly, PrayerSoundNotifyOnlySub, PrayerSoundSilent, PrayerSoundCustomApp, PrayerSoundTakbir,
     NotifModeTitle, NotifModeSound, NotifModeVibrate, NotifModeSilent,

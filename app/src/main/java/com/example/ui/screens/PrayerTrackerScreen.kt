@@ -13,7 +13,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -250,7 +253,9 @@ private fun sameDate(a: Calendar, b: Calendar) =
 
 /** A month grid in a bottom sheet: pick a day to open it in the tracker. Future days are dimmed and
  *  inactive. The day number carries the day's state - green for all five prayers, amber for some,
- *  the normal text colour for none - and today wears the calendar page's rounded accent frame. */
+ *  the normal text colour for none - and today wears the calendar page's rounded accent frame.
+ *  Under the grid, a second button lists the amber days of the shown month with the prayers they
+ *  are missing, newest day first. The whole sheet scrolls so neither button is ever clipped. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit, onDismiss: () -> Unit) {
@@ -267,8 +272,25 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
     fun shift(by: Int) {
         month = (month.clone() as Calendar).apply { add(Calendar.MONTH, by) }
     }
+    // The amber days of the month on screen, newest first, each with the prayers still unmarked.
+    // A day with all five is green and a day with none is plain, so neither belongs here.
+    val amberDays = remember(revision, month.timeInMillis) {
+        val daysInMonth = month.getActualMaximum(Calendar.DAY_OF_MONTH)
+        (daysInMonth downTo 1).mapNotNull { day ->
+            val d = (month.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
+            if (midnight(d).timeInMillis > midnight(today).timeInMillis) return@mapNotNull null
+            val missing = (0 until PrayerTrackerStore.PRAYER_COUNT).filterNot {
+                PrayerTrackerStore.isDone(context, PrayerTrackerStore.dateKey(d), it)
+            }
+            if (missing.isEmpty() || missing.size == PrayerTrackerStore.PRAYER_COUNT) null else day to missing
+        }
+    }
+    var summaryOpen by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = cs.surface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding()) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp).navigationBarsPadding()
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // RTL: the earlier month is on the right, so its arrow is the auto-mirrored LEFT one.
                 OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, L10n.t(S.TrackerPrevMonth)) { shift(-1) }
@@ -357,6 +379,47 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
             }
             Spacer(Modifier.height(12.dp))
             com.example.ui.oneui.OneUIButton(L10n.t(S.PrayerTrackerToday), { onPick(Calendar.getInstance()) }, Modifier.fillMaxWidth(), false)
+            Spacer(Modifier.height(10.dp))
+            // His request: the same secondary shape as "اليوم" so today stays the primary action.
+            // With no amber day in this month there is nothing to summarise, so it reads dimmed and
+            // does nothing, and no empty text ever appears.
+            val hasAmber = amberDays.isNotEmpty()
+            com.example.ui.oneui.OneUIButton(
+                L10n.t(S.PrayerTrackerRemaining),
+                { if (hasAmber) summaryOpen = !summaryOpen },
+                Modifier.fillMaxWidth().alpha(if (hasAmber) 1f else 0.4f),
+                false
+            )
+            if (hasAmber && summaryOpen) {
+                Spacer(Modifier.height(10.dp))
+                val comma = if (L10n.lang == Lang.AR) "، " else ", "
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .background(cs.surfaceVariant.copy(alpha = 0.55f))
+                ) {
+                    amberDays.forEachIndexed { index, (day, missing) ->
+                        if (index > 0) OneUIDivider(12.dp)
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                String.format(Locale.US, "%d", day),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = OneUIUpcomingAmber
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                missing.joinToString(comma) { L10n.t(prayerNameKey(it)) },
+                                modifier = Modifier.weight(1f),
+                                fontSize = 14.sp,
+                                color = cs.onSurface
+                            )
+                        }
+                    }
+                }
+            }
             // Clear of the gesture bar, which sat over the button in the emulator frame.
             Spacer(Modifier.height(40.dp))
         }
