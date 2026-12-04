@@ -18,6 +18,13 @@ object NotifPrefs {
     private const val K_VIB = "vibration_enabled"
     private const val K_VIB_ONLY = "vibration_only"
     private const val K_MIGRATED = "notif_unified_v330"
+    private const val K_MODE = "alert_mode"
+    private const val K_MODE_MIGRATED = "alert_mode_v370"
+
+    // 3.7.0 (his call): one notification mode instead of two separate switches.
+    const val MODE_SOUND_VIBRATE = 0
+    const val MODE_VIBRATE_ONLY = 1
+    const val MODE_SILENT = 2
 
     private fun sp(c: Context) = c.applicationContext.getSharedPreferences(APP, Context.MODE_PRIVATE)
 
@@ -57,21 +64,65 @@ object NotifPrefs {
         android.media.RingtoneManager.getRingtone(c, Uri.parse(uri))?.getTitle(c)
     } catch (_: Throwable) { null }
 
+    /** The notification mode: sound + vibration, vibration only, or a silent notification. */
     @JvmStatic
-    fun vibration(c: Context): Boolean { migrate(c); return sp(c).getBoolean(K_VIB, true) }
+    fun alertMode(c: Context): Int {
+        migrate(c)
+        migrateMode(c)
+        return sp(c).getInt(K_MODE, MODE_SOUND_VIBRATE).coerceIn(MODE_SOUND_VIBRATE, MODE_SILENT)
+    }
 
     @JvmStatic
-    fun setVibration(c: Context, on: Boolean) { migrate(c); sp(c).edit().putBoolean(K_VIB, on).apply(); refreshChannels(c) }
+    fun setAlertMode(c: Context, mode: Int) {
+        migrate(c)
+        migrateMode(c)
+        sp(c).edit().putInt(K_MODE, mode.coerceIn(MODE_SOUND_VIBRATE, MODE_SILENT)).apply()
+        refreshChannels(c)
+    }
 
-    /** 3.7.0 (his request): alerts vibrate and stay silent - no tone at all on the notification channels. */
+    /** One-time: the two old switches (vibration on/off, vibration only) become one mode, so no
+     *  existing install starts behaving differently under the user. */
     @JvmStatic
-    fun vibrationOnly(c: Context): Boolean { migrate(c); return sp(c).getBoolean(K_VIB_ONLY, false) }
+    fun migrateMode(c: Context) {
+        val s = sp(c)
+        if (s.getBoolean(K_MODE_MIGRATED, false)) return
+        val mode = when {
+            s.getBoolean(K_VIB_ONLY, false) -> MODE_VIBRATE_ONLY
+            !s.getBoolean(K_VIB, true) -> MODE_SILENT
+            else -> MODE_SOUND_VIBRATE
+        }
+        s.edit().putInt(K_MODE, mode).putBoolean(K_MODE_MIGRATED, true).apply()
+    }
+
+    /** "" when the mode keeps notifications silent. */
+    @JvmStatic
+    fun effectiveTone(c: Context): String = if (alertMode(c) == MODE_SILENT) "" else tone(c)
+
+    @JvmStatic
+    fun vibration(c: Context): Boolean = alertMode(c) != MODE_SILENT
+
+    @JvmStatic
+    fun setVibration(c: Context, on: Boolean) {
+        val mode = alertMode(c)
+        setAlertMode(c, when {
+            !on -> MODE_SILENT
+            mode == MODE_SILENT -> MODE_SOUND_VIBRATE
+            else -> mode
+        })
+    }
+
+    /** 3.7.0: alerts vibrate and stay silent - no tone at all on the notification channels. */
+    @JvmStatic
+    fun vibrationOnly(c: Context): Boolean = alertMode(c) == MODE_VIBRATE_ONLY
 
     @JvmStatic
     fun setVibrationOnly(c: Context, on: Boolean) {
-        migrate(c)
-        sp(c).edit().putBoolean(K_VIB_ONLY, on).apply()
-        refreshChannels(c)
+        val mode = alertMode(c)
+        setAlertMode(c, when {
+            on -> MODE_VIBRATE_ONLY
+            mode == MODE_VIBRATE_ONLY -> MODE_SOUND_VIBRATE
+            else -> mode
+        })
     }
 
     /** Applies the current values to every notification channel right away. */
@@ -91,7 +142,7 @@ object NotifPrefs {
 
     /** The channel id to post to, for the global tone/vibration. */
     @JvmStatic
-    fun channelId(c: Context, base: String): String = variantId(base, tone(c), vibration(c), vibrationOnly(c))
+    fun channelId(c: Context, base: String): String = variantId(base, effectiveTone(c), vibration(c), vibrationOnly(c))
 
     /** Deletes every variant of [base] (the plain id and "_s<hash>" ones) except [keep]. */
     @JvmStatic
@@ -108,7 +159,7 @@ object NotifPrefs {
     /** Creates the channel with the global tone/vibration; returns the id to post to. */
     @JvmStatic
     fun configureChannel(c: Context, nm: NotificationManager?, ch: NotificationChannel): String =
-        configureChannel(c, nm, ch, tone(c), vibration(c), vibrationOnly(c))
+        configureChannel(c, nm, ch, effectiveTone(c), vibration(c), vibrationOnly(c))
 
     /** Same, with explicit values (used for a prayer that has its own tone/vibration). */
     @JvmStatic

@@ -69,6 +69,7 @@ fun SettingsScreen(
     val contextApp = LocalContext.current.applicationContext
     val vibration by viewModel.vibrationEnabled.collectAsState()
     val vibrationOnly by viewModel.vibrationOnly.collectAsState()
+    val alertMode by viewModel.alertMode.collectAsState()
     val toneState by viewModel.notificationSound.collectAsState()
     val toneSummary = remember(toneState) { com.example.utils.NotifPrefs.toneTitle(contextApp) ?: L10n.t(S.Default) }
     val appFont by viewModel.appFont.collectAsState()
@@ -97,6 +98,8 @@ fun SettingsScreen(
         adhanSummary = com.example.utils.AdhanSounds.label(contextApp, com.example.utils.AdhanSounds.selected(contextApp)),
         onAdhanSound = onNavigateToAdhanSound,
         onVibrationOnly = { viewModel.updateVibrationOnly(it) },
+        alertMode = alertMode,
+        onAlertMode = { viewModel.updateAlertMode(it) },
         fontTitle = appFont.localizedTitle(),
         themeTitle = themeTitle,
         onBack = onBack,
@@ -204,6 +207,8 @@ fun SettingsContent(
     toneSummary: String,
     vibrationOnly: Boolean = false,
     onVibrationOnly: (Boolean) -> Unit = {},
+    alertMode: Int = 0,
+    onAlertMode: (Int) -> Unit = {},
     adhanSummary: String? = null,
     onAdhanSound: (() -> Unit)? = null,
     onPickFont: () -> Unit,
@@ -277,20 +282,27 @@ fun SettingsContent(
                         onClick = onAdhanSound
                     )
                 }
+                // 3.7.0 (his call): one notification mode instead of two separate switches.
                 OneUIRow(
-                    title = when (L10n.lang) { com.example.ui.i18n.Lang.AR -> "الاهتزاز للإشعارات"; com.example.ui.i18n.Lang.EN -> "Notification vibration"; else -> L10n.t(S.Vibration) },
-                    leading = { OneUIIconBadge(Icons.Outlined.Vibration) },
-                    trailing = { OneUISwitch(vibration, onVibration) },
-                    onClick = com.example.utils.AppHaptics.tap { onVibration(!vibration) }
+                    title = L10n.t(S.NotifModeTitle),
+                    summary = when (alertMode) {
+                        com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY -> L10n.t(S.NotifModeVibrate)
+                        com.example.utils.NotifPrefs.MODE_SILENT -> L10n.t(S.NotifModeSilent)
+                        else -> L10n.t(S.NotifModeSound)
+                    },
+                    leading = { OneUIIconBadge(if (alertMode == com.example.utils.NotifPrefs.MODE_SILENT) Icons.Outlined.VolumeOff else Icons.Outlined.Vibration) }
                 )
-                // 3.7.0 (his request): alerts that vibrate and stay silent.
-                OneUIRow(
-                    title = L10n.t(S.VibrationOnly),
-                    summary = L10n.t(S.VibrationOnlySub),
-                    leading = { OneUIIconBadge(Icons.Outlined.VolumeOff) },
-                    trailing = { OneUISwitch(vibrationOnly, onVibrationOnly) },
-                    onClick = com.example.utils.AppHaptics.tap { onVibrationOnly(!vibrationOnly) }
-                )
+                for (option in listOf(
+                    com.example.utils.NotifPrefs.MODE_SOUND_VIBRATE to L10n.t(S.NotifModeSound),
+                    com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY to L10n.t(S.NotifModeVibrate),
+                    com.example.utils.NotifPrefs.MODE_SILENT to L10n.t(S.NotifModeSilent)
+                )) {
+                    OneUIRow(
+                        title = option.second,
+                        leading = { androidx.compose.material3.RadioButton(selected = alertMode == option.first, onClick = null) },
+                        onClick = com.example.utils.AppHaptics.tap { onAlertMode(option.first) }
+                    )
+                }
                 val hapticCtx = androidx.compose.ui.platform.LocalContext.current
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.example.utils.AppHaptics.load(hapticCtx) }
                 val hapticOn = com.example.utils.AppHaptics.enabled

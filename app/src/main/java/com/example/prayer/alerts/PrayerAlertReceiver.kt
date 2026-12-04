@@ -155,7 +155,8 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         // 3.7.0: a prayer with its own choice gets its own channel and follows it exactly - a custom
         // adhan, the app settings it follows, or silence. Channels without an own choice stay shared
         // and follow the app settings, so one prayer's custom adhan never leaks into the others.
-        val appTone = if (isIqama) com.example.utils.NotifPrefs.tone(context)
+        val appTone = if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) ""
+        else if (isIqama) com.example.utils.NotifPrefs.tone(context)
         else com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
         val appVibOnly = com.example.utils.NotifPrefs.vibrationOnly(context)
         val appVib = com.example.utils.NotifPrefs.vibration(context)
