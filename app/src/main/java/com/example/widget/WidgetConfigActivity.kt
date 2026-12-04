@@ -156,14 +156,14 @@ fun PatternSection(selected: Int, onPick: (Int) -> Unit) {
 }
 
 @Composable
-fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, currentAccent: Int = 0, currentTapOpens: Boolean = true, refreshable: Boolean = false, showColors: Boolean = true, showPattern: Boolean = true, onApply: (String, String, Int, Int, Boolean) -> Unit) {
+fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, currentAccent: Int = 0, currentTap: String = "open", refreshable: Boolean = false, showColors: Boolean = true, showPattern: Boolean = true, onApply: (String, String, Int, Int, String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     // Taps only select; nothing is saved or closed until Apply (One UI style).
     var barSel by remember { mutableStateOf(current) }
     var bgSel by remember { mutableStateOf(currentBg) }
     var patSel by remember { mutableStateOf(currentPattern) }
     var accentSel by remember { mutableStateOf(currentAccent.toString()) }
-    var tapOpens by remember { mutableStateOf(currentTapOpens) }
+    var tapValue by remember { mutableStateOf(currentTap) }
     Box(
         modifier = Modifier.fillMaxSize().background(cs.background).padding(24.dp),
         contentAlignment = Alignment.Center
@@ -198,14 +198,20 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                 }
                 // Only the decorated OneUI widget draws patterns; other widgets get colours only.
                 if (showPattern) PatternSection(patSel) { patSel = it }
-                // 3.4: what a tap on this Home widget does (per widget): open the app or nothing.
+                // 3.4: what a tap on this Home widget does (per widget). 3.7.0 (his request): a third
+                // choice opens the prayer tracker directly, between opening the app and refreshing.
+                val tapValues = listOf("open", "tracker", if (refreshable) "refresh" else "none")
                 Spacer(Modifier.height(16.dp))
                 Text(L10n.t(S.WidgetTapTitle), color = cs.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 com.example.ui.oneui.OneUISegmented(
-                    options = listOf(L10n.t(S.WidgetTapOpenApp), L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)),
-                    selected = if (tapOpens) 0 else 1,
-                    onSelect = { tapOpens = it == 0 }
+                    options = listOf(
+                        L10n.t(S.WidgetTapOpenApp),
+                        L10n.t(S.WidgetTapTracker),
+                        L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)
+                    ),
+                    selected = tapValues.indexOf(tapValue).let { if (it < 0) 0 else it },
+                    onSelect = { tapValue = tapValues[it] }
                 )
             }
             // One UI "Scan phone" style: one centered filled blue pill. Back discards.
@@ -216,7 +222,7 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                         .height(52.dp)
                         .clip(RoundedCornerShape(26.dp))
                         .background(Color(0xFF377AFF))
-                        .plainClickable { onApply(barSel, bgSel, patSel, accentSel.toIntOrNull() ?: 0, tapOpens) },
+                        .plainClickable { onApply(barSel, bgSel, patSel, accentSel.toIntOrNull() ?: 0, tapValue) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(L10n.t(S.Apply), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -246,7 +252,8 @@ class WidgetConfigActivity : ComponentActivity() {
             "com.example.widget.PillWidgetProvider"
         )
         // 3.4.2: remaining-time/progress widgets refresh on tap; date/schedule keep Nothing.
-        val refreshable = prov in setOf(
+        // debugRefresh lets the emulator harness open the same screen a countdown widget gets.
+        val refreshable = intent.getBooleanExtra("debugRefresh", false) || prov in setOf(
             "com.example.widget.HeroWidgetProvider", "com.example.widget.NextPrayerWidgetProvider",
             "com.example.widget.PrayerBarWidgetProvider", "com.example.widget.ClockWidgetProvider",
             "com.example.widget.PillWidgetProvider", "com.example.widget.OneUIWidgetProvider"
@@ -278,12 +285,12 @@ class WidgetConfigActivity : ComponentActivity() {
                     currentAccent = sp.getInt(keyFor("widget_oneui_color"), 0),
                     showColors = !decorated && !tapOnly,
                     showPattern = decorated,
-                    currentTapOpens = sp.getString(keyFor("widget_tap"), "open") == "open",
+                    currentTap = sp.getString(keyFor("widget_tap"), "open") ?: "open",
                     refreshable = refreshable,
                     onApply = { bar, bg, pat, accent, tap ->
                         val ed = sp.edit()
                         if (!tapOnly) ed.putString(keyFor("widget_bar_color"), bar).putString(keyFor("widget_bg_color"), bg).putInt(keyFor("widget_pattern"), pat).putInt(keyFor("widget_oneui_color"), accent)
-                        ed.putString(keyFor("widget_tap"), if (tap) "open" else if (refreshable) "refresh" else "none").apply()
+                        ed.putString(keyFor("widget_tap"), tap).apply()
                         WidgetUpdater.updateAll(this@WidgetConfigActivity)
                         com.example.lockwidgets.HomeWidgets.updateAll(this@WidgetConfigActivity)
                         setResult(RESULT_OK, Intent().putExtra("appWidgetId", appWidgetId))

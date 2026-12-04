@@ -21,7 +21,7 @@ object ShortcutNav {
         val d = i?.data ?: return
         if (d.scheme == "wathakker" && d.host == "open") {
             val go = d.getQueryParameter("go")
-            if (go == "qibla" || go == "fajr_alarm" || go == "hijri_converter") route = go
+            if (go == "qibla" || go == "fajr_alarm" || go == "hijri_converter" || go == "prayer_tracker") route = go
         }
     }
 
