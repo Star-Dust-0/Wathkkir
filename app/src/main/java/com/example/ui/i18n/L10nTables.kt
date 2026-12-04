@@ -159,7 +159,7 @@ internal val AR = mapOf(
     S.WidgetTapOpenApp to "فتح التطبيق",
     S.WidgetTapNothing to "لا شيء",
     S.WidgetTapRefresh to "تحديث العرض",
-    S.WidgetTapTracker to "فتح متتبع الصلوات",
+    S.WidgetTapTracker to "فتح المتتبع",
     S.PrayerFajr to "الفجر",
     S.PrayerShuruq to "الشروق",
     S.PrayerDhuhr to "الظهر",

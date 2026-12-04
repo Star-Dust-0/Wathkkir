@@ -204,17 +204,20 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                 Spacer(Modifier.height(16.dp))
                 Text(L10n.t(S.WidgetTapTitle), color = cs.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
-                // 3.7.1 (his call): back to the same One UI segmented control 3.6.1 used - sliding
-                // pill, 24dp corners, same animation - only taller and with two lines allowed, so the
-                // three Arabic labels fit without clipping. The custom per-segment fill this replaces
-                // drew its selection in a grey that vanished on the dark card.
+                // 3.7.1 (his call): the 3.6.1 geometry exactly - default height 46dp, 4dp container
+                // padding, 14sp labels, one line, equal weights - and the same sliding accent pill
+                // and animation as the digits row. The three labels are shortened to fit that size
+                // instead of growing the control.
+                val tapOptions = listOf(
+                    L10n.t(S.WidgetTapOpenApp),
+                    L10n.t(S.WidgetTapTracker),
+                    L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)
+                )
+                val tapSelected = tapValues.indexOf(tapValue).let { if (it < 0) 0 else it }
                 com.example.ui.oneui.OneUISegmented(
                     options = tapOptions,
                     selected = tapSelected,
-                    onSelect = { tapValue = tapValues[it] },
-                    maxLines = 2,
-                    labelSize = 12.sp,
-                    height = 56.dp
+                    onSelect = { tapValue = tapValues[it] }
                 )
             }
             // One UI "Scan phone" style: one centered filled blue pill. Back discards.
