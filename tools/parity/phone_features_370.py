@@ -493,6 +493,86 @@ try:
 except Exception as e:
     check('about step', False, repr(e))
 
+# --- 10) the home-screen reminder card ---------------------------------------
+try:
+    today = adb('shell', 'date', '+%Y-%m-%d').strip().splitlines()[-1]
+    tracker_xml = '/data/data/%s/shared_prefs/prayer_tracker.xml' % pkg
+
+    def clear_tracker():
+        adb('shell', 'rm', '-f', tracker_xml)
+        adb('shell', 'am', 'force-stop', pkg)
+
+    # Every prayer unmarked and nothing put away: the card must ask about the latest prayer whose
+    # time has come today.
+    clear_tracker()
+    launch(); time.sleep(4)
+    shot('26-reminder-card')
+    check('reminder card asks about a prayer', has('هل صليت'),
+          str([t for t, _ in live()][:25]))
+    check('reminder card carries both answers', has('نعم، صليت') and has('لا'))
+
+    # "لا" closes the card completely: it must not ask again for the rest of the day.
+    if tap('لا'):
+        time.sleep(1.2)
+        shot('27-reminder-dismissed')
+        check('لا closes the reminder card', not has('هل صليت'))
+        tp = prefs('prayer_tracker')
+        dismissed = [k for k, v in tp.items() if k.startswith('dismissed_' + today + '_') and v == 'true']
+        check('لا is remembered for that prayer today', len(dismissed) == 1, str(tp))
+        launch(); time.sleep(4)
+        shot('28-reminder-no-second-ask')
+        check('the card does not ask again after لا', not has('هل صليت'))
+
+    # "نعم، صليت" marks the prayer in the tracker and closes the card.
+    clear_tracker()
+    launch(); time.sleep(4)
+    shot('29a-reminder-card-again')
+    if tap('نعم، صليت'):
+        time.sleep(1.5)
+        shot('29-reminder-yes')
+        tp = prefs('prayer_tracker')
+        done = [k for k, v in tp.items() if k.startswith('done_' + today + '_') and v == 'true']
+        check('نعم، صليت marks the prayer in the tracker', len(done) == 1, str(tp))
+        check('نعم، صليت closes the card', not has('هل صليت'))
+
+    # The switch at the end of Settings > Notifications turns the card off and on.
+    clear_tracker()
+    launch(); time.sleep(1)
+    if tap('القائمة') or tap('Menu'):
+        time.sleep(1)
+        if tap('الإعدادات'):
+            time.sleep(2)
+            for _ in range(10):
+                if find('تنبيه نافذة تتبع أداء الصلاة', tries=1):
+                    break
+                swipe()
+            time.sleep(.8)
+            shot('30-settings-reminder-switch')
+            check('settings has the reminder-card switch', has('تنبيه نافذة تتبع أداء الصلاة'))
+            if tap('تنبيه نافذة تتبع أداء الصلاة'):
+                time.sleep(1)
+                check('the switch is saved off',
+                      prefs('app_prefs').get('prayer_reminder_card') == 'false')
+                launch(); time.sleep(4)
+                shot('31-reminder-switched-off')
+                check('the switch hides the card', not has('هل صليت'))
+                if tap('القائمة') or tap('Menu'):
+                    time.sleep(1)
+                    if tap('الإعدادات'):
+                        time.sleep(2)
+                        for _ in range(10):
+                            if find('تنبيه نافذة تتبع أداء الصلاة', tries=1):
+                                break
+                            swipe()
+                        tap('تنبيه نافذة تتبع أداء الصلاة'); time.sleep(1)
+                        check('the switch is saved on again',
+                              prefs('app_prefs').get('prayer_reminder_card') == 'true')
+                        launch(); time.sleep(4)
+                        shot('32-reminder-switched-on')
+                        check('the card comes back when the switch is on', has('هل صليت'))
+except Exception as e:
+    check('reminder card step', False, repr(e))
+
 print('PREFS app_prefs', json.dumps(prefs('app_prefs'), ensure_ascii=False), flush=True)
 print('PREFS tasbeeh_prefs', json.dumps(prefs('tasbeeh_prefs'), ensure_ascii=False), flush=True)
 print('PREFS adhan_prefs', json.dumps(prefs('adhan_prefs'), ensure_ascii=False), flush=True)
