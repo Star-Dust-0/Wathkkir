@@ -25,6 +25,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
+      - name: Prefetch the Robolectric android-all jar
+        # Robolectric downloads its android-all jar from Maven Central while the tests run, and the
+        # runner IPs get rate limited (HTTP 429), which failed every Robolectric test on 2026-12-04.
+        # Seeding the local maven repository it looks in first removes the runtime download.
+        run: |
+          set -e
+          REL=org/robolectric/android-all-instrumented/14-robolectric-10818077-i7
+          JAR=android-all-instrumented-14-robolectric-10818077-i7.jar
+          mkdir -p "$HOME/.m2/repository/$REL"
+          if [ ! -s "$HOME/.m2/repository/$REL/$JAR" ]; then
+            for HOST in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+              if curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors -o "$HOME/.m2/repository/$REL/$JAR" "$HOST/$REL/$JAR"; then break; fi
+              rm -f "$HOME/.m2/repository/$REL/$JAR"
+            done
+          fi
+          test -s "$HOME/.m2/repository/$REL/$JAR"
+          ls -l "$HOME/.m2/repository/$REL/$JAR"
       - name: Unit tests and debug build
         run: |
           set -e
