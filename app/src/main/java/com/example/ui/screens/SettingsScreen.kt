@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
@@ -70,6 +71,8 @@ fun SettingsScreen(
     val vibration by viewModel.vibrationEnabled.collectAsState()
     val vibrationOnly by viewModel.vibrationOnly.collectAsState()
     val alertMode: Int by viewModel.alertMode.collectAsState()
+    // 3.7.0: the prayer-tracker reminder card on the home screen.
+    var reminderCard by remember { mutableStateOf(com.example.utils.NotifPrefs.prayerReminderCard(contextApp)) }
     val toneState by viewModel.notificationSound.collectAsState()
     val toneSummary = remember(toneState) { com.example.utils.NotifPrefs.toneTitle(contextApp) ?: L10n.t(S.Default) }
     val appFont by viewModel.appFont.collectAsState()
@@ -311,6 +314,22 @@ fun SettingsContent(
                     leading = { OneUIIconBadge(Icons.Outlined.TouchApp) },
                     trailing = { OneUISwitch(hapticOn, { com.example.utils.AppHaptics.set(hapticCtx, it) }) },
                     onClick = com.example.utils.AppHaptics.tap { com.example.utils.AppHaptics.set(hapticCtx, !hapticOn) }
+                )
+                OneUIDivider(70.dp)
+                OneUIRow(
+                    title = L10n.t(S.ReminderSettingTitle),
+                    summary = L10n.t(S.ReminderSettingSummary),
+                    leading = { OneUIIconBadge(Icons.Outlined.EventAvailable) },
+                    trailing = {
+                        OneUISwitch(reminderCard, {
+                            reminderCard = it
+                            com.example.utils.NotifPrefs.setPrayerReminderCard(contextApp, it)
+                        })
+                    },
+                    onClick = {
+                        reminderCard = !reminderCard
+                        com.example.utils.NotifPrefs.setPrayerReminderCard(contextApp, reminderCard)
+                    }
                 )
             }
         }

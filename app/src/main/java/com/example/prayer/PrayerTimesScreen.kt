@@ -19,7 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.FilterDrama
 import androidx.compose.material.icons.outlined.Mosque
@@ -198,6 +205,44 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
         displayRows.add(Triple(L10n.t(S.Qiyam), today.maghrib + nightLen * 2 / 3, Icons.Outlined.Brightness3)); rowBells.add(null)
     }
 
+    // 3.7.0 (his request): the reminder card on the home screen. It shows the latest prayer
+    // whose time has come today and that is not marked or put away yet. Recomputed on the 1 Hz
+    // tick so it appears right at the prayer time, and on every tracker write or dismissal.
+    var reminderTick by remember { mutableIntStateOf(0) }
+    // `ordered` carries the six rows (fajr, sunrise, dhuhr, asr, maghrib, isha) while the tracker
+    // counts only the five prayers, so map tracker index -> ordered index instead of reusing it.
+    val trackerRowOf = listOf(0, 2, 3, 4, 5)
+    val reminderPrayer: Int? = remember(days, reminderTick, nowState.longValue) {
+        val appCtx = context.applicationContext
+        if (!com.example.utils.NotifPrefs.prayerReminderCard(appCtx)) null
+        else {
+            val dateKey = com.example.utils.PrayerTrackerStore.todayKey()
+            val done = com.example.utils.PrayerTrackerStore.doneSet(appCtx, dateKey)
+            val nowMs = System.currentTimeMillis()
+            // Only the latest prayer whose time has come: answering it closes the card, so it
+            // must not fall back to an earlier unmarked prayer and ask again right away.
+            val due = (0 until com.example.utils.PrayerTrackerStore.PRAYER_COUNT)
+                .lastOrNull { ordered[trackerRowOf[it]].second <= nowMs }
+            if (due == null || due in done ||
+                com.example.utils.PrayerTrackerStore.isReminderDismissed(appCtx, dateKey, due)
+            ) null else due
+        }
+    }
+    // The row's own name, so Friday reads الجمعة exactly like the list above.
+    val reminderName: String? = reminderPrayer?.let { ordered[trackerRowOf[it]].first }
+    val onReminderYes: (Int) -> Unit = { p ->
+        com.example.utils.PrayerTrackerStore.setDone(
+            context.applicationContext, com.example.utils.PrayerTrackerStore.todayKey(), p, true
+        )
+        reminderTick++
+    }
+    val onReminderDismiss: (Int) -> Unit = { p ->
+        com.example.utils.PrayerTrackerStore.dismissReminder(
+            context.applicationContext, com.example.utils.PrayerTrackerStore.todayKey(), p
+        )
+        reminderTick++
+    }
+
     // Time-of-day sky (v3.2.0): period flips at each prayer-time boundary; the
     // background crossfades between the six bundled skies. Keyed on `days` so a
     // day/location/method change re-reads the right prayer times.
@@ -224,6 +269,10 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
             PrayerRowDisplay(name, formatPrayerTime(time), name == next.first && time == next.second, icon)
         },
         rowBells = rowBells,
+        reminderPrayer = reminderPrayer,
+        reminderName = reminderName,
+        onReminderYes = onReminderYes,
+        onReminderDismiss = onReminderDismiss,
         onChangeCity = { if (onLocation != null) onLocation() else showCitySearch = true },
         onMenu = onMenu,
         onQibla = onQibla,
@@ -281,6 +330,70 @@ private fun formatCountdown(millis: Long, minutesOnly: Boolean = false): String 
     return String.format("%d:%02d:%02d", h, m, s)
 }
 
+/** 3.7.0 (his approved design): one glass card in the same width, margins and corner radius as
+ *  the date and countdown cards. Title and subtitle on the right with the X at the far left edge,
+ *  the two buttons on a second line: "نعم، صليت" filled, "لا" text only in a lighter blue. */
+@Composable
+private fun PrayerReminderCard(
+    name: String,
+    sc: SceneColors,
+    haze: dev.chrisbanes.haze.HazeState?,
+    onYes: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    OneUICard(
+        modifier = Modifier.skyGlass(RoundedCornerShape(OneUIDimens.CardRadius), haze, sc),
+        padding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        color = Color.Transparent
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    L10n.t(S.ReminderAskTitle).format(name),
+                    color = sc.textPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    L10n.t(S.ReminderAskSub).format(name),
+                    color = sc.textSecondary,
+                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier.size(30.dp).clip(CircleShape).plainClickable(onDismiss),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Outlined.Close, L10n.t(S.Close), Modifier.size(18.dp), tint = Color(0xFF4A4A4E))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.height(32.dp).clip(CircleShape).background(Color(0xFF0381FE))
+                    .plainClickable(onYes).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(L10n.t(S.ReminderYes), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            Box(
+                Modifier.height(32.dp).clip(CircleShape).plainClickable(onDismiss).padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(L10n.t(S.ReminderNo), color = Color(0xFF5FA8FF), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PrayerTimesContent(
@@ -301,6 +414,10 @@ fun PrayerTimesContent(
     onQibla: (() -> Unit)? = null,
     bellStates: List<Boolean> = List(6) { false },
     rowBells: List<Int?> = List(rows.size) { it },
+    reminderPrayer: Int? = null,
+    reminderName: String? = null,
+    onReminderYes: (Int) -> Unit = {},
+    onReminderDismiss: (Int) -> Unit = {},
     onBellClick: (Int) -> Unit = {},
     onBellLongClick: (Int) -> Unit = {}
 ) {
@@ -508,6 +625,29 @@ fun PrayerTimesContent(
             { OneUIIconAction(Icons.Outlined.Explore, L10n.t(S.QiblaTitle), onQibla) }
         } else null
     ) {
+        // The reminder card sits above the rest of the page and animates away on close, so the
+        // cards below slide up instead of jumping.
+        // Keep the last name so the card still has its text while it animates away.
+        var lastReminderName by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(reminderName) { if (reminderName != null) lastReminderName = reminderName }
+        val cardName = remember(reminderName) { reminderName ?: lastReminderName }
+        item(key = "prayer-reminder") {
+            AnimatedVisibility(
+                visible = reminderPrayer != null,
+                enter = fadeIn(tween(160)) + expandVertically(tween(240), expandFrom = Alignment.Top),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(240), shrinkTowards = Alignment.Top)
+            ) {
+                cardName?.let { shown ->
+                    PrayerReminderCard(
+                        name = shown,
+                        sc = sc,
+                        haze = skyHaze,
+                        onYes = { reminderPrayer?.let { onReminderYes(it) } },
+                        onDismiss = { reminderPrayer?.let { onReminderDismiss(it) } }
+                    )
+                }
+            }
+        }
         if (wide) {
             item(key = "prayer-wide") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

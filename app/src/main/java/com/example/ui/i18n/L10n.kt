@@ -53,6 +53,7 @@ enum class S {
     PrayerSoundTitle, PrayerSoundFollow, PrayerSoundFollowNow, PrayerSoundCustom, PrayerSoundPick, PrayerSoundChange,
     PrayerSoundNotifyOnly, PrayerSoundNotifyOnlySub, PrayerSoundSilent, PrayerSoundCustomApp, PrayerSoundTakbir,
     NotifModeTitle, NotifModeSound, NotifModeVibrate, NotifModeSilent,
+    ReminderAskTitle, ReminderAskSub, ReminderYes, ReminderNo, ReminderSettingTitle, ReminderSettingSummary,
     AdhkarTab, NawawiTitle, NawawiCredit
 }
 

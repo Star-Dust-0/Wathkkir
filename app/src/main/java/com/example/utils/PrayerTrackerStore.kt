@@ -46,4 +46,17 @@ object PrayerTrackerStore {
     }
 
     fun toggle(c: Context, date: String, prayer: Int) = setDone(c, date, prayer, !isDone(c, date, prayer))
+
+    // 3.7.0: the home-screen reminder card. "لا" and the X put that prayer away for the rest of
+    // the day, so the card never nags twice about the same prayer; it comes back tomorrow.
+    private fun dismissKey(date: String, prayer: Int) = "dismissed_${date}_$prayer"
+
+    fun isReminderDismissed(c: Context, date: String, prayer: Int): Boolean =
+        sp(c).getBoolean(dismissKey(date, prayer), false)
+
+    fun dismissReminder(c: Context, date: String, prayer: Int) {
+        if (prayer !in 0 until PRAYER_COUNT) return
+        sp(c).edit().putBoolean(dismissKey(date, prayer), true).apply()
+        _revision.value = _revision.value + 1
+    }
 }
