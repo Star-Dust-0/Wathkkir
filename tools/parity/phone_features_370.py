@@ -373,6 +373,10 @@ try:
         time.sleep(.5)
         shot('16-prayer-sound-follow')
         check('follow row says what it will play', find('يتبع:', tries=3))
+        check('follow row names the configured adhan', has('يتبع: الأذان المصري'))
+        check('follow row no longer says الافتراضي', not has('الافتراضي'))
+        check('sound section heading reads إشعار أذان الصلاة', has('إشعار أذان الصلاة'))
+        check('custom row subtitle reads من الملفات', has('من الملفات'))
         check('sheet offers the three sound choices',
               all(find(x, tries=3) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
         if tap('نغمة مخصصة'):
