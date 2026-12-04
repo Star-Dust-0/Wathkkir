@@ -80,7 +80,8 @@
   <table>
     <tr><td align="center"><img src="docs/screenshots/3.7/adhkar-nawawi.png" width="200" alt="الأذكار النووية"><br><sub>الأذكار النووية</sub></td><td align="center"><img src="docs/screenshots/3.7/tasbeeh-target.png" width="200" alt="هدف المسبحة"><br><sub>هدف المسبحة</sub></td><td align="center"><img src="docs/screenshots/3.7/adhan-sounds.png" width="200" alt="أصوات الأذان"><br><sub>أصوات الأذان</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/3.7/prayer-tracker.png" width="200" alt="متتبع الصلوات"><br><sub>متتبع الصلوات</sub></td><td align="center"><img src="docs/screenshots/3.7/month-grid.png" width="200" alt="شبكة الشهر"><br><sub>شبكة الشهر</sub></td><td align="center"><img src="docs/screenshots/3.7/prayer-sound.png" width="200" alt="صوت كل صلاة"><br><sub>صوت كل صلاة</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="زر تم أداء الصلاة في الإشعار"><br><sub>زر «تم أداء الصلاة» في الإشعار</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="نمط التنبيه في الإعدادات"><br><sub>نمط التنبيه في الإعدادات</sub></td><td align="center"></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="زر تم أداء الصلاة في الإشعار"><br><sub>زر «تم أداء الصلاة» في الإشعار</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="نمط التنبيه"><br><sub>نمط التنبيه</sub></td><td align="center"><img src="docs/screenshots/3.7/about-feedback.png" width="200" alt="الاقتراحات في صفحة «حول التطبيق»"><br><sub>الاقتراحات في «حول التطبيق»</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/surah-name.png" width="200" alt="سورة طويلة باسمها"><br><sub>سورة طويلة باسمها</sub></td></tr>
   </table>
 </div>
 
