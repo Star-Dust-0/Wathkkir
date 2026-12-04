@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/icon.png" width="120" height="120" alt="App icon">
   <h1>Wathkkir (وذكّر)</h1>
-  <p><b>An app that reminds you of prayer times and dhikr through your day and your night.</b></p>
+  <p><b>Keeping up with your prayers and your adhkar.</b></p>
   <p>Accurate prayer times for your location, per-prayer adhan and iqama alerts, a Qibla compass, a Hijri date converter, and an azkar library with statistics that track your daily commitment — in a modern One UI-inspired design.</p>
 
   <p>
