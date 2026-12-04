@@ -4,6 +4,8 @@ import android.content.Context
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
+import android.os.Bundle
 import android.util.Log
 import androidx.core.content.ContextCompat
 import java.util.Locale
@@ -18,7 +20,14 @@ class LocationManagerHelper(private val context: Context) {
 
     fun isGpsEnabled(): Boolean {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
-        return lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        return try {
+            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER))
+        } catch (t: Throwable) {
+            Log.w("LocationHelper", "provider check failed", t)
+            false
+        }
     }
 
     fun getLastKnownLocation(): Location? {
@@ -26,18 +35,24 @@ class LocationManagerHelper(private val context: Context) {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
         return try {
             var location: Location? = null
-            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            // The platform fused cache first: it holds the last fix from any source (GPS, Wi-Fi, cell).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lm.isProviderEnabled(LocationManager.FUSED_PROVIDER)) {
+                location = lm.getLastKnownLocation(LocationManager.FUSED_PROVIDER)
+            }
+            if (location == null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 location = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
             }
             if (location == null && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 location = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             }
             if (location == null && lm.isProviderEnabled(LocationManager.PASSIVE_PROVIDER)) {
-                return lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
+                location = lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
             }
             location
-        } catch (e: SecurityException) {
-            Log.w("LocationHelper", "location lookup failed", e)
+        } catch (t: Throwable) {
+            // OEM providers can throw more than SecurityException (IllegalArgumentException for a
+            // provider that disappeared, NPE on some builds). Never let the lookup kill the refresh.
+            Log.w("LocationHelper", "location lookup failed", t)
             null
         }
     }
@@ -99,52 +114,118 @@ class LocationManagerHelper(private val context: Context) {
 
     /**
      * The location the prayer calculation should use: the last-known fix when it passes
-     * [LocationPolicy], otherwise a single fresh fix (bounded by [FIX_TIMEOUT_MS]) that must pass the same policy. Returns
-     * null when neither passes the policy, so callers keep the previously saved coordinates instead
-     * of computing from a stale or imprecise fix.
+     * [LocationPolicy], otherwise a fresh fix from every provider that can deliver one (bounded by
+     * [FIX_TIMEOUT_MS]) that must pass the same policy.
+     *
+     * When no fresh fix arrives, the best last-known fix is returned instead of null: an old fix
+     * from the same place beats keeping coordinates for a city the user left. Null now means the
+     * phone really has no location at all, which callers show to the user.
      */
     suspend fun getFreshLocation(): Location? {
-        if (!hasLocationPermission()) return null
+        if (!hasLocationPermission()) {
+            Log.w("LocationHelper", "no location permission")
+            return null
+        }
         val last = getLastKnownLocation()
-        if (last != null && LocationPolicy.isAcceptable(ageMs(last), last.hasAccuracy(), last.accuracy)) return last
-        val fresh = requestSingleFix()
-        return if (fresh != null && LocationPolicy.isAcceptable(ageMs(fresh), fresh.hasAccuracy(), fresh.accuracy)) fresh else null
+        if (last != null && LocationPolicy.isAcceptable(ageMs(last), last.hasAccuracy(), last.accuracy)) {
+            Log.i("LocationHelper", "last-known fix accepted: age=${ageMs(last)}ms acc=${accuracy(last)} provider=${last.provider}")
+            return last
+        }
+        Log.i("LocationHelper", "no acceptable cached fix (${last?.let { "age=${ageMs(it)}ms acc=${accuracy(it)} provider=${it.provider}" } ?: "none"}); asking for a fresh one")
+        val fresh = requestFix()
+        if (fresh != null && LocationPolicy.isAcceptable(ageMs(fresh), fresh.hasAccuracy(), fresh.accuracy)) {
+            Log.i("LocationHelper", "fresh fix accepted: age=${ageMs(fresh)}ms acc=${accuracy(fresh)} provider=${fresh.provider}")
+            return fresh
+        }
+        val fallback = fresh ?: last ?: getLastKnownLocation()
+        if (fallback == null) {
+            Log.w("LocationHelper", "no fix at all - nothing to fall back to")
+        } else {
+            Log.w("LocationHelper", "no acceptable fresh fix; falling back to age=${ageMs(fallback)}ms acc=${accuracy(fallback)} provider=${fallback.provider}")
+        }
+        return fallback
     }
+
+    private fun accuracy(loc: Location): String = if (loc.hasAccuracy()) "%.0fm".format(Locale.US, loc.accuracy) else "unknown"
 
     private fun ageMs(loc: Location): Long = (System.currentTimeMillis() - loc.time).coerceAtLeast(0L)
 
-    /** One fresh fix from the best enabled provider, on the main looper, with a hard timeout. */
-    private suspend fun requestSingleFix(): Location? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        if (lm == null) { cont.resumeWith(Result.success(null)); return@suspendCancellableCoroutine }
+    /** Every provider that can deliver a fix right now, best first. The platform fused provider
+     *  (API 31+) fuses GPS, Wi-Fi and cell, so it lands indoors where GPS alone never does; GPS
+     *  needs the fine permission, NETWORK also works with the coarse permission. */
+    private fun fixProviders(lm: LocationManager): List<String> {
         val fine = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == 0
-        val provider = when {
-            fine && lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-            lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-            else -> { cont.resumeWith(Result.success(null)); return@suspendCancellableCoroutine }
+        val out = ArrayList<String>(3)
+        fun add(p: String) {
+            try {
+                if (lm.isProviderEnabled(p) && !out.contains(p)) out.add(p)
+            } catch (t: Throwable) {
+                Log.w("LocationHelper", "provider $p unavailable", t)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
+        if (fine) add(LocationManager.GPS_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+        return out
+    }
+
+    /**
+     * A fresh fix from every enabled provider at once - the first one that arrives wins - with a
+     * hard timeout. Continuous updates rather than the deprecated single-shot request, which only
+     * reports fixes received after the call and so could wait forever on a cold or indoor start.
+     */
+    private suspend fun requestFix(): Location? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        if (lm == null) {
+            Log.w("LocationHelper", "no LocationManager")
+            cont.resumeWith(Result.success(null)); return@suspendCancellableCoroutine
+        }
+        val providers = fixProviders(lm)
+        if (providers.isEmpty()) {
+            Log.w("LocationHelper", "no enabled provider (gps/network/fused all off or unavailable)")
+            cont.resumeWith(Result.success(null)); return@suspendCancellableCoroutine
         }
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         var done = false
+        var listener: android.location.LocationListener? = null
         fun finish(loc: Location?) {
             if (done) return
             done = true
             handler.removeCallbacksAndMessages(null) // local Handler: only this fix's timeout
+            listener?.let { l -> try { lm.removeUpdates(l) } catch (t: Throwable) { Log.w("LocationHelper", "removeUpdates failed", t) } }
             if (cont.isActive) cont.resumeWith(Result.success(loc))
         }
-        handler.postDelayed({ finish(null) }, FIX_TIMEOUT_MS)
-        try {
-            @Suppress("DEPRECATION")
-            lm.requestSingleUpdate(provider, { loc -> finish(loc) }, android.os.Looper.getMainLooper())
-        } catch (e: SecurityException) {
-            Log.w("LocationHelper", "single fix denied", e)
+        val active: android.location.LocationListener = object : android.location.LocationListener {
+            override fun onLocationChanged(location: Location) {
+                Log.i("LocationHelper", "fix received from ${location.provider} acc=${accuracy(location)}")
+                finish(location)
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
+        listener = active
+        handler.postDelayed({
+            Log.w("LocationHelper", "fix timed out after ${FIX_TIMEOUT_MS}ms; providers=$providers")
             finish(null)
+        }, FIX_TIMEOUT_MS)
+        for (p in providers) {
+            try {
+                lm.requestLocationUpdates(p, 0L, 0f, active, android.os.Looper.getMainLooper())
+                Log.i("LocationHelper", "listening for a fix from $p")
+            } catch (e: SecurityException) {
+                Log.w("LocationHelper", "location denied for $p", e)
+            } catch (t: Throwable) {
+                Log.w("LocationHelper", "location request failed for $p", t)
+            }
         }
         cont.invokeOnCancellation { finish(null) }
     }
 
     companion object {
-        /** Longest a fresh-fix request may take before giving up (no location update is applied). */
-        const val FIX_TIMEOUT_MS = 20_000L
+        /** Longest a fresh-fix request may take before it falls back to the best cached fix. */
+        const val FIX_TIMEOUT_MS = 45_000L
         /** Production identity seam: same field selection and normalization as the display name. */
         @JvmStatic
         fun buildPlaceKey(countryCode: String?, cityField: String?): String =
