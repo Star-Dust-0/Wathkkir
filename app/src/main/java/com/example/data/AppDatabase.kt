@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * Entities and DAO interfaces are Kotlin secondary reconstructions; no stale generated classes are used.
  */
 @androidx.room.Database(entities = [Dhikr::class, Tag::class, DhikrTagCrossRef::class, DhikrHistory::class,
-    HisnChapter::class, HisnItem::class, HisnFavorite::class, HisnRead::class], version = 8, exportSchema = true)
+    HisnChapter::class, HisnItem::class, HisnFavorite::class, HisnRead::class], version = 9, exportSchema = true)
 @androidx.room.TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dhikrDao(): DhikrDao
@@ -37,6 +37,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 3.7.0: the chapter table carries the book it belongs to (Hisn al-Muslim / al-Adhkar al-Nawawiyya).
+         *  Every existing row is Hisn al-Muslim, which is what the default keeps. */
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `hisn_chapter` ADD COLUMN `library` TEXT NOT NULL DEFAULT 'hisn'")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             INSTANCE?.let { return it }
             synchronized(this) {
@@ -46,7 +54,7 @@ abstract class AppDatabase : RoomDatabase() {
                 // azkar, history and favorites. Only pre-7 legacy installs (before Hisn) still
                 // take the destructive path, as no schema for those versions was recoverable.
                 val instance = Room.databaseBuilder(app, AppDatabase::class.java, "wazakkir_database")
-                    .addMigrations(MIGRATION_7_8)
+                    .addMigrations(MIGRATION_7_8, MIGRATION_8_9)
                     .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {

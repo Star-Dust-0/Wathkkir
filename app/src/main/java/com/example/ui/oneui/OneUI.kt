@@ -507,7 +507,9 @@ fun OneUISegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
-    rawLabels: Boolean = false
+    rawLabels: Boolean = false,
+    labelSize: androidx.compose.ui.unit.TextUnit = 14.sp,
+    height: androidx.compose.ui.unit.Dp = 46.dp
 ) {
     val cs = MaterialTheme.colorScheme
     val pos = remember { androidx.compose.animation.core.Animatable(selected.toFloat()) }
@@ -518,7 +520,7 @@ fun OneUISegmented(
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .height(height)
             .clip(RoundedCornerShape(24.dp))
             .background(cs.surfaceVariant.copy(alpha = 0.55f))
             .padding(4.dp)
@@ -562,7 +564,7 @@ fun OneUISegmented(
                         androidx.compose.material3.Text(
                             label,
                             color = textColor,
-                            fontSize = 14.sp,
+                            fontSize = labelSize,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             textAlign = TextAlign.Center,
                             maxLines = maxLines
@@ -571,10 +573,11 @@ fun OneUISegmented(
                         Text(
                             label,
                             color = textColor,
-                            fontSize = 14.sp,
+                            fontSize = labelSize,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             textAlign = TextAlign.Center,
-                            maxLines = maxLines
+                            maxLines = maxLines,
+                            lineHeight = labelSize * 1.15f
                         )
                     }
                 }

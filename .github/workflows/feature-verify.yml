@@ -11,13 +11,30 @@ on:
         type: string
         default: 'phone_features_370'
 permissions:
-  contents: read
+  contents: write
 jobs:
   phone:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The approved adhan recordings are not in git. They sit on a draft release (not public) and are
+      # unpacked into res/raw only for this build. No asset, no recordings: the build still works.
+      - name: Add the approved adhan recordings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft and .tag_name=="adhan-assets-3.7")][0] | .assets[]? | select(.name=="adhan-3.7-approved.zip") | .id')
+          if [ -z "$ID" ]; then echo "no adhan asset found, building without recordings"; exit 0; fi
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > /tmp/adhan.zip
+          mkdir -p app/src/main/res/raw
+          unzip -oj /tmp/adhan.zip '*.mp3' '*.mkv' '*.ogg' -d app/src/main/res/raw || unzip -oj /tmp/adhan.zip -d app/src/main/res/raw
+          # the files may arrive as out_adhan_*.mp3: the app expects adhan_*.mp3
+          for f in app/src/main/res/raw/out_adhan_*; do [ -e "$f" ] && mv -f "$f" "app/src/main/res/raw/$(basename "$f" | sed 's/^out_//')"; done || true
+          test "$(ls app/src/main/res/raw/adhan_* | wc -l)" -eq 12
+          test "$(ls app/src/main/res/raw/adhan_* | sed 's/\.[a-z0-9]*$//' | sort -u | wc -l)" -eq 12
+          ls -l app/src/main/res/raw | grep adhan_
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,6 +42,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
+      - name: Restore the Robolectric android-all jar
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-14-10818077-i7-v1
+      - name: Prefetch the Robolectric android-all jar
+        # Robolectric downloads its android-all jar from Maven Central while the tests run, and the
+        # runner IPs get rate limited (HTTP 429), which failed every Robolectric test on 2026-12-04.
+        # Seeding the local maven repository it looks in first removes the runtime download.
+        run: |
+          set -e
+          REL=org/robolectric/android-all-instrumented/14-robolectric-10818077-i7
+          JAR=android-all-instrumented-14-robolectric-10818077-i7.jar
+          mkdir -p "$HOME/.m2/repository/$REL"
+          if [ ! -s "$HOME/.m2/repository/$REL/$JAR" ]; then
+            for HOST in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+              # A hung connection here used to hold the whole job: bound it and move to the next host.
+              if curl -fsSL --connect-timeout 15 --max-time 480 --retry 2 --retry-delay 3 --retry-all-errors -o "$HOME/.m2/repository/$REL/$JAR" "$HOST/$REL/$JAR"; then break; fi
+              rm -f "$HOME/.m2/repository/$REL/$JAR"
+            done
+          fi
+          test -s "$HOME/.m2/repository/$REL/$JAR"
+          ls -l "$HOME/.m2/repository/$REL/$JAR"
       - name: Unit tests and debug build
         run: |
           set -e
