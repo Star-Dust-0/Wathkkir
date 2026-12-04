@@ -86,14 +86,18 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
         subtitle = subtitle,
         onBack = onBack,
         actions = {
-            OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowRight, L10n.t(S.PrayerTrackerPrevDay)) {
+            // Arabic RTL: an earlier day sits to the RIGHT and a later day to the LEFT, so the
+            // auto-mirrored arrows are the other way round from the LTR instinct - "previous" is the
+            // auto-mirrored LEFT arrow (it points right in RTL), "next" the auto-mirrored RIGHT one.
+            OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, L10n.t(S.PrayerTrackerPrevDay)) {
                 offset -= 1
             }
             if (offset < 0) {
                 OneUIIconAction(Icons.Outlined.Today, L10n.t(S.PrayerTrackerToday)) { offset = 0 }
-            }
-            OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, L10n.t(S.PrayerTrackerNextDay)) {
-                if (offset < 0) offset += 1
+                // Never offer a day after today: there is nothing to show there.
+                OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowRight, L10n.t(S.PrayerTrackerNextDay)) {
+                    offset += 1
+                }
             }
         }
     ) {
