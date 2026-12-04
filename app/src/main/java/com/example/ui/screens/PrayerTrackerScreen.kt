@@ -60,6 +60,7 @@ import com.example.ui.oneui.OneUIScreen
 import com.example.ui.oneui.SectionLabel
 import com.example.ui.oneui.Text
 import com.example.ui.theme.OneUIActiveGreen
+import com.example.ui.theme.OneUIUpcomingAmber
 import com.example.ui.theme.OneUIErrorDark
 import com.example.ui.theme.OneUIErrorLight
 import com.example.utils.PrayerTrackerStore
@@ -248,7 +249,8 @@ private fun sameDate(a: Calendar, b: Calendar) =
     a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 
 /** A month grid in a bottom sheet: pick a day to open it in the tracker. Future days are dimmed and
- *  inactive, a dot marks days with at least one prayer recorded, today is ringed in the accent. */
+ *  inactive. The day number carries the day's state - green for all five prayers, amber for some,
+ *  the normal text colour for none - and today wears the calendar page's rounded accent frame. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit, onDismiss: () -> Unit) {
@@ -313,20 +315,27 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
                                 val future = midnight(d).timeInMillis > midnight(today).timeInMillis
                                 val isToday = sameDate(d, today)
                                 val isSel = sameDate(d, selected)
-                                val hasRecord = !future && remember(revision, d.timeInMillis) {
-                                    PrayerTrackerStore.doneSet(context, PrayerTrackerStore.dateKey(d)).isNotEmpty()
+                                val doneCount = if (future) 0 else remember(revision, d.timeInMillis) {
+                                    PrayerTrackerStore.doneSet(context, PrayerTrackerStore.dateKey(d)).size
                                 }
-                                // 3.7.1 (his note): today wears the same rounded accent frame as the
-                                // calendar page - 2.dp, the accent colour, 10.dp corners - instead of
-                                // a filled cell, so the frame stays visible on the day that is open.
-                                // Every other mark in the grid is untouched: the selected day keeps
-                                // its filled circle and the recorded days keep their dot.
+                                // 3.7.1 (his notes): the number's colour carries the day's state, so
+                                // the recorded-day dot is gone - green when all five prayers are
+                                // logged, the One UI warning amber when only some are, the normal
+                                // text colour when none. Today wears the calendar page's frame -
+                                // 2.dp accent border, 10.dp corners - and keeps its state colour
+                                // inside it. The open day sits on the calendar's soft accent wash so
+                                // its number stays readable instead of turning white.
                                 val framed = isToday
-                                val filled = isSel && !isToday
+                                val numColor = when {
+                                    future -> cs.onSurface.copy(alpha = 0.3f)
+                                    doneCount >= 5 -> OneUIActiveGreen
+                                    doneCount > 0 -> OneUIUpcomingAmber
+                                    else -> cs.onSurface
+                                }
                                 Box(
                                     Modifier.size(42.dp)
                                         .clip(if (framed) RoundedCornerShape(10.dp) else CircleShape)
-                                        .background(if (filled) cs.primary else Color.Transparent)
+                                        .background(if (isSel) cs.primary.copy(alpha = 0.28f) else Color.Transparent)
                                         .then(
                                             if (framed) Modifier.border(2.dp, cs.primary, RoundedCornerShape(10.dp))
                                             else Modifier
@@ -338,20 +347,8 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
                                         String.format(Locale.US, "%d", day),
                                         fontSize = 16.sp,
                                         fontWeight = if (isToday || isSel) FontWeight.Bold else FontWeight.Normal,
-                                        color = when {
-                                            filled -> Color.White
-                                            future -> cs.onSurface.copy(alpha = 0.3f)
-                                            isToday -> cs.primary
-                                            else -> cs.onSurface
-                                        }
+                                        color = numColor
                                     )
-                                    if (hasRecord) {
-                                        Box(
-                                            Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp)
-                                                .size(5.dp).clip(CircleShape)
-                                                .background(if (filled) Color.White else OneUIActiveGreen)
-                                        )
-                                    }
                                 }
                             }
                         }
