@@ -329,6 +329,11 @@ try:
                 check('vibration-only mode is saved', prefs('app_prefs').get('alert_mode') == '1')
             # put the app back on sound + vibration, so the sheet's inherited line shows the adhan
             choose('صوت + اهتزاز'); time.sleep(.8)
+            # The end of the notifications section, where the reminder-card switch will sit.
+            for _ in range(8):
+                swipe()
+            time.sleep(1)
+            shot('25-settings-notif-bottom')
 except Exception as e:
     check('settings step', False, repr(e))
 
