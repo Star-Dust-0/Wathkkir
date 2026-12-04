@@ -429,6 +429,34 @@ try:
 except Exception as e:
     check('prayer sound step', False, repr(e))
 
+# --- 8) widget settings: three tap choices, and a tap that opens the prayer tracker ---------
+try:
+    adb('shell', 'am', 'force-stop', pkg)
+    # debugOneUi + debugRefresh open the same screen a countdown widget gets, without adding one.
+    adb('shell', 'am', 'start', '-n', pkg + '/com.example.widget.WidgetConfigActivity',
+        '--ez', 'debugOneUi', 'true', '--ez', 'debugRefresh', 'true')
+    time.sleep(3)
+    for _ in range(4):
+        if has('فتح متتبع الصلوات'):
+            break
+        swipe()
+    shot('21-widget-tap-options')
+    check('widget tap offers the tracker', has('فتح متتبع الصلوات'))
+    check('widget tap keeps open the app and refresh', has('فتح التطبيق') and has('تحديث العرض'))
+    if tap('فتح متتبع الصلوات'):
+        time.sleep(.8)
+        shot('22-widget-tap-tracker-selected')
+        if tap('تطبيق'):
+            time.sleep(1.5)
+            check('tracker tap choice is saved', prefs('fajr_prefs').get('widget_tap') == 'tracker')
+    adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
+        '-d', 'wathakker://open?go=prayer_tracker', '-n', pkg + '/com.example.MainActivity')
+    time.sleep(3)
+    shot('23-widget-tap-opens-tracker')
+    check('the tap deep link opens the tracker', has('ملخص اليوم') or has('متتبع الصلوات'))
+except Exception as e:
+    check('widget tap step', False, repr(e))
+
 # --- 7) about: the al-Adhkar credit row -------------------------------------
 try:
     launch(); time.sleep(1)
