@@ -71,8 +71,6 @@ fun SettingsScreen(
     val vibration by viewModel.vibrationEnabled.collectAsState()
     val vibrationOnly by viewModel.vibrationOnly.collectAsState()
     val alertMode: Int by viewModel.alertMode.collectAsState()
-    // 3.7.0: the prayer-tracker reminder card on the home screen.
-    var reminderCard by remember { mutableStateOf(com.example.utils.NotifPrefs.prayerReminderCard(contextApp)) }
     val toneState by viewModel.notificationSound.collectAsState()
     val toneSummary = remember(toneState) { com.example.utils.NotifPrefs.toneTitle(contextApp) ?: L10n.t(S.Default) }
     val appFont by viewModel.appFont.collectAsState()
@@ -307,6 +305,10 @@ fun SettingsContent(
                     )
                 }
                 val hapticCtx = androidx.compose.ui.platform.LocalContext.current
+                val reminderCtx = androidx.compose.ui.platform.LocalContext.current
+                var reminderCard by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(com.example.utils.NotifPrefs.prayerReminderCard(reminderCtx))
+                }
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.example.utils.AppHaptics.load(hapticCtx) }
                 val hapticOn = com.example.utils.AppHaptics.enabled
                 OneUIRow(
@@ -323,12 +325,12 @@ fun SettingsContent(
                     trailing = {
                         OneUISwitch(reminderCard, {
                             reminderCard = it
-                            com.example.utils.NotifPrefs.setPrayerReminderCard(contextApp, it)
+                            com.example.utils.NotifPrefs.setPrayerReminderCard(reminderCtx, it)
                         })
                     },
                     onClick = {
                         reminderCard = !reminderCard
-                        com.example.utils.NotifPrefs.setPrayerReminderCard(contextApp, reminderCard)
+                        com.example.utils.NotifPrefs.setPrayerReminderCard(reminderCtx, reminderCard)
                     }
                 )
             }
