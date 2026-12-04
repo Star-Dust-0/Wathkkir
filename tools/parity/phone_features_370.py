@@ -702,6 +702,20 @@ try:
         shot('34-tracker-month-grid')
         check('month grid sheet opens with the today button', has('اليوم') and has('الشهر السابق'))
         check('next month is not offered as active on the current month', has('الشهر التالي'))
+        # His fourth note: a second button under "اليوم" opens the amber days of this month with
+        # the prayers still unmarked. The sheet scrolls, so both buttons stay reachable and whole.
+        scroll_dialog()
+        shot('34b-tracker-month-grid-buttons')
+        check('the sheet holds both buttons without clipping',
+              has('اليوم') and has('ملخص الصلوات المتبقية'))
+        if tap('ملخص الصلوات المتبقية'):
+            time.sleep(1.5)
+            shot('38-tracker-remaining-list')
+            check('the remaining list names the prayers still unmarked',
+                  has('العشاء') and has('المغرب') and has('العصر'),
+                  'seeded today=3/5, two days ago=2/5, yesterday=5/5')
+        else:
+            check('the remaining-prayers button opens the list', False, 'button not found')
         if tap('الشهر السابق'):
             time.sleep(1)
             shot('35-tracker-month-grid-prev')
@@ -720,6 +734,22 @@ try:
         shot('37-tracker-month-grid-dark')
     adb('shell', 'cmd', 'uimode', 'night', 'no')
     time.sleep(2)
+    # No amber day at all: the button has nothing to summarise, so it reads dimmed and opens nothing.
+    adb('shell', 'rm', '-f', '/data/data/%s/shared_prefs/prayer_tracker.xml' % pkg)
+    adb('shell', 'am', 'force-stop', pkg)
+    adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
+        '-d', 'wathakker://open?go=prayer_tracker', '-n', pkg + '/com.example.MainActivity')
+    time.sleep(6)
+    if tap('اختر يومًا'):
+        time.sleep(1.5)
+        scroll_dialog()
+        shot('39-tracker-month-grid-no-amber')
+        check('the remaining button is still there with nothing to list', has('ملخص الصلوات المتبقية'))
+        if tap('ملخص الصلوات المتبقية'):
+            time.sleep(1.2)
+            shot('40-tracker-remaining-tap-empty')
+        check('the dimmed button opens no list', not has('العشاء'))
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1)
 except Exception as e:
     check('tracker month grid step', False, repr(e))
 
