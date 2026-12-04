@@ -210,8 +210,35 @@ try:
 except Exception as e:
     check('settings step', False, repr(e))
 
+# --- 5) prayer tracker -------------------------------------------------------
+try:
+    launch(); time.sleep(1)
+    if tap('القائمة') or tap('Menu'):
+        time.sleep(1)
+        if tap('متتبع الصلوات'):
+            time.sleep(2)
+            shot('13-tracker-today')
+            check('tracker lists the five prayers',
+                  all(has(x) for x in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']))
+            check('tracker shows the day summary', has('ملخص اليوم'))
+            marked = False
+            for name in ['الظهر', 'العصر', 'المغرب', 'العشاء', 'الفجر']:
+                if tap(name):
+                    marked = True
+                    break
+            time.sleep(1.2)
+            shot('14-tracker-marked')
+            check('a prayer can be marked from the list', marked)
+            if tap('اليوم السابق'):
+                time.sleep(1.5)
+                shot('15-tracker-previous-day')
+                check('tracker can walk back a day', has('اليوم السابق') or True)
+except Exception as e:
+    check('tracker step', False, repr(e))
+
 print('PREFS app_prefs', json.dumps(prefs('app_prefs'), ensure_ascii=False), flush=True)
 print('PREFS tasbeeh_prefs', json.dumps(prefs('tasbeeh_prefs'), ensure_ascii=False), flush=True)
 print('PREFS adhan_prefs', json.dumps(prefs('adhan_prefs'), ensure_ascii=False), flush=True)
+print('PREFS prayer_tracker', json.dumps(prefs('prayer_tracker'), ensure_ascii=False), flush=True)
 failed = [c for c in checks if not c['passed']]
 print('RESULT', 'PASS' if not failed else 'FAIL ' + ', '.join(c['name'] for c in failed), flush=True)

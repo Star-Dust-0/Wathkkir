@@ -4,6 +4,7 @@ import android.content.*
 import com.example.alarm.AlarmScheduler
 import com.example.data.*
 import com.example.ui.i18n.L10n
+import com.example.utils.PrayerTrackerStore
 import kotlinx.coroutines.*
 /** Secondary reconstruction of original APK receiver action routing. */
 class NotificationActionReceiver : BroadcastReceiver() {
@@ -12,6 +13,14 @@ class NotificationActionReceiver : BroadcastReceiver() {
   val notificationId = intent.getIntExtra("NOTIFICATION_ID",-1)
   val id = intent.getIntExtra("DHIKR_ID",-1)
   if(notificationId != -1) context.getSystemService(NotificationManager::class.java)?.cancel(notificationId)
+  // 3.7.0: "تم أداء الصلاة" on an adhan or iqama notification marks that prayer for that day
+  // in متتبع الصلوات. Handled before the dhikr branch, which returns early without a dhikr id.
+  if(intent.action == ACTION_PRAYER_DONE) {
+   val prayer = intent.getIntExtra(EXTRA_PRAYER,-1)
+   val date = intent.getStringExtra(EXTRA_DATE) ?: PrayerTrackerStore.todayKey()
+   if(prayer in 0..4) PrayerTrackerStore.setDone(context,date,prayer,true)
+   return
+  }
   if(id == -1) return
   when(intent.action) {
    ACTION_MARK_AS_READ -> { val pending=goAsync(); CoroutineScope(Dispatchers.IO).launch {
@@ -24,5 +33,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
  companion object {
   const val ACTION_MARK_AS_READ="com.example.ACTION_MARK_AS_READ"
   const val ACTION_SNOOZE="com.example.ACTION_SNOOZE"
+  const val ACTION_PRAYER_DONE="com.example.ACTION_PRAYER_DONE"
+  const val EXTRA_PRAYER="PRAYER_INDEX"
+  const val EXTRA_DATE="PRAYER_DATE"
  }
 }

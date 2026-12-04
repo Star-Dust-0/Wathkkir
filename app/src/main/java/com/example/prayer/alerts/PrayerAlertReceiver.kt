@@ -91,6 +91,18 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             // enforces the timeout (API 26+), so it also works when the app process is gone. This applies
             // to the full-screen style too: the alert never lingers in the notification list.
             builder.setTimeoutAfter(5 * 60 * 1000L)
+            // 3.7.0 (his request): "تم أداء الصلاة" straight from the adhan and the iqama notification,
+            // marking the prayer in متتبع الصلوات for the day the notification belongs to.
+            val doneIntent = PendingIntent.getBroadcast(
+                context, 800 + prayer + kind * 10,
+                Intent(context, com.example.receiver.NotificationActionReceiver::class.java)
+                    .setAction(com.example.receiver.NotificationActionReceiver.ACTION_PRAYER_DONE)
+                    .putExtra(com.example.receiver.NotificationActionReceiver.EXTRA_PRAYER, prayer)
+                    .putExtra(com.example.receiver.NotificationActionReceiver.EXTRA_DATE, com.example.utils.PrayerTrackerStore.todayKey())
+                    .putExtra("NOTIFICATION_ID", 400 + prayer + kind * 10),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, L10n.t(S.PrayerDone), doneIntent)
         }
         if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.fullScreen(context, prayer)) {
             val fsIntent = PendingIntent.getActivity(

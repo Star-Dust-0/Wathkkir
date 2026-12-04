@@ -1,0 +1,49 @@
+package com.example.utils
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/**
+ * 3.7.0 (his request): which of the five prayers he has performed, kept per day so the tracker
+ * can walk back to earlier dates.
+ *
+ * Stored in SharedPreferences rather than a new table: one boolean per prayer per day, no
+ * schema migration, and a notification action can write it from a broadcast receiver without
+ * opening the database. [revision] is bumped on every write so an open tracker screen and the
+ * notification action stay in step.
+ */
+object PrayerTrackerStore {
+    private const val PREFS = "prayer_tracker"
+
+    /** Fajr, Dhuhr, Asr, Maghrib, Isha - the same order the app uses everywhere. */
+    const val PRAYER_COUNT = 5
+
+    private val _revision = MutableStateFlow(0)
+    val revision: StateFlow<Int> = _revision.asStateFlow()
+
+    private fun sp(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun dateKey(cal: Calendar): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+
+    fun todayKey(): String = dateKey(Calendar.getInstance())
+
+    private fun key(date: String, prayer: Int) = "done_${date}_$prayer"
+
+    fun isDone(c: Context, date: String, prayer: Int): Boolean = sp(c).getBoolean(key(date, prayer), false)
+
+    fun doneSet(c: Context, date: String): Set<Int> =
+        (0 until PRAYER_COUNT).filter { isDone(c, date, it) }.toSet()
+
+    fun setDone(c: Context, date: String, prayer: Int, done: Boolean) {
+        if (prayer !in 0 until PRAYER_COUNT) return
+        sp(c).edit().putBoolean(key(date, prayer), done).apply()
+        _revision.value = _revision.value + 1
+    }
+
+    fun toggle(c: Context, date: String, prayer: Int) = setDone(c, date, prayer, !isDone(c, date, prayer))
+}
