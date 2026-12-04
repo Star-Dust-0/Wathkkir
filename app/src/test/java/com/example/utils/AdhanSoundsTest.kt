@@ -23,8 +23,8 @@ class AdhanSoundsTest {
     private val context get() = RuntimeEnvironment.getApplication()
 
     @Test
-    fun defaultsToTheEgyptianAdhan() {
-        assertEquals("masri", AdhanSounds.selected(context))
+    fun defaultsToTheMadinahAdhan() {
+        assertEquals("madani", AdhanSounds.selected(context))
         assertEquals(AdhanSounds.DEFAULT, AdhanSounds.selected(context))
     }
 
@@ -53,9 +53,11 @@ class AdhanSoundsTest {
 
     @Test
     fun missingRecordingsReportNothingInsteadOfABrokenUri() {
+        AdhanSounds.setSelected(context, "masri")
         assertFalse(AdhanSounds.isBundled(context, "masri"))
         assertNull(AdhanSounds.uriFor(context, "masri"))
         assertEquals("", AdhanSounds.toneFor(context))
+        AdhanSounds.setSelected(context, AdhanSounds.DEFAULT)
     }
 
     @Test
