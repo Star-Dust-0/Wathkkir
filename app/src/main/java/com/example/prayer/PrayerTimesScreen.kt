@@ -99,6 +99,9 @@ fun SavedCity(): String = FajrPreferences(LocalContext.current).cityName
 fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = null, onLocation: (() -> Unit)? = null) {
     val context: Context = LocalContext.current
     val prefs = remember { FajrPreferences(context) }
+    // Same instance the rest of the app uses (ViewModelStore-scoped), so a refresh started here
+    // also updates the state every other screen reads.
+    val fajrVm: com.example.fajr.ui.FajrViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     var latitude by remember { mutableDoubleStateOf(prefs.latitude) }
     var longitude by remember { mutableDoubleStateOf(prefs.longitude) }
     var city by remember { mutableStateOf(prefs.cityName) }
@@ -131,6 +134,9 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
         longitude = prefs.longitude
         city = prefs.cityName
         country = prefs.countryName
+        // Opening or coming back to this screen refreshes an old fix, so the times are never
+        // computed from coordinates the user has left behind.
+        fajrVm.refreshLocationIfStale()
     }
 
     val method = remember(resumeTick) { CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId) }

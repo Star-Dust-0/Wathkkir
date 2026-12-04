@@ -56,7 +56,8 @@ enum class S {
     ReminderAskTitle, ReminderAskSub, ReminderYes, ReminderNo, ReminderSettingTitle, ReminderSettingSummary,
     TrackerPickDay, TrackerPrevMonth, TrackerNextMonth,
     AdhkarTab, NawawiTitle, NawawiCredit,
-    FeedbackTitle, FeedbackSubject, FeedbackBodyFmt, FeedbackNoMail
+    FeedbackTitle, FeedbackSubject, FeedbackBodyFmt, FeedbackNoMail,
+    LocationFixFailed, LocationRetry
 }
 
 object L10n {

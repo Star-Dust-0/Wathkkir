@@ -46,6 +46,11 @@ class FajrPreferences(context: Context) {
         get() = prefs.getLong("last_fajr_time", 0L)
         set(value) = prefs.edit().putLong("last_fajr_time", value).apply()
 
+    /** When the coordinates in this file last came from a real fix; 0 means never. */
+    var lastLocationFixMs: Long
+        get() = prefs.getLong("last_location_fix_ms", 0L)
+        set(value) = prefs.edit().putLong("last_location_fix_ms", value).apply()
+
     var latitude: Double
         get() = prefs.getFloat("latitude", 30.0444f).toDouble()
         set(value) = prefs.edit().putFloat("latitude", value.toFloat()).apply()
