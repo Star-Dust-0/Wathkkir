@@ -377,11 +377,7 @@ private fun PrayerReminderCard(
         // from the theme, so both follow light and dark.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             com.example.ui.oneui.OneUIButton(L10n.t(S.ReminderYes), { onYes() }, Modifier.weight(1f), true)
-            // A solid surface under the tinted button: on the adhkar screen the 14% tint sits on the
-            // plain surface, but here the glass is translucent over the sky and would turn it grey.
-            Box(Modifier.weight(1f).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
-                com.example.ui.oneui.OneUIButton(L10n.t(S.ReminderNo), { onDismiss() }, Modifier.fillMaxWidth(), false)
-            }
+            com.example.ui.oneui.OneUIButton(L10n.t(S.ReminderNo), { onDismiss() }, Modifier.weight(1f), false)
         }
     }
 }
