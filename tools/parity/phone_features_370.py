@@ -731,6 +731,9 @@ try:
     time.sleep(3)
     if tap('اختر يومًا'):
         time.sleep(1.5)
+        # scroll to the buttons first: the sheet opens at its top, so an unscrolled dark frame would
+        # show "اليوم" half below the fold and read as the clipping he reported.
+        scroll_dialog()
         shot('37-tracker-month-grid-dark')
     adb('shell', 'cmd', 'uimode', 'night', 'no')
     time.sleep(2)
