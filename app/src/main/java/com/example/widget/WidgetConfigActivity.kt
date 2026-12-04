@@ -204,40 +204,18 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                 Spacer(Modifier.height(16.dp))
                 Text(L10n.t(S.WidgetTapTitle), color = cs.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
-                // 3.7.1 (his request): one segmented control, and the selection fills its own
-                // segment, so the highlight always matches the segment bounds exactly (the custom
-                // sliding pill in OneUISegmented mis-sized against the two-line Arabic label).
-                val tapOptions = listOf(
-                    L10n.t(S.WidgetTapOpenApp),
-                    L10n.t(S.WidgetTapTracker),
-                    L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)
+                // 3.7.1 (his call): back to the same One UI segmented control 3.6.1 used - sliding
+                // pill, 24dp corners, same animation - only taller and with two lines allowed, so the
+                // three Arabic labels fit without clipping. The custom per-segment fill this replaces
+                // drew its selection in a grey that vanished on the dark card.
+                com.example.ui.oneui.OneUISegmented(
+                    options = tapOptions,
+                    selected = tapSelected,
+                    onSelect = { tapValue = tapValues[it] },
+                    maxLines = 2,
+                    labelSize = 12.sp,
+                    height = 56.dp
                 )
-                val tapSelected = tapValues.indexOf(tapValue).let { if (it < 0) 0 else it }
-                val segShape = RoundedCornerShape(22.dp)
-                Row(
-                    Modifier.fillMaxWidth().height(56.dp)
-                        .clip(segShape)
-                        .border(1.dp, cs.outlineVariant, segShape)
-                ) {
-                    tapOptions.forEachIndexed { i, label ->
-                        val on = i == tapSelected
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight()
-                                .background(if (on) cs.secondaryContainer else Color.Transparent)
-                                .clickable { tapValue = tapValues[i] },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                modifier = Modifier.padding(horizontal = 6.dp),
-                                color = if (on) cs.onSecondaryContainer else cs.onSurface,
-                                fontSize = 12.sp,
-                                maxLines = 2,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
-                    }
-                }
             }
             // One UI "Scan phone" style: one centered filled blue pill. Back discards.
             Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), contentAlignment = Alignment.Center) {
