@@ -156,8 +156,30 @@ def scroll_dialog():
     return False
 
 
+_SCREEN = []
+
+
+def set_size(w, h):
+    """wm size changes the screen the gestures have to aim at, so the cache is dropped with it."""
+    adb('shell', 'wm', 'size', '%dx%d' % (w, h))
+    _SCREEN[:] = [w, h]
+
+
+def screen_size():
+    if not _SCREEN:
+        out = adb('shell', 'wm', 'size')
+        m = re.search(r'Override size: (\d+)x(\d+)', out) or re.search(r'(\d+)x(\d+)', out)
+        _SCREEN[:] = [int(m.group(1)), int(m.group(2))] if m else [1080, 2400]
+    return _SCREEN[0], _SCREEN[1]
+
+
 def swipe(up=True):
-    adb('shell', 'input', 'swipe', '540', '1760' if up else '700', '540', '700' if up else '1760', '350')
+    # Gestures were hard-coded to 1080x2400, so once wm size shrank the screen a swipe started
+    # below the bottom edge and did nothing: the small-screen pass could not scroll at all.
+    w, h = screen_size()
+    x = str(w // 2)
+    a, b = (int(h * .72), int(h * .30)) if up else (int(h * .30), int(h * .72))
+    adb('shell', 'input', 'swipe', x, str(a), x, str(b), '350')
     time.sleep(.7)
 
 
@@ -219,7 +241,7 @@ time.sleep(3)
 adb('wait-for-device')
 print(adb('install', '-r', '-g', 'app-debug.apk')[-400:], flush=True)
 print(adb('install', '-r', '-g', 'widgethost.apk')[-400:], flush=True)
-adb('shell', 'wm', 'size', '1080x2400')
+set_size(1080, 2400)
 adb('shell', 'wm', 'density', '420')
 adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 adb('shell', 'pm', 'clear', pkg)
@@ -366,31 +388,38 @@ try:
         # Small-screen pass: the sheet has to reach its sound section at 360x640dp too, which is
         # where a collapsed content area would show up first.
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5)
-        adb('shell', 'wm', 'size', '720x1280')
+        set_size(720, 1280)
         adb('shell', 'wm', 'density', '320')
         time.sleep(2)
         launch(); time.sleep(2)
         shot('20a-small-prayer-screen')
-        # At 360x640dp only the first prayer row fits, so the bell to press is bell_0; the sheet
-        # itself is the same for every prayer and the sheet layout is what this pass checks.
-        opened = False
-        for desc in ('bell_2', 'bell_1', 'bell_0'):
-            if long_press(desc):
-                opened = True
-                break
-            swipe()
-        if opened:
-            time.sleep(2)
-            for _ in range(6):
-                if find('يتبع إعدادات التطبيق', tries=1): break
-                scroll_dialog()
-            shot('20-sheet-small-screen')
-            check('sheet shows the sound choices on a small screen', has('إشعار فقط'),
-                  'sheet opened at 720x1280 but the sound choices are not visible')
-        else:
-            check('sheet shows the sound choices on a small screen', False,
-                  'no prayer bell reachable at 720x1280')
-        adb('shell', 'wm', 'size', '1080x2400')
+
+        # At 360x640dp only the first prayer row fits, so the bell to press is bell_0. Everything
+        # below the sheet's first row lives inside if (enabled), so the bell has to be on before the
+        # sound choices exist at all: open once, and if they are not there, turn it on and reopen.
+        def small_sheet():
+            for desc in ('bell_2', 'bell_1', 'bell_0'):
+                if long_press(desc):
+                    time.sleep(2)
+                    for _ in range(6):
+                        if find('يتبع إعدادات التطبيق', tries=1):
+                            return desc
+                        scroll_dialog()
+                    return desc
+                swipe()
+            return None
+
+        desc = small_sheet()
+        if desc and not has('إشعار فقط'):
+            shot('20b-small-sheet-bell-off')
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5)
+            tap_desc(desc); time.sleep(1.5)
+            desc = small_sheet()
+        shot('20-sheet-small-screen')
+        check('sheet shows the sound choices on a small screen', has('إشعار فقط'),
+              'pressed %s, sheet at 720x1280' % desc)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1)
+        set_size(1080, 2400)
         adb('shell', 'wm', 'density', '420')
         time.sleep(2)
 except Exception as e:
