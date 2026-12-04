@@ -81,7 +81,7 @@ val oneUITabs: List<BottomTab> = listOf(
     BottomTab("prayer", L10n.t(S.PrayerTab)) { c ->
         Icon(Icons.Outlined.Mosque, null, Modifier.size(24.dp), tint = c)
     },
-    BottomTab("hisn", L10n.t(S.HisnTab)) { c ->
+    BottomTab("hisn", L10n.t(S.AdhkarTab)) { c ->
         Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(24.dp), tint = c)
     },
     BottomTab("azkar", L10n.t(S.AzkarTab)) { c ->

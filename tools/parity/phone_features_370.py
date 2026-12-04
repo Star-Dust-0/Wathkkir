@@ -167,6 +167,7 @@ adb('shell', "echo '%s' > %s/app_prefs.xml; chown $(stat -c %%u:%%g /data/data/%
 launch()
 time.sleep(6)
 shot('01-launch')
+check('bottom tab reads الأذكار', has('الأذكار'))
 
 # --- 1) second azkar library -------------------------------------------------
 try:
@@ -280,6 +281,18 @@ try:
                   prefs('prayer_alerts').get('sound_mode_2') == '2')
 except Exception as e:
     check('prayer sound step', False, repr(e))
+
+# --- 7) about: the al-Adhkar credit row -------------------------------------
+try:
+    launch(); time.sleep(1)
+    if tap('القائمة') or tap('Menu'):
+        time.sleep(1)
+        if tap('حول التطبيق'):
+            time.sleep(2)
+            swipe(); shot('18-about')
+            check('about credits the al-Adhkar source', has('Al-Azkar') or has('الأذكار النووية'))
+except Exception as e:
+    check('about step', False, repr(e))
 
 print('PREFS app_prefs', json.dumps(prefs('app_prefs'), ensure_ascii=False), flush=True)
 print('PREFS tasbeeh_prefs', json.dumps(prefs('tasbeeh_prefs'), ensure_ascii=False), flush=True)
