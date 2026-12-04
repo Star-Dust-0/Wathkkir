@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -314,18 +316,30 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
                                 val hasRecord = !future && remember(revision, d.timeInMillis) {
                                     PrayerTrackerStore.doneSet(context, PrayerTrackerStore.dateKey(d)).isNotEmpty()
                                 }
+                                // 3.7.1 (his note): today wears the same rounded accent frame as the
+                                // calendar page - 2.dp, the accent colour, 10.dp corners - instead of
+                                // a filled cell, so the frame stays visible on the day that is open.
+                                // Every other mark in the grid is untouched: the selected day keeps
+                                // its filled circle and the recorded days keep their dot.
+                                val framed = isToday
+                                val filled = isSel && !isToday
                                 Box(
-                                    Modifier.size(42.dp).clip(CircleShape)
-                                        .background(if (isSel) cs.primary else Color.Transparent)
+                                    Modifier.size(42.dp)
+                                        .clip(if (framed) RoundedCornerShape(10.dp) else CircleShape)
+                                        .background(if (filled) cs.primary else Color.Transparent)
+                                        .then(
+                                            if (framed) Modifier.border(2.dp, cs.primary, RoundedCornerShape(10.dp))
+                                            else Modifier
+                                        )
                                         .clickable(enabled = !future) { onPick(d) },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         String.format(Locale.US, "%d", day),
                                         fontSize = 16.sp,
-                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (isToday || isSel) FontWeight.Bold else FontWeight.Normal,
                                         color = when {
-                                            isSel -> Color.White
+                                            filled -> Color.White
                                             future -> cs.onSurface.copy(alpha = 0.3f)
                                             isToday -> cs.primary
                                             else -> cs.onSurface
@@ -335,7 +349,7 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
                                         Box(
                                             Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp)
                                                 .size(5.dp).clip(CircleShape)
-                                                .background(if (isSel) Color.White else OneUIActiveGreen)
+                                                .background(if (filled) Color.White else OneUIActiveGreen)
                                         )
                                     }
                                 }
