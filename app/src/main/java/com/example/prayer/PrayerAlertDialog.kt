@@ -388,9 +388,13 @@ private fun SoundOptionRow(selected: Boolean, title: String, subtitle: String?, 
 
 /** What "follow the app settings" plays right now, so the choice is never a guess. */
 private fun appSoundSummary(context: Context): String {
+    // 3.7.0 (his mark-up of the sheet): name the sound the app is configured with, not what the
+    // channel would fall back to. While a recording is not bundled yet the line names the adhan
+    // that is selected even though the default tone is what plays; he accepted that trade.
     if (com.example.utils.NotifPrefs.vibrationOnly(context)) return L10n.t(S.PrayerSoundSilent)
-    val adhan = com.example.utils.AdhanSounds.toneFor(context)
-    if (adhan.isNotEmpty()) return com.example.utils.AdhanSounds.label(context, com.example.utils.AdhanSounds.selected(context))
-    return com.example.utils.NotifPrefs.toneTitle(context) ?: L10n.t(S.Default)
+    val id = com.example.utils.AdhanSounds.selected(context)
+    if (id == com.example.utils.AdhanSounds.CUSTOM) return L10n.t(S.PrayerSoundCustomApp)
+    if (com.example.utils.AdhanSounds.takbirOnly(context, id)) return L10n.t(S.PrayerSoundTakbir)
+    return com.example.utils.AdhanSounds.label(context, id)
 }
 

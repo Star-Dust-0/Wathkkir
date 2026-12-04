@@ -50,7 +50,7 @@ enum class S {
     PrayerTrackerTitle, PrayerTrackerToday, PrayerTrackerPrevDay, PrayerTrackerNextDay, PrayerTrackerDone,
     PrayerDone, PrayerTrackerNotYet, PrayerTrackerSummary, PrayerTrackerAllDone, PrayerTrackerNoPrayers,
     PrayerSoundTitle, PrayerSoundFollow, PrayerSoundFollowNow, PrayerSoundCustom, PrayerSoundPick, PrayerSoundChange,
-    PrayerSoundNotifyOnly, PrayerSoundNotifyOnlySub, PrayerSoundSilent,
+    PrayerSoundNotifyOnly, PrayerSoundNotifyOnlySub, PrayerSoundSilent, PrayerSoundCustomApp, PrayerSoundTakbir,
     NotifModeTitle, NotifModeSound, NotifModeVibrate, NotifModeSilent,
     AdhkarTab, NawawiTitle, NawawiCredit
 }
