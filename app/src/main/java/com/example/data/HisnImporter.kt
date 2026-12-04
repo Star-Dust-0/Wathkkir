@@ -17,11 +17,20 @@ object HisnImporter {
      *  Additive and once only: existing favorites are never removed, and a favorite the user removes later stays removed. */
     private suspend fun seedDefaultFavorites(context: Context, dao: HisnDao) {
         val prefs = context.getSharedPreferences("hisn_prefs", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("defaults_v330", false)) return
-        for (id in intArrayOf(29, 30, 31, 96)) {
-            try { dao.addFavorite(HisnFavorite(0L, id, 0)) } catch (e: Exception) { android.util.Log.w("HisnImporter", "add favorite failed", e) }
+        if (!prefs.getBoolean("defaults_v330", false)) {
+            for (id in intArrayOf(29, 30, 31, 96)) {
+                try { dao.addFavorite(HisnFavorite(0L, id, 0)) } catch (e: Exception) { android.util.Log.w("HisnImporter", "add favorite failed", e) }
+            }
+            prefs.edit().putBoolean("defaults_v330", true).apply()
         }
-        prefs.edit().putBoolean("defaults_v330", true).apply()
+        // 3.7.0: the new al-Adhkar book opens on its own morning / evening / sleep chapters, so
+        // switching to it is not an empty favorites screen. Additive and once only, same as above.
+        if (!prefs.getBoolean("defaults_v370", false)) {
+            for (id in intArrayOf(10002, 10089, 10094, 10099)) {
+                try { dao.addFavorite(HisnFavorite(0L, id, 0)) } catch (e: Exception) { android.util.Log.w("HisnImporter", "add favorite failed", e) }
+            }
+            prefs.edit().putBoolean("defaults_v370", true).apply()
+        }
     }
 
     private suspend fun importAll(context: Context, dao: HisnDao, asset: String, library: String) {
