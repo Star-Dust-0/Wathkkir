@@ -72,7 +72,8 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
   <table>
     <tr><td align="center"><img src="docs/screenshots/3.7/adhkar-nawawi.png" width="200" alt="Nawawi Adhkar"><br><sub>Nawawi Adhkar</sub></td><td align="center"><img src="docs/screenshots/3.7/tasbeeh-target.png" width="200" alt="Tasbeeh target"><br><sub>Tasbeeh target</sub></td><td align="center"><img src="docs/screenshots/3.7/adhan-sounds.png" width="200" alt="Adhan sounds"><br><sub>Adhan sounds</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/3.7/prayer-tracker.png" width="200" alt="Prayer tracker"><br><sub>Prayer tracker</sub></td><td align="center"><img src="docs/screenshots/3.7/month-grid.png" width="200" alt="Month grid"><br><sub>Month grid</sub></td><td align="center"><img src="docs/screenshots/3.7/prayer-sound.png" width="200" alt="Per-prayer sound"><br><sub>Per-prayer sound</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="Prayer done action in the notification"><br><sub>"Prayer done" in the notification</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="Alert mode in Settings"><br><sub>Alert mode in Settings</sub></td><td align="center"></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="Prayer done action in the notification"><br><sub>"Prayer done" in the notification</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="Alert mode"><br><sub>Alert mode</sub></td><td align="center"><img src="docs/screenshots/3.7/about-feedback.png" width="200" alt="Feedback in About"><br><sub>Feedback in About</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/surah-name.png" width="200" alt="A long surah by name"><br><sub>A long surah by name</sub></td></tr>
   </table>
 </div>
 
