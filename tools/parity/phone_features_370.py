@@ -376,7 +376,7 @@ try:
         check('follow row names the configured adhan', has('يتبع: الأذان المصري'))
         check('follow row no longer says الافتراضي', not has('الافتراضي'))
         check('sound section heading reads إشعار أذان الصلاة', has('إشعار أذان الصلاة'))
-        check('custom row subtitle reads من الملفات', has('من الملفات'))
+        check('custom row subtitle reads اختر نغمة من الملفات', has('اختر نغمة من الملفات'))
         check('sheet offers the three sound choices',
               all(find(x, tries=3) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
         if tap('نغمة مخصصة'):
