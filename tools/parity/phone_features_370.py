@@ -292,7 +292,7 @@ try:
     if tap('الأذكار'):
         time.sleep(2)
         # a long range inside a surah: the card names the surah and the ayahs
-        if tap(PARTIAL_CHAPTER):
+        if choose(PARTIAL_CHAPTER):
             time.sleep(2)
             shot('04b-dhikr-partial-range')
             check('a long range shows the surah name and the ayah range',
@@ -310,8 +310,19 @@ try:
         if reachable and tap(WHOLE_CHAPTER):
             time.sleep(2)
             shot('04b2-dhikr-short-passages-full-text')
-            check('a short passage keeps its full text', has('ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ') or has('ءَامَنَ ٱلرَّسُولُ'),
-                  str([t for t, _ in live()][:25]))
+            # the ayah-of-the-throne passage is three ayahs, so it must still render in full: the
+            # expectation is read straight from the asset, never typed here.
+            want = ''
+            try:
+                import json as _json
+                _d = _json.load(open('app/src/main/assets/hisn_elmoslem.json', encoding='utf-8'))
+                for _it in _d['items']:
+                    if _it['chapterId'] == 31 and _it['text'].startswith('\uFD3F') and '[[' not in _it['text']:
+                        want = _it['text'].strip('\uFD3F\uFD3E')[:40]
+                        break
+            except Exception as e:
+                check('short passage expectation could be read', False, repr(e))
+            check('a short passage keeps its full text', bool(want) and has(want), want)
             named = False
             for _ in range(40):
                 if has('سورة السجدة') and has('سورة الملك'):
@@ -620,14 +631,18 @@ try:
             if reached and tap('الاقتراحات والإبلاغ عن مشكلة'):
                 time.sleep(2.5)
                 shot('19c-about-feedback-tapped')
+                # a mail app takes the foreground (Gmail on this image), so the app being
+                # backgrounded is the success case; a crash would leave no process at all.
+                alive = adb('shell', 'pidof', pkg).strip()
                 cur = [l for l in adb('shell', 'dumpsys', 'activity', 'activities').splitlines()
-                       if 'mResumedActivity' in l]
-                cur = cur[0] if cur else ''
-                check('the feedback row does not crash the app',
-                      pkg in cur or 'ResolverActivity' in cur or 'ChooserActivity' in cur, cur)
+                       if 'ResumedActivity' in l]
+                cur = cur[0].strip() if cur else ''
+                check('the feedback row does not crash the app', bool(alive), 'pid=%s %s' % (alive, cur[:120]))
                 check('a mail app opens, or the snackbar says there is none',
-                      has('لا يوجد تطبيق بريد مثبت على الجهاز') or 'ResolverActivity' in cur or 'ChooserActivity' in cur,
-                      cur)
+                      (pkg not in cur and bool(cur)) or has('لا يوجد تطبيق بريد مثبت على الجهاز'),
+                      cur[:160])
+                check('the row hands the draft to the mail app', 'gmail' in cur.lower() or 'Resolver' in cur or 'Chooser' in cur or has('لا يوجد تطبيق بريد مثبت على الجهاز'),
+                      cur[:160])
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1)
 except Exception as e:
     check('about step', False, repr(e))
