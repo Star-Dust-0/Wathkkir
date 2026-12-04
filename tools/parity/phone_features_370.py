@@ -635,6 +635,42 @@ try:
 except Exception as e:
     check('reminder card dark step', False, repr(e))
 
+# --- 12) the adhan and iqama notifications carry the "تم أداء الصلاة" action ---------------------
+try:
+    adb('shell', 'pm', 'grant', pkg, 'android.permission.POST_NOTIFICATIONS')
+    adb('shell', 'am', 'force-stop', pkg)
+    uid = adb('shell', 'stat', '-c', '%u', '/data/data/' + pkg).strip()
+    xml = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="enabled_3" value="true" /></map>'
+    adb('shell', "echo '%s' > /data/data/%s/shared_prefs/prayer_alerts.xml" % (xml, pkg))
+    adb('shell', 'chown', '%s:%s' % (uid, uid), '/data/data/%s/shared_prefs/prayer_alerts.xml' % pkg)
+    adb('shell', 'restorecon', '/data/data/%s/shared_prefs/prayer_alerts.xml' % pkg)
+    adb('shell', 'rm', '-f', '/data/data/%s/shared_prefs/prayer_tracker.xml' % pkg)
+    adb('shell', 'cmd', 'uimode', 'night', 'no')
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); time.sleep(1)
+
+    def fire(kind):
+        adb('shell', 'am', 'broadcast', '-n', pkg + '/com.example.prayer.alerts.PrayerAlertReceiver',
+            '--ei', 'prayer_index', '3', '--ei', 'alert_kind', str(kind),
+            '--el', 'prayer_at', str(int(time.time() * 1000)))
+        time.sleep(3)
+
+    fire(0)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5)
+    shot('38-notification-adhan')
+    check('adhan notification shows the done action', has('تم أداء الصلاة'))
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    fire(1)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5)
+    shot('39-notification-iqama')
+    check('iqama notification shows the done action', has('تم أداء الصلاة'))
+    check('tapping the action works', tap('تم أداء الصلاة'))
+    time.sleep(2)
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
+    tp = prefs('prayer_tracker')
+    check('the prayer is marked in the tracker', len([k for k in tp if k != 'parse_error']) > 0, str(tp)[:300])
+except Exception as e:
+    check('notification step', False, repr(e))
+
 print('PREFS app_prefs', json.dumps(prefs('app_prefs'), ensure_ascii=False), flush=True)
 print('PREFS tasbeeh_prefs', json.dumps(prefs('tasbeeh_prefs'), ensure_ascii=False), flush=True)
 print('PREFS adhan_prefs', json.dumps(prefs('adhan_prefs'), ensure_ascii=False), flush=True)
