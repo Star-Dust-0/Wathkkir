@@ -211,7 +211,12 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                         L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)
                     ),
                     selected = tapValues.indexOf(tapValue).let { if (it < 0) 0 else it },
-                    onSelect = { tapValue = tapValues[it] }
+                    onSelect = { tapValue = tapValues[it] },
+                    // Three Arabic labels in one row: "فتح متتبع الصلوات" clipped to "فتح متتبع" at
+                    // 14sp, so this one control wraps it onto a second line.
+                    labelSize = 12.sp,
+                    height = 54.dp,
+                    maxLines = 2
                 )
             }
             // One UI "Scan phone" style: one centered filled blue pill. Back discards.
