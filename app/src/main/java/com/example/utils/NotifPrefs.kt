@@ -16,6 +16,7 @@ object NotifPrefs {
     private const val K_TONE = "notification_sound"          // "default" or a uri string
     private const val K_TITLE = "notification_sound_title"
     private const val K_VIB = "vibration_enabled"
+    private const val K_VIB_ONLY = "vibration_only"
     private const val K_MIGRATED = "notif_unified_v330"
 
     private fun sp(c: Context) = c.applicationContext.getSharedPreferences(APP, Context.MODE_PRIVATE)
@@ -62,6 +63,17 @@ object NotifPrefs {
     @JvmStatic
     fun setVibration(c: Context, on: Boolean) { migrate(c); sp(c).edit().putBoolean(K_VIB, on).apply(); refreshChannels(c) }
 
+    /** 3.7.0 (his request): alerts vibrate and stay silent - no tone at all on the notification channels. */
+    @JvmStatic
+    fun vibrationOnly(c: Context): Boolean { migrate(c); return sp(c).getBoolean(K_VIB_ONLY, false) }
+
+    @JvmStatic
+    fun setVibrationOnly(c: Context, on: Boolean) {
+        migrate(c)
+        sp(c).edit().putBoolean(K_VIB_ONLY, on).apply()
+        refreshChannels(c)
+    }
+
     /** Applies the current values to every notification channel right away. */
     @JvmStatic
     fun refreshChannels(c: Context) {
@@ -74,12 +86,12 @@ object NotifPrefs {
      *  are therefore part of the channel id: default values keep the original id, any other
      *  combination gets "<base>_s<hash>". Changing a setting means a different id (fresh channel). */
     @JvmStatic
-    fun variantId(base: String, tone: String, vib: Boolean): String =
-        if (tone.isEmpty() && vib) base else base + "_s" + Integer.toHexString("$tone|$vib".hashCode())
+    fun variantId(base: String, tone: String, vib: Boolean, vibOnly: Boolean = false): String =
+        if (tone.isEmpty() && vib && !vibOnly) base else base + "_s" + Integer.toHexString("$tone|$vib|$vibOnly".hashCode())
 
     /** The channel id to post to, for the global tone/vibration. */
     @JvmStatic
-    fun channelId(c: Context, base: String): String = variantId(base, tone(c), vibration(c))
+    fun channelId(c: Context, base: String): String = variantId(base, tone(c), vibration(c), vibrationOnly(c))
 
     /** Deletes every variant of [base] (the plain id and "_s<hash>" ones) except [keep]. */
     @JvmStatic
@@ -96,26 +108,34 @@ object NotifPrefs {
     /** Creates the channel with the global tone/vibration; returns the id to post to. */
     @JvmStatic
     fun configureChannel(c: Context, nm: NotificationManager?, ch: NotificationChannel): String =
-        configureChannel(c, nm, ch, tone(c), vibration(c))
+        configureChannel(c, nm, ch, tone(c), vibration(c), vibrationOnly(c))
 
     /** Same, with explicit values (used for a prayer that has its own tone/vibration). */
     @JvmStatic
-    fun configureChannel(c: Context, nm: NotificationManager?, ch: NotificationChannel, tone: String, vib: Boolean): String {
-        val id = variantId(ch.id, tone, vib)
+    fun configureChannel(
+        c: Context,
+        nm: NotificationManager?,
+        ch: NotificationChannel,
+        tone: String,
+        vib: Boolean,
+        vibOnly: Boolean = vibrationOnly(c)
+    ): String {
+        val id = variantId(ch.id, tone, vib, vibOnly)
         if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return id
         if (nm.getNotificationChannel(id) == null) {
             val n = NotificationChannel(id, ch.name, ch.importance)
             n.description = ch.description
             n.setShowBadge(ch.canShowBadge())
-            if (tone.isNotEmpty()) {
+            // Vibration-only: no sound at all, so the alert is felt and never heard.
+            if (tone.isNotEmpty() && !vibOnly) {
                 n.setSound(
                     Uri.parse(tone),
                     android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
                 )
             }
-            n.enableVibration(vib)
+            n.enableVibration(vib || vibOnly)
             nm.createNotificationChannel(n)
-            android.util.Log.i("NotifPrefs", "created channel $id vib=$vib tone=$tone")
+            android.util.Log.i("NotifPrefs", "created channel $id vib=$vib vibOnly=$vibOnly tone=$tone")
         }
         deleteVariants(nm, ch.id, id)
         return id

@@ -3,10 +3,13 @@ package com.example.data
 import android.content.Context
 import org.json.JSONObject
 
-/** Seeds the Hisn al-Muslim tables from the bundled hisn_elmoslem.json on first run. */
+/** Seeds the Hisn al-Muslim and al-Adhkar (al-Nawawi) tables from the bundled assets on first run. */
 object HisnImporter {
     suspend fun ensureImported(context: Context, dao: HisnDao) {
-        if (dao.chapterCount() == 0) importAll(context, dao)
+        // Each book is imported on its own, so an existing install picks up the newly added
+        // al-Adhkar library on the next launch without touching its Hisn data or favorites.
+        if (dao.chapterCount(HISN_LIBRARY) == 0) importAll(context, dao, "hisn_elmoslem.json", HISN_LIBRARY)
+        if (dao.chapterCount(NAWAWI_LIBRARY) == 0) importAll(context, dao, "azkar_nawawi.json", NAWAWI_LIBRARY)
         seedDefaultFavorites(context, dao)
     }
 
@@ -21,16 +24,16 @@ object HisnImporter {
         prefs.edit().putBoolean("defaults_v330", true).apply()
     }
 
-    private suspend fun importAll(context: Context, dao: HisnDao) {
+    private suspend fun importAll(context: Context, dao: HisnDao, asset: String, library: String) {
 
-        val text = context.assets.open("hisn_elmoslem.json").bufferedReader().use { it.readText() }
+        val text = context.assets.open(asset).bufferedReader().use { it.readText() }
         val root = JSONObject(text)
         val chapterArr = root.getJSONArray("chapters")
         val itemArr = root.getJSONArray("items")
 
         val chapters = (0 until chapterArr.length()).map { i ->
             val o = chapterArr.getJSONObject(i)
-            HisnChapter(o.getInt("id"), o.getInt("order"), o.getString("name"))
+            HisnChapter(o.getInt("id"), o.getInt("order"), o.getString("name"), library)
         }
         dao.insertChapters(chapters)
 

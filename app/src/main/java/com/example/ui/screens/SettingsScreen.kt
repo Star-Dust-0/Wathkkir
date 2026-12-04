@@ -24,6 +24,8 @@ import androidx.compose.material.icons.outlined.MoreTime
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.MaterialTheme
@@ -61,10 +63,12 @@ fun SettingsScreen(
     onNavigateToOptionalTimes: (() -> Unit)? = null,
     onNavigateToHijriConverter: (() -> Unit)? = null,
     onNavigateToAbout: (() -> Unit)? = null,
-    onNavigateToWatch: (() -> Unit)? = null
+    onNavigateToWatch: (() -> Unit)? = null,
+    onNavigateToAdhanSound: (() -> Unit)? = null
 ) {
     val contextApp = LocalContext.current.applicationContext
     val vibration by viewModel.vibrationEnabled.collectAsState()
+    val vibrationOnly by viewModel.vibrationOnly.collectAsState()
     val toneState by viewModel.notificationSound.collectAsState()
     val toneSummary = remember(toneState) { com.example.utils.NotifPrefs.toneTitle(contextApp) ?: L10n.t(S.Default) }
     val appFont by viewModel.appFont.collectAsState()
@@ -89,6 +93,10 @@ fun SettingsScreen(
 
     SettingsContent(
         vibration = vibration,
+        vibrationOnly = vibrationOnly,
+        adhanSummary = com.example.utils.AdhanSounds.label(contextApp, com.example.utils.AdhanSounds.selected(contextApp)),
+        onAdhanSound = onNavigateToAdhanSound,
+        onVibrationOnly = { viewModel.updateVibrationOnly(it) },
         fontTitle = appFont.localizedTitle(),
         themeTitle = themeTitle,
         onBack = onBack,
@@ -194,6 +202,10 @@ fun SettingsContent(
     onBack: () -> Unit,
     onVibration: (Boolean) -> Unit,
     toneSummary: String,
+    vibrationOnly: Boolean = false,
+    onVibrationOnly: (Boolean) -> Unit = {},
+    adhanSummary: String? = null,
+    onAdhanSound: (() -> Unit)? = null,
     onPickFont: () -> Unit,
     fontScale: Float = 1f,
     onScaleChange: (Float) -> Unit = {},
@@ -255,11 +267,29 @@ fun SettingsContent(
                     trailing = { ChevronIcon() },
                     onClick = onPickSound
                 )
+                if (onAdhanSound != null) {
+                    OneUIDivider(70.dp)
+                    OneUIRow(
+                        title = L10n.t(S.AdhanSoundTitle),
+                        summary = adhanSummary,
+                        leading = { OneUIIconBadge(Icons.Outlined.VolumeUp) },
+                        trailing = { ChevronIcon() },
+                        onClick = onAdhanSound
+                    )
+                }
                 OneUIRow(
                     title = when (L10n.lang) { com.example.ui.i18n.Lang.AR -> "الاهتزاز للإشعارات"; com.example.ui.i18n.Lang.EN -> "Notification vibration"; else -> L10n.t(S.Vibration) },
                     leading = { OneUIIconBadge(Icons.Outlined.Vibration) },
                     trailing = { OneUISwitch(vibration, onVibration) },
                     onClick = com.example.utils.AppHaptics.tap { onVibration(!vibration) }
+                )
+                // 3.7.0 (his request): alerts that vibrate and stay silent.
+                OneUIRow(
+                    title = L10n.t(S.VibrationOnly),
+                    summary = L10n.t(S.VibrationOnlySub),
+                    leading = { OneUIIconBadge(Icons.Outlined.VolumeOff) },
+                    trailing = { OneUISwitch(vibrationOnly, onVibrationOnly) },
+                    onClick = com.example.utils.AppHaptics.tap { onVibrationOnly(!vibrationOnly) }
                 )
                 val hapticCtx = androidx.compose.ui.platform.LocalContext.current
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.example.utils.AppHaptics.load(hapticCtx) }

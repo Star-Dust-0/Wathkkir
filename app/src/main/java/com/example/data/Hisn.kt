@@ -1,5 +1,6 @@
 package com.example.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -12,12 +13,22 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Hisn el-Muslim content. Source: https://github.com/muslimpack/HisnElmoslem_App (GPL-3.0).
  * Imported once from assets/hisn_elmoslem.json.
+ *
+ * 3.7.0: the same tables also hold a second library, al-Adhkar of Imam al-Nawawi
+ * (source: https://github.com/muslimpack/Al-Azkar, GPL-3.0), imported from
+ * assets/azkar_nawawi.json. [library] says which book a chapter belongs to; chapter and
+ * item ids of the second library are offset (10000 / 100000) so nothing collides and
+ * favorites and read marks keep working across both books.
  */
+const val HISN_LIBRARY = "hisn"
+const val NAWAWI_LIBRARY = "nawawi"
+
 @Entity(tableName = "hisn_chapter")
 data class HisnChapter(
     @PrimaryKey val id: Int,
     val order: Int,
-    val name: String
+    val name: String,
+    @ColumnInfo(defaultValue = "hisn") val library: String = HISN_LIBRARY
 )
 
 @Entity(tableName = "hisn_item", indices = [Index(value = ["chapterId"])])
@@ -61,8 +72,8 @@ interface HisnDao {
     @Query("SELECT chapterId, COUNT(*) AS itemCount FROM hisn_item GROUP BY chapterId")
     fun itemCounts(): Flow<List<ChapterItemCount>>
 
-    @Query("SELECT COUNT(*) FROM hisn_chapter")
-    suspend fun chapterCount(): Int
+    @Query("SELECT COUNT(*) FROM hisn_chapter WHERE library = :library")
+    suspend fun chapterCount(library: String): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertChapters(list: List<HisnChapter>)
