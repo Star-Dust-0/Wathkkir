@@ -20,7 +20,7 @@
 - [Overview](#-overview)
 - [Key features](#-key-features)
 - [New in 3.7](#-new-in-37)
-- [Earlier additions](#-earlier-additions)
+- [Features & functions](#-features--functions)
 - [Gallery](#-gallery)
 - [Watch app](#-watch-app)
 - [Supported languages](#-supported-languages)
@@ -76,7 +76,7 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
   </table>
 </div>
 
-## 🕰️ Earlier additions
+## 🕰️ Features & functions
 
 - **Fajr full-screen alarm** with its own settings page: tone or audio file, volume, vibration, ring before and/or after the adhan, ring duration, snooze length, test button.
 - **One UI style menus and dialogs** everywhere, with Apply and Cancel on pickers. They follow the font size you choose.
