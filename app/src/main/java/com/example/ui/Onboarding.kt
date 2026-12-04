@@ -28,7 +28,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import com.example.ui.oneui.Text
@@ -111,7 +116,7 @@ object Onboarding {
         var showMethod by remember { mutableStateOf(false) }
         var viaGps by remember { mutableStateOf(false) }
         var hanafi by remember { mutableStateOf(PrayerAdjustments.asrHanafi(ctx)) }
-        var reminder by remember { mutableIntStateOf(0) }
+        var reminder by remember { mutableIntStateOf(com.example.utils.NotifPrefs.alertMode(ctx)) }
         var deviceSel by remember { mutableStateOf(!hadLang) }
         val alerts = remember { mutableStateListOf(true, true, true, true, true) }
         val prayerIdx = intArrayOf(0, 2, 3, 4, 5)
@@ -123,7 +128,7 @@ object Onboarding {
         }
         fun finish() {
             for (i in prayerIdx.indices) PrayerAlertStore.setEnabled(ctx, prayerIdx[i], alerts[i])
-            com.example.utils.NotifPrefs.setVibration(ctx, reminder == 0)
+            com.example.utils.NotifPrefs.setAlertMode(ctx, reminder)
             try { PrayerAlertScheduler.scheduleAll(ctx) } catch (t: Throwable) { android.util.Log.w("Onboarding", "operation failed", t) }
             // the location step was handled here, so the old flow starts at the files step
             sp.edit().putInt("perm_stage", 2).apply()
@@ -209,8 +214,15 @@ object Onboarding {
                                 }
                                 P_REMINDER -> {
                                     Title(t("نوع التذكير", "Reminder type"))
-                                    Choice(t("إشعار بصوت واهتزاز", "Notification with sound and vibration"), reminder == 0) { reminder = 0 }
-                                    Choice(t("إشعار بصوت فقط", "Notification with sound only"), reminder == 1) { reminder = 1 }
+                                    // Same three choices, order, labels and icons as Settings > نمط التنبيه.
+                                    val modes = listOf(
+                                        Triple(com.example.utils.NotifPrefs.MODE_SOUND_VIBRATE, t("صوت + اهتزاز", "Sound + vibration"), Icons.Outlined.VolumeUp),
+                                        Triple(com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY, t("اهتزاز فقط", "Vibration only"), Icons.Outlined.Vibration),
+                                        Triple(com.example.utils.NotifPrefs.MODE_SILENT, t("إشعار صامت", "Silent notification"), Icons.Outlined.NotificationsOff)
+                                    )
+                                    modes.forEach { (mode, label, icon) ->
+                                        ChoiceIcon(label, icon, reminder == mode) { reminder = mode }
+                                    }
                                 }
                             }
                         }
@@ -260,6 +272,26 @@ object Onboarding {
             verticalAlignment = Alignment.CenterVertically
         ) {
             RadioButton(selected = selected, onClick = null)
+            Spacer(Modifier.width(12.dp))
+            Text(label, color = cs.onSurface, fontSize = 18.sp, modifier = Modifier.weight(1f))
+        }
+    }
+
+    /** Same capsule as [Choice], with the mode's icon between the radio and the label, so the
+     *  onboarding step reads exactly like Settings > نمط التنبيه. */
+    @Composable
+    private fun ChoiceIcon(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, onClick: () -> Unit) {
+        val cs = MaterialTheme.colorScheme
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 5.dp).height(56.dp).clip(capsule)
+                .background(if (selected) cs.primaryContainer else cs.surface)
+                .border(BorderStroke(1.dp, if (selected) cs.primary else cs.outline), capsule)
+                .clickable(onClick = onClick).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = selected, onClick = null)
+            Spacer(Modifier.width(12.dp))
+            Icon(icon, contentDescription = null, tint = cs.onSurface, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Text(label, color = cs.onSurface, fontSize = 18.sp, modifier = Modifier.weight(1f))
         }

@@ -29,7 +29,9 @@ data class FajrSettingsState(
     val calculationMethod: CalculationMethod = CalculationMethod.EGYPTIAN,
     val ringtoneTitle: String = "نغمة المنبه الافتراضية", val isVibrationEnabled: Boolean = true,
     val maxDurationMinutes: Int = 5, val alarmVolume: Int = 80, val isRefreshing: Boolean = false,
-    val isGpsAvailable: Boolean = true, val hasLocationPermission: Boolean = false
+    val isGpsAvailable: Boolean = true, val hasLocationPermission: Boolean = false,
+    /** True when the last location refresh came back with nothing usable, so the screen can say so. */
+    val locationError: Boolean = false
 )
 
 class FajrViewModel(application: Application) : AndroidViewModel(application) {
@@ -37,11 +39,22 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
     private val scheduler = FajrAlarmScheduler(application)
     private val locationHelper = LocationManagerHelper(application)
     private val ringtoneHelper = RingtoneHelper(application)
+    /** How old a saved fix may be before the app refreshes it on its own at start. */
+    private val AUTO_REFRESH_MS = 2L * 60 * 60 * 1000
+    /** How old a saved fix may be before opening the prayer screen refreshes it. */
+    private val SCREEN_REFRESH_MS = 15L * 60 * 1000
+    /** One fix request at a time: app start, screen open and a tap can all ask at once. */
+    private val refreshing = java.util.concurrent.atomic.AtomicBoolean(false)
     private val _uiState = MutableStateFlow(FajrSettingsState())
     val uiState = _uiState.asStateFlow()
     private val _aliasVersion = MutableStateFlow(0)
     val aliasVersion = _aliasVersion.asStateFlow()
-    init { loadSettings() }
+    init {
+        loadSettings()
+        // App start: refresh the fix by itself when the saved one is old. Nothing else ever asked
+        // for a location again after the first successful fetch, so the app kept an old city.
+        if (shouldRefresh(AUTO_REFRESH_MS)) startLocationRefresh("app start")
+    }
     fun loadSettings() {
         val method = CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId)
         val uri = ringtoneHelper.getValidRingtoneUri(prefs)
@@ -81,7 +94,29 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
         prefs.useCurrentLocation = useGps; _uiState.update { it.copy(useCurrentLocation = useGps) }
         if (useGps) updateLocationFromGps() else refreshFajrTimeInternal()
     }
-    fun updateLocationFromGps() { viewModelScope.launch(Dispatchers.IO) { updateLocationFromGpsInternal() } }
+    fun updateLocationFromGps() { startLocationRefresh("requested") }
+    fun retryLocation() { startLocationRefresh("retry") }
+
+    /** Prayer screen open/resume: refresh when the saved fix is older than [SCREEN_REFRESH_MS]. */
+    fun refreshLocationIfStale() { if (shouldRefresh(SCREEN_REFRESH_MS)) startLocationRefresh("prayer screen") }
+
+    private fun shouldRefresh(minAgeMs: Long): Boolean {
+        if (!prefs.useCurrentLocation || !locationHelper.hasLocationPermission()) return false
+        val age = System.currentTimeMillis() - prefs.lastLocationFixMs
+        if (age < minAgeMs) return false
+        android.util.Log.i("FajrViewModel", "saved fix is ${age / 60_000} min old, refreshing")
+        return true
+    }
+
+    private fun startLocationRefresh(reason: String) {
+        if (!refreshing.compareAndSet(false, true)) {
+            android.util.Log.i("FajrViewModel", "location refresh already running, skipping: $reason")
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            try { updateLocationFromGpsInternal() } finally { refreshing.set(false) }
+        }
+    }
 
     /**
      * Awaits a quality-checked fix (see [LocationManagerHelper.getFreshLocation]), saves it, then
@@ -93,7 +128,13 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
         val permitted = locationHelper.hasLocationPermission(); val gps = locationHelper.isGpsEnabled()
         _uiState.update { it.copy(isGpsAvailable = gps, hasLocationPermission = permitted) }
         if (permitted && gps) {
-            val loc = locationHelper.getFreshLocation()
+            var loc = locationHelper.getFreshLocation()
+            if (loc == null) {
+                // One automatic retry before telling the user anything: the first attempt may have
+                // started GPS cold, and a second window usually lands.
+                android.util.Log.w("FajrViewModel", "first location attempt returned nothing; retrying once")
+                loc = locationHelper.getFreshLocation()
+            }
             if (loc != null) {
                 prefs.latitude = loc.latitude; prefs.longitude = loc.longitude
                 var ar = locationHelper.getCityNameFromCoordinates(loc.latitude, loc.longitude, Locale("ar"))
@@ -102,9 +143,18 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
                 prefs.placeKey = key
                 if (key != null) LocationAliasStore.aliasFor(getApplication(), key)?.let { ar = it; en = it }
                 prefs.setCityNames(ar, en)
+                prefs.lastLocationFixMs = System.currentTimeMillis()
+                android.util.Log.i("FajrViewModel", "location saved: %.5f,%.5f provider=%s -> %s".format(Locale.US, loc.latitude, loc.longitude, loc.provider, en))
                 _uiState.update { it.copy(cityName = if (L10n.lang.code == "ar") ar else en, latitude = loc.latitude,
-                    longitude = loc.longitude, isGpsAvailable = true, hasLocationPermission = true) }
+                    longitude = loc.longitude, isGpsAvailable = true, hasLocationPermission = true, locationError = false) }
+            } else {
+                // Nothing usable came back: say it instead of silently keeping the old city.
+                android.util.Log.w("FajrViewModel", "location refresh failed: no fix passed the policy (permitted=$permitted gps=$gps)")
+                _uiState.update { it.copy(locationError = true) }
             }
+        } else {
+            android.util.Log.w("FajrViewModel", "location refresh skipped: permitted=$permitted gps=$gps")
+            _uiState.update { it.copy(locationError = false) }
         }
         refreshFajrTimeInternal()
         rescheduleAll()

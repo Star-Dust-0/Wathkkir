@@ -234,6 +234,27 @@ fun LocationCalculationScreen(viewModel: FajrViewModel, onBack: () -> Unit) {
                         )
                     }
                 }
+                if (state.useCurrentLocation && state.locationError && state.hasLocationPermission && state.isGpsAvailable) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Outlined.Warning, null, tint = cs.error, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            L10n.t(S.LocationFixFailed),
+                            modifier = Modifier.weight(1f),
+                            color = cs.error,
+                            fontSize = 12.sp
+                        )
+                        TextButton(onClick = { viewModel.retryLocation() }, enabled = !state.isRefreshing) {
+                            Text(L10n.t(S.LocationRetry), color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         }
         // ---- B. Calculation ----
