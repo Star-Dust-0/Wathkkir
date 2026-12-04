@@ -181,7 +181,7 @@ check('bottom tab reads الأذكار', has('الأذكار'))
 
 # --- 1) second azkar library -------------------------------------------------
 try:
-    tap('حصن المسلم')
+    tap('الأذكار')
     time.sleep(2)
     shot('02-hisn-list')
     check('hisn list opens', has('حصن المسلم'))
@@ -280,10 +280,12 @@ try:
     launch(); time.sleep(2)
     if long_press('bell_2'):
         time.sleep(2)
+        # the sound section sits below the sheet's first card, so scroll it into view
+        swipe(); swipe(); time.sleep(.6)
         shot('16-prayer-sound-follow')
+        check('follow row says what it will play', find('يتبع:', tries=3))
         check('sheet offers the three sound choices',
-              all(has(x) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
-        check('follow row says what it will play', has('يتبع:'))
+              all(find(x, tries=3) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
         if tap('إشعار فقط'):
             time.sleep(1.5)
             shot('17-prayer-sound-notify-only')
