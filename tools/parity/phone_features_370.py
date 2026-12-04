@@ -647,7 +647,10 @@ try:
                 check('a mail app opens, or the snackbar says there is none',
                       (pkg not in cur and bool(cur)) or has('لا يوجد تطبيق بريد مثبت على الجهاز'),
                       cur[:160])
-                check('the row hands the draft to the mail app', 'gmail' in cur.lower() or 'Resolver' in cur or 'Chooser' in cur or has('لا يوجد تطبيق بريد مثبت على الجهاز'),
+                # the emulator's mail app is Gmail (com.google.android.gm), so match the package
+                # shape rather than one spelling of its name.
+                mailish = any(k in cur.lower() for k in ('gm/', 'gmail', 'mail', 'Resolver'.lower(), 'Chooser'.lower()))
+                check('the row hands the draft to the mail app', mailish or has('لا يوجد تطبيق بريد مثبت على الجهاز'),
                       cur[:160])
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1)
 except Exception as e:
