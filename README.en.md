@@ -47,14 +47,11 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 | 📱 **Lock-screen widgets** | Fully customizable widgets (colors, background, text) showing prayer times on the lock screen. |
 | 🎨 **Personalization** | Eleven UI languages with full RTL and LTR support, light/dark/system themes, and multiple Arabic fonts (Cairo, Naskh, Amiri, Ruqaa). |
 
-<details>
-<summary><b>🔔 More about the alert system</b></summary>
+### 🔔 More about the alert system
 
 - Alerts arrive precisely on time and are automatically rescheduled after the device reboots.
 - Each prayer has its own settings sheet via a long-press on its bell: timing, iqama reminder, and automatic DND.
 - If the Do-Not-Disturb policy permission is missing, the app routes you to the system permission screen.
-
-</details>
 
 ## 🆕 New in 3.7
 
