@@ -140,13 +140,22 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             if (isIqama) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_HIGH
         )
         channel.setShowBadge(true)
+        // 3.7.0: the adhan channel plays the recording chosen in Settings > صوت الأذان. A prayer
+        // with its own tone keeps it, and the iqama reminder keeps the app's notification tone.
+        val adhanTone = if (!isIqama && PrayerAlertStore.toneOverride(context, prayer) == null)
+            com.example.utils.AdhanSounds.toneFor(context) else ""
         return if (own) {
             com.example.utils.NotifPrefs.configureChannel(
                 context, nm, channel,
-                PrayerAlertStore.effectiveTone(context, prayer), PrayerAlertStore.effectiveVibration(context, prayer)
+                adhanTone.ifEmpty { PrayerAlertStore.effectiveTone(context, prayer) },
+                PrayerAlertStore.effectiveVibration(context, prayer)
             )
-        } else {
+        } else if (adhanTone.isEmpty()) {
             com.example.utils.NotifPrefs.configureChannel(context, nm, channel)
+        } else {
+            com.example.utils.NotifPrefs.configureChannel(
+                context, nm, channel, adhanTone, com.example.utils.NotifPrefs.vibration(context)
+            )
         }
     }
 

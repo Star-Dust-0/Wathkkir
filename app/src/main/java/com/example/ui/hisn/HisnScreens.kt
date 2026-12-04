@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.HisnChapter
 import com.example.data.HisnItem
+import com.example.data.HISN_LIBRARY
+import com.example.data.NAWAWI_LIBRARY
 import com.example.ui.oneui.OneUIButton
 import com.example.ui.oneui.OneUICard
 import com.example.ui.oneui.OneUIChip
@@ -67,15 +69,18 @@ import com.example.ui.oneui.OneUISearchField
 import com.example.ui.oneui.azkarCount
 
 fun filterChapters(s: HisnListState, items: List<HisnItem>): List<HisnChapter> {
+    // 3.7.0: one book at a time. Favorites and read marks stay shared across both books.
+    val book = s.chapters.filter { it.library == s.library }
+    val bookIds = book.map { it.id }.toSet()
     val q = normalizeArabic(s.query.trim())
     if (q.isBlank()) {
-        return if (s.onlyFavorites) s.chapters.filter { s.favoriteChapterIds.contains(it.id) } else s.chapters
+        return if (s.onlyFavorites) book.filter { s.favoriteChapterIds.contains(it.id) } else book
     }
     // His spec 3.3.3: search always spans the FULL Hisn collection, even while the Favorites
     // filter is on; chapters whose items match count too. Matching favorites pin to the top
     // (only favorites that match the query), then the rest - both groups in collection order.
-    val hitIds = items.filter { normalizeArabic(it.text).contains(q) }.map { it.chapterId }.toSet()
-    val matches = s.chapters.filter { normalizeArabic(it.name).contains(q) || hitIds.contains(it.id) }
+    val hitIds = items.filter { bookIds.contains(it.chapterId) && normalizeArabic(it.text).contains(q) }.map { it.chapterId }.toSet()
+    val matches = book.filter { normalizeArabic(it.name).contains(q) || hitIds.contains(it.id) }
     return matches.sortedByDescending { s.favoriteChapterIds.contains(it.id) }
 }
 
@@ -85,12 +90,17 @@ fun HisnListContent(
     items: List<HisnItem>,
     onQuery: (String) -> Unit,
     onOnlyFavorites: (Boolean) -> Unit,
+    onLibrary: (String) -> Unit = {},
     onOpen: (HisnChapter) -> Unit,
     onToggleFavorite: (HisnChapter) -> Unit,
     onMenu: (() -> Unit)? = null
 ) {
     val filtered = remember(state, items) { filterChapters(state, items) }
-    val subtitle = if (state.chapters.isEmpty()) null else L10n.t(S.ChaptersFmt).format(state.chapters.size)
+    val bookSize = remember(state) { state.chapters.count { it.library == state.library } }
+    // 3.7.0: show the book switch only once the second library is imported, so an install that
+    // has not picked it up yet never shows a dead control.
+    val bookCount = remember(state.chapters) { state.chapters.map { it.library }.distinct().size }
+    val subtitle = if (bookSize == 0) null else L10n.t(S.ChaptersFmt).format(bookSize)
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val hisnListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val searchScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -112,6 +122,17 @@ fun HisnListContent(
                 selected = if (state.onlyFavorites) 1 else 0,
                 onSelect = { onOnlyFavorites(it == 1) }
             )
+        }
+        // 3.7.0: book switch (Hisn al-Muslim / al-Adhkar al-Nawawiyya), shown once the second
+        // library is imported so an older install never sees a dead control.
+        if (bookCount > 1) {
+            item {
+                OneUIChipGroup(
+                    items = listOf(OneUIChipItem(L10n.t(S.HisnTab)), OneUIChipItem(L10n.t(S.HisnLibraryNawawi))),
+                    selected = if (state.library == NAWAWI_LIBRARY) 1 else 0,
+                    onSelect = { onLibrary(if (it == 1) NAWAWI_LIBRARY else HISN_LIBRARY) }
+                )
+            }
         }
         if (filtered.isEmpty()) {
             item {
@@ -349,19 +370,22 @@ fun HisnListScreen(
     val read by viewModel.readToday.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val only by viewModel.onlyFavorites.collectAsStateWithLifecycle()
+    val book by viewModel.library.collectAsStateWithLifecycle()
     val state = HisnListState(
         chapters,
         counts,
         favs.filter { it.itemId == 0 }.map { it.chapterId }.toSet(),
         read,
         query,
-        only
+        only,
+        book
     )
     HisnListContent(
         state = state,
         items = items,
         onQuery = { viewModel.setQuery(it) },
         onOnlyFavorites = { viewModel.setOnlyFavorites(it) },
+        onLibrary = { viewModel.setLibrary(it) },
         onOpen = onOpen,
         onToggleFavorite = { viewModel.toggleChapterFavorite(it.id) },
         onMenu = onMenu

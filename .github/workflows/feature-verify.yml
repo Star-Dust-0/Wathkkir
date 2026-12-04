@@ -1,0 +1,60 @@
+name: Manual feature verification
+# Runs the phone unit tests, builds the debug APK plus the hierarchy-dump host, then drives the
+# app on an emulator with tools/parity/<script>.py and keeps the screenshots as evidence.
+# Nothing is published: this is the check that has to pass before a release is built.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 'Parity script under tools/parity, without .py'
+        required: true
+        type: string
+        default: 'phone_features_370'
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Unit tests and debug build
+        run: |
+          set -e
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          gradle :app:testDebugUnitTest :app:assembleDebug :widgethost:assembleDebug -PwithVerification --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
+          cp app/build/outputs/apk/debug/*.apk app-debug.apk
+          cp widgethost/build/outputs/apk/debug/*.apk widgethost.apk
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            case "$SCRIPT" in (*[!a-z0-9_]*|"") echo "invalid script name"; exit 1;; esac
+            exec python3 -u "tools/parity/$SCRIPT.py"
+        env:
+          SCRIPT: ${{ inputs.script }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feature-evidence
+          path: |
+            evidence
+            app/build/test-results
+          retention-days: 7

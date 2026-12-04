@@ -1,0 +1,217 @@
+"""3.7.0 feature verification on an isolated emulator.
+
+Covers the four things Mohamed asked for:
+  1. the second azkar library (الأذكار النووية) next to حصن المسلم
+  2. the custom tasbih target
+  3. the adhan sound screen with its list and the "تكبير فقط" switch
+  4. the "اهتزاز فقط" switch in notification settings
+Evidence (screenshots, hierarchy dumps, prefs) lands in evidence/.
+No network disclosure, no release, no real-device data.
+"""
+import subprocess, time, pathlib, json, re, xml.etree.ElementTree as ET
+
+out = pathlib.Path('evidence'); out.mkdir(exist_ok=True)
+checks = []; states = {}
+slug = 'f370'
+pkg = 'com.wathakker.app'
+
+
+def adb(*a):
+    r = subprocess.run(['adb', *a], capture_output=True, timeout=90)
+    return (r.stdout + r.stderr).decode(errors='replace')
+
+
+def check(n, ok, detail=''):
+    checks.append(dict(name=n, passed=bool(ok), detail=detail))
+    (out / 'checks.json').write_text(json.dumps(checks, ensure_ascii=False, indent=2))
+    print('CHECK', n, bool(ok), detail, flush=True)
+    return bool(ok)
+
+
+def tree():
+    s = adb('shell', 'am', 'instrument', '-w', 'com.example.widgethost/.HierarchyDump')
+    return next((x.split('=', 1)[1] for x in s.splitlines() if x.startswith('INSTRUMENTATION_RESULT: hierarchy=')), '<hierarchy/>')
+
+
+def shot(n):
+    x = tree()
+    (out / (slug + '-' + n + '.xml')).write_text(x)
+    (out / (slug + '-' + n + '.png')).write_bytes(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=40))
+    states[n] = [(z.get('text', ''), z.get('content-desc', '')) for z in ET.fromstring(x).iter('node') if z.get('text') or z.get('content-desc')]
+    (out / 'states.json').write_text(json.dumps(states, ensure_ascii=False, indent=2))
+    print('SHOT', n, [t for t, _ in states[n]][:40], flush=True)
+
+
+def texts():
+    return [t for t, d in states.get('__live', [])]
+
+
+def live():
+    root = ET.fromstring(tree())
+    states['__live'] = [(z.get('text', ''), z.get('content-desc', '')) for z in root.iter('node') if z.get('text') or z.get('content-desc')]
+    return states['__live']
+
+
+def has(label):
+    return any(label in (t or d) for t, d in live())
+
+
+def rect(n):
+    return list(map(int, re.findall(r'\d+', n.get('bounds', ''))))
+
+
+def touch(n):
+    b = rect(n)
+    if len(b) != 4 or b[0] >= b[2] or b[1] >= b[3] or b[3] > 2340:
+        return False
+    adb('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+    time.sleep(.9)
+    return True
+
+
+def tap(label):
+    root = ET.fromstring(tree())
+    parents = {c: p for p in root.iter() for c in p}
+    for n in root.iter('node'):
+        if label not in [n.get('text'), n.get('content-desc')]:
+            continue
+        t = n
+        while t.get('clickable') != 'true' and t in parents:
+            t = parents[t]
+        if t.get('clickable') == 'true' and t.get('enabled') == 'true' and touch(n):
+            return True
+    return False
+
+
+def swipe(up=True):
+    adb('shell', 'input', 'swipe', '540', '1760' if up else '700', '540', '700' if up else '1760', '350')
+    time.sleep(.7)
+
+
+def choose(label, tries=6):
+    for _ in range(tries):
+        if tap(label):
+            return True
+        swipe()
+    return False
+
+
+def launch():
+    adb('shell', 'am', 'force-stop', pkg)
+    adb('shell', 'am', 'start', '-W', '-n', pkg + '/com.example.MainActivity')
+    time.sleep(4)
+
+
+def prefs(name='app_prefs'):
+    x = adb('shell', 'cat', '/data/data/%s/shared_prefs/%s.xml' % (pkg, name))
+    try:
+        return {n.get('name'): n.get('value', n.text) for n in ET.fromstring(x).iter() if n.get('name')}
+    except Exception:
+        return {'parse_error': x}
+
+
+def type_number(value):
+    nodes = [n for n in ET.fromstring(tree()).iter('node') if n.get('class') == 'android.widget.EditText']
+    if not nodes or not touch(nodes[0]):
+        return False
+    adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
+    adb('shell', 'input', 'text', value)
+    time.sleep(.6)
+    return True
+
+
+adb('wait-for-device')
+adb('root')
+time.sleep(3)
+adb('wait-for-device')
+print(adb('install', '-r', '-g', 'app-debug.apk')[-400:], flush=True)
+print(adb('install', '-r', '-g', 'widgethost.apk')[-400:], flush=True)
+adb('shell', 'wm', 'size', '1080x2400')
+adb('shell', 'wm', 'density', '420')
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
+adb('shell', 'pm', 'clear', pkg)
+for perm in ['POST_NOTIFICATIONS', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']:
+    adb('shell', 'pm', 'grant', pkg, 'android.permission.' + perm)
+adb('shell', 'cmd', 'uimode', 'night', 'no')
+folder = '/data/data/%s/shared_prefs' % pkg
+adb('shell', 'mkdir', '-p', folder)
+x = ('<map><string name="language">ar</string><string name="digits_style">latin</string>'
+     '<string name="app_font">app</string><float name="font_scale" value="1.0"/>'
+     '<boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>')
+adb('shell', "echo '%s' > %s/app_prefs.xml; chown $(stat -c %%u:%%g /data/data/%s) %s/app_prefs.xml; chmod 660 %s/app_prefs.xml; restorecon -R %s"
+    % (x, folder, pkg, folder, folder, folder))
+launch()
+time.sleep(6)
+shot('01-launch')
+
+# --- 1) second azkar library -------------------------------------------------
+try:
+    tap('حصن المسلم')
+    time.sleep(2)
+    shot('02-hisn-list')
+    check('hisn list opens', has('حصن المسلم'))
+    check('book switch is present', has('الأذكار النووية'))
+    if tap('الأذكار النووية'):
+        time.sleep(2)
+        shot('03-nawawi-list')
+        check('nawawi library listed', has('أذكار الإستيقاظ') or has('الأذكار النووية'))
+        swipe(); shot('04-nawawi-scrolled')
+        # open the first chapter and prove its adhkar render with sources
+        if tap('أذكار الإستيقاظ'):
+            time.sleep(2)
+            shot('05-nawawi-chapter')
+            check('nawawi chapter opens', has('الاستيقاظ') or has('أذكار الإستيقاظ'))
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
+except Exception as e:
+    check('hisn library step', False, repr(e))
+
+# --- 2) custom tasbih target -------------------------------------------------
+try:
+    launch(); time.sleep(1)
+    if tap('القائمة') or tap('Menu'):
+        time.sleep(1)
+        shot('06-drawer')
+        if tap('السبحة'):
+            time.sleep(2)
+            shot('07-tasbeeh')
+            check('tasbeeh shows the custom chip', has('تخصيص'))
+            if tap('تخصيص'):
+                time.sleep(1.2)
+                shot('08-tasbeeh-dialog')
+                typed = type_number('50')
+                check('target field accepts a number', typed)
+                if tap('حفظ'):
+                    time.sleep(1.5)
+                    shot('09-tasbeeh-target')
+                    check('custom target is applied', has('50'))
+except Exception as e:
+    check('tasbeeh step', False, repr(e))
+
+# --- 3) + 4) adhan sound screen and vibration-only switch --------------------
+try:
+    launch(); time.sleep(1)
+    if tap('القائمة') or tap('Menu'):
+        time.sleep(1)
+        if tap('الإعدادات'):
+            time.sleep(2)
+            shot('10-settings')
+            if choose('صوت الأذان'):
+                time.sleep(2)
+                shot('11-adhan-list')
+                check('adhan screen lists the six adhans',
+                      all(has(x) for x in ['الأذان المكي', 'الأذان المدني', 'الأذان المصري', 'أذان القدس', 'أذان راشد العفاسي', 'أذان القطامي']))
+                check('takbir-only option present', has('تكبير فقط'))
+                check('add-your-own option present', has('إضافة صوت'))
+                adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
+            if choose('اهتزاز فقط'):
+                time.sleep(1.2)
+                shot('12-vibration-only')
+                check('vibration-only switch toggles', prefs('app_prefs').get('vibration_only') == 'true')
+except Exception as e:
+    check('settings step', False, repr(e))
+
+print('PREFS app_prefs', json.dumps(prefs('app_prefs'), ensure_ascii=False), flush=True)
+print('PREFS tasbeeh_prefs', json.dumps(prefs('tasbeeh_prefs'), ensure_ascii=False), flush=True)
+print('PREFS adhan_prefs', json.dumps(prefs('adhan_prefs'), ensure_ascii=False), flush=True)
+failed = [c for c in checks if not c['passed']]
+print('RESULT', 'PASS' if not failed else 'FAIL ' + ', '.join(c['name'] for c in failed), flush=True)

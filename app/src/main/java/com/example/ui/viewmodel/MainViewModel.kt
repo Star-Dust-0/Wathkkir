@@ -33,6 +33,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val language = _language.asStateFlow()
     private val _vibrationEnabled = MutableStateFlow(appPrefs.getBoolean("vibration_enabled", true))
     val vibrationEnabled = _vibrationEnabled.asStateFlow()
+    // 3.7.0: alerts vibrate only, with no sound.
+    private val _vibrationOnly = MutableStateFlow(appPrefs.getBoolean("vibration_only", false))
+    val vibrationOnly = _vibrationOnly.asStateFlow()
     private val _useDeviceFont = MutableStateFlow(appPrefs.getBoolean("use_device_font", true))
     val useDeviceFont = _useDeviceFont.asStateFlow()
     private val _appFont = MutableStateFlow(FontChoice.fromId(appPrefs.getString("app_font", null)
@@ -46,6 +49,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val selectedTag = _selectedTag.asStateFlow()
     private val _tasbeehCount = MutableStateFlow(prefs.getInt("count", 0))
     val tasbeehCount = _tasbeehCount.asStateFlow()
+    // 3.7.0: the tasbih target is his to set (33 / 99 / 100 or any number he types) and survives
+    // leaving the screen and restarting the app - it used to reset to 33 on every visit.
+    private val _tasbeehTarget = MutableStateFlow(prefs.getInt("target", 33).coerceIn(1, 100000))
+    val tasbeehTarget = _tasbeehTarget.asStateFlow()
     private val _selectedDhikrFromNotification = MutableStateFlow<Dhikr?>(null)
     val selectedDhikrFromNotification = _selectedDhikrFromNotification.asStateFlow()
     private val sharing = SharingStarted.WhileSubscribed(5000)
@@ -63,6 +70,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         WearSync.push(getApplication())
     }
     fun updateVibrationEnabled(enabled: Boolean) { _vibrationEnabled.value = enabled; NotifPrefs.setVibration(getApplication(), enabled) }
+    fun updateVibrationOnly(on: Boolean) { _vibrationOnly.value = on; NotifPrefs.setVibrationOnly(getApplication(), on) }
     fun updateUseDeviceFont(use: Boolean) { _useDeviceFont.value = use; appPrefs.edit().putBoolean("use_device_font", use).apply() }
     fun updateNotificationSound(sound: String) {
         _notificationSound.value = sound
@@ -113,6 +121,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     } }
     fun deleteDhikr(dhikr: Dhikr) { viewModelScope.launch { repository.delete(dhikr.id); alarmScheduler.cancel(dhikr) } }
     fun incrementTasbeeh() { val n = _tasbeehCount.value + 1; _tasbeehCount.value = n; prefs.edit().putInt("count", n).apply() }
+    fun setTasbeehTarget(target: Int) {
+        val v = target.coerceIn(1, 100000)
+        _tasbeehTarget.value = v
+        prefs.edit().putInt("target", v).apply()
+    }
     fun resetTasbeeh() { _tasbeehCount.value = 0; prefs.edit().putInt("count", 0).apply() }
     fun onDhikrSelectedFromNotification(dhikrId: Int) { viewModelScope.launch { _selectedDhikrFromNotification.value = repository.getDhikrById(dhikrId) } }
     fun clearSelectedDhikrFromNotification() { _selectedDhikrFromNotification.value = null }
