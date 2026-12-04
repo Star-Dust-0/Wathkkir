@@ -88,6 +88,14 @@ def swipe(up=True):
     time.sleep(.7)
 
 
+def find(label, tries=5):
+    for _ in range(tries):
+        if has(label):
+            return True
+        swipe()
+    return False
+
+
 def choose(label, tries=6):
     for _ in range(tries):
         if tap(label):
@@ -115,6 +123,8 @@ def type_number(value):
     if not nodes or not touch(nodes[0]):
         return False
     adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
+    for _ in range(6):
+        adb('shell', 'input', 'keyevent', 'KEYCODE_DEL')
     adb('shell', 'input', 'text', value)
     time.sleep(.6)
     return True
@@ -183,7 +193,8 @@ try:
                 if tap('حفظ'):
                     time.sleep(1.5)
                     shot('09-tasbeeh-target')
-                    check('custom target is applied', has('50'))
+                    check('custom target is applied', any(t == '50' for t, _ in live()),
+                          str([t for t, _ in live()][:20]))
 except Exception as e:
     check('tasbeeh step', False, repr(e))
 
@@ -198,10 +209,13 @@ try:
             if choose('صوت الأذان'):
                 time.sleep(2)
                 shot('11-adhan-list')
-                check('adhan screen lists the six adhans',
-                      all(has(x) for x in ['الأذان المكي', 'الأذان المدني', 'الأذان المصري', 'أذان القدس', 'أذان راشد العفاسي', 'أذان القطامي']))
-                check('takbir-only option present', has('تكبير فقط'))
-                check('add-your-own option present', has('إضافة صوت'))
+                adhan_names = ['الأذان المكي', 'الأذان المدني', 'الأذان المصري',
+                               'أذان القدس', 'أذان راشد العفاسي', 'أذان القطامي']
+                seen = [x for x in adhan_names if find(x)]
+                check('adhan screen lists the six adhans', len(seen) == len(adhan_names),
+                      'missing: %s' % [x for x in adhan_names if x not in seen])
+                check('takbir-only option present', find('تكبير فقط'))
+                check('add-your-own option present', find('إضافة صوت'))
                 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.2)
             if choose('اهتزاز فقط'):
                 time.sleep(1.2)
@@ -220,7 +234,7 @@ try:
             shot('13-tracker-today')
             check('tracker lists the five prayers',
                   all(has(x) for x in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']))
-            check('tracker shows the day summary', has('ملخص اليوم'))
+            check('tracker shows the day summary', find('ملخص اليوم'))
             marked = False
             for name in ['الظهر', 'العصر', 'المغرب', 'العشاء', 'الفجر']:
                 if tap(name):
