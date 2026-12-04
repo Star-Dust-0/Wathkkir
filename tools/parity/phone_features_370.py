@@ -502,6 +502,8 @@ try:
         time.sleep(1)
         if tap('حول التطبيق'):
             time.sleep(2)
+            shot('19a-about-top')
+            check('about tagline reads المحافظة على صلاتك وأذكارك', has('المحافظة على صلاتك وأذكارك'))
             swipe(); shot('19-about')
             check('about credits the al-Adhkar source', has('Al-Azkar') or has('الأذكار النووية'))
 except Exception as e:
