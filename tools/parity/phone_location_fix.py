@@ -120,27 +120,27 @@ adb('reboot');time.sleep(8);adb('wait-for-device')
 for _ in range(40):
  if '1'==adb('shell','getprop','sys.boot_completed').strip():break
  time.sleep(5)
- time.sleep(20);device_setup()
- adb('shell','cmd','location','set-location-enabled','true');grant()
- seed(APP,fajr_xml(*ZAG));clear_logs()
- check('no cached fix after the reboot',no_cached_fix('new-cold'))
- launch(4);shot('new-1-start')
- time.sleep(24);geo(*BORG);time.sleep(16)
- p=prefs('fajr_prefs');shot('new-2-after-late-fix')
- check('fixed build takes a fix that arrives after the old 20 s window',near(p,BORG),
-       json.dumps({k:p.get(k) for k in ('latitude','longitude','city_name')},ensure_ascii=False))
- l3=logs();(out/'new-1-logcat.txt').write_text(l3)
- check('fixed build logs the fix it used','fix received from' in l3 or 'accepted' in l3)
- check('fixed build geocodes the new place',p.get('city_name','')!='الزقازيق، مصر',p.get('city_name',''))
+time.sleep(20);device_setup()
+adb('shell','cmd','location','set-location-enabled','true');grant()
+seed(APP,fajr_xml(*ZAG));clear_logs()
+check('no cached fix after the reboot',no_cached_fix('new-cold'))
+launch(4);shot('new-1-start')
+time.sleep(24);geo(*BORG);time.sleep(16)
+p=prefs('fajr_prefs');shot('new-2-after-late-fix')
+check('fixed build takes a fix that arrives after the old 20 s window',near(p,BORG),
+      json.dumps({k:p.get(k) for k in ('latitude','longitude','city_name')},ensure_ascii=False))
+l3=logs();(out/'new-1-logcat.txt').write_text(l3)
+check('fixed build logs the fix it used','fix received from' in l3 or 'accepted' in l3)
+check('fixed build geocodes the new place',p.get('city_name','')!='الزقازيق، مصر',p.get('city_name',''))
 
 # ---------- D: the fixed build refreshes a stale city by itself at start ----------
 seed(APP,fajr_xml(*ZAG));clear_logs();launch(3)
 time.sleep(16)
- p=prefs('fajr_prefs');shot('new-3-auto-refresh')
- check('fixed build replaces the stale city on its own',near(p,BORG),
-       json.dumps({k:p.get(k) for k in ('latitude','longitude','city_name')},ensure_ascii=False))
- l4=logs();(out/'new-2-logcat.txt').write_text(l4)
- check('fixed build auto refresh is logged','auto' in l4 or 'old, refreshing' in l4 or 'last-known fix accepted' in l4)
+p=prefs('fajr_prefs');shot('new-3-auto-refresh')
+check('fixed build replaces the stale city on its own',near(p,BORG),
+      json.dumps({k:p.get(k) for k in ('latitude','longitude','city_name')},ensure_ascii=False))
+l4=logs();(out/'new-2-logcat.txt').write_text(l4)
+check('fixed build auto refresh is logged','auto' in l4 or 'old, refreshing' in l4 or 'last-known fix accepted' in l4)
 
 # ---------- E: approximate (coarse) permission only ----------
 adb('shell','am','force-stop',pkg);adb('shell','pm','clear',pkg);time.sleep(2)
