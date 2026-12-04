@@ -116,7 +116,7 @@ internal val AR = mapOf(
     S.AddToMyAzkar to "أضف إلى أذكاري",
     S.AddedToMyAzkar to "تمت الإضافة",
     S.Done to "تم",
-    S.Tagline to "تطبيق يساعدك على المحافظة على أذكارك في يومك وليلتك",
+    S.Tagline to "المحافظة على صلاتك وأذكارك",
     S.Version to "الإصدار",
     S.Developer to "المطوّر",
     S.DevName to "محمد النجار",
