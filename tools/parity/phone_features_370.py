@@ -365,17 +365,31 @@ try:
                   prefs('prayer_alerts').get('sound_mode_2') == '2')
         # Small-screen pass: the sheet has to reach its sound section at 360x640dp too, which is
         # where a collapsed content area would show up first.
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5)
         adb('shell', 'wm', 'size', '720x1280')
         adb('shell', 'wm', 'density', '320')
         time.sleep(2)
-        launch(); time.sleep(1)
-        if long_press('bell_2'):
+        launch(); time.sleep(2)
+        shot('20a-small-prayer-screen')
+        opened = False
+        for _ in range(4):
+            if long_press('bell_2'):
+                opened = True
+                break
+            if has('bell_2'):
+                continue
+            swipe()
+        if opened:
             time.sleep(2)
             for _ in range(6):
                 if find('يتبع إعدادات التطبيق', tries=1): break
                 scroll_dialog()
             shot('20-sheet-small-screen')
-            check('sheet shows the sound choices on a small screen', find('إشعار فقط', tries=3))
+            check('sheet shows the sound choices on a small screen', has('إشعار فقط'),
+                  'sheet opened at 720x1280 but the sound choices are not visible')
+        else:
+            check('sheet shows the sound choices on a small screen', False,
+                  'bell_2 not reachable at 720x1280')
         adb('shell', 'wm', 'size', '1080x2400')
         adb('shell', 'wm', 'density', '420')
         time.sleep(2)
