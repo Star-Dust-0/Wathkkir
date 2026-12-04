@@ -8,6 +8,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -63,6 +77,7 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
     val prefs = remember { FajrPreferences(context) }
     // 0 = today, -1 = yesterday, ... The next day is never offered: a future day has no prayers yet.
     var offset by rememberSaveable { mutableIntStateOf(0) }
+    var showCalendar by rememberSaveable { mutableStateOf(false) }
     val cal = remember(offset) { Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) } }
     val dateKey = remember(offset) { PrayerTrackerStore.dateKey(cal) }
     val method = remember { CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId) }
@@ -85,11 +100,23 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
     }
     val subtitle = if (offset == 0) dateLabel + " · " + L10n.t(S.PrayerTrackerToday) else dateLabel
 
+    if (showCalendar) {
+        TrackerCalendarSheet(
+            selected = cal,
+            onPick = { picked ->
+                offset = daysFromToday(picked)
+                showCalendar = false
+            },
+            onDismiss = { showCalendar = false }
+        )
+    }
+
     OneUIScreen(
         title = L10n.t(S.PrayerTrackerTitle),
         subtitle = subtitle,
         onBack = onBack,
         actions = {
+            OneUIIconAction(Icons.Outlined.CalendarMonth, L10n.t(S.TrackerPickDay)) { showCalendar = true }
             // Arabic RTL: an earlier day sits to the RIGHT and a later day to the LEFT, so the
             // auto-mirrored arrows are the other way round from the LTR instinct - "previous" is the
             // auto-mirrored LEFT arrow (it points right in RTL), "next" the auto-mirrored RIGHT one.
@@ -204,4 +231,122 @@ private fun formatTime(millis: Long): String {
     val hm = SimpleDateFormat("hh:mm", Locale.US).format(cal.time)
     val marker = L10n.t(if (cal.get(Calendar.AM_PM) == 0) S.AmMarker else S.PmMarker)
     return "$hm $marker"
+}
+
+private fun midnight(c: Calendar): Calendar = (c.clone() as Calendar).apply {
+    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+}
+
+private fun daysFromToday(picked: Calendar): Int {
+    val diff = midnight(picked).timeInMillis - midnight(Calendar.getInstance()).timeInMillis
+    return Math.round(diff / 86_400_000.0).toInt().coerceAtMost(0)
+}
+
+private fun sameDate(a: Calendar, b: Calendar) =
+    a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+
+/** A month grid in a bottom sheet: pick a day to open it in the tracker. Future days are dimmed and
+ *  inactive, a dot marks days with at least one prayer recorded, today is ringed in the accent. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val cs = MaterialTheme.colorScheme
+    val today = remember { Calendar.getInstance() }
+    var month by remember {
+        mutableStateOf(midnight(selected).apply { set(Calendar.DAY_OF_MONTH, 1) })
+    }
+    val locale = if (L10n.lang == Lang.AR) Locale("ar", "EG") else Locale.forLanguageTag(L10n.lang.code)
+    val revision by PrayerTrackerStore.revision.collectAsStateWithLifecycle()
+    val atCurrentMonth = month.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+        month.get(Calendar.MONTH) == today.get(Calendar.MONTH)
+    fun shift(by: Int) {
+        month = (month.clone() as Calendar).apply { add(Calendar.MONTH, by) }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = cs.surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // RTL: the earlier month is on the right, so its arrow is the auto-mirrored LEFT one.
+                OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, L10n.t(S.TrackerPrevMonth)) { shift(-1) }
+                Text(
+                    SimpleDateFormat("MMMM yyyy", locale).format(month.time),
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = cs.onSurface
+                )
+                Box(Modifier.alpha(if (atCurrentMonth) 0.35f else 1f)) {
+                    OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowRight, L10n.t(S.TrackerNextMonth)) {
+                        if (!atCurrentMonth) shift(1)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            // Sunday first, like the Hijri calendar screen.
+            val firstDow = month.get(Calendar.DAY_OF_WEEK) - 1
+            val daysIn = month.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val headerCal = Calendar.getInstance()
+            Row(Modifier.fillMaxWidth()) {
+                for (i in 0 until 7) {
+                    headerCal.set(Calendar.DAY_OF_WEEK, Calendar.SUNDAY + i)
+                    Text(
+                        SimpleDateFormat("EEEEE", locale).format(headerCal.time),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        fontSize = 13.sp,
+                        color = cs.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            val rows = (firstDow + daysIn + 6) / 7
+            for (r in 0 until rows) {
+                Row(Modifier.fillMaxWidth()) {
+                    for (c in 0 until 7) {
+                        val day = r * 7 + c - firstDow + 1
+                        Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                            if (day in 1..daysIn) {
+                                val d = (month.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
+                                val future = midnight(d).timeInMillis > midnight(today).timeInMillis
+                                val isToday = sameDate(d, today)
+                                val isSel = sameDate(d, selected)
+                                val hasRecord = !future && remember(revision, d.timeInMillis) {
+                                    PrayerTrackerStore.doneSet(context, PrayerTrackerStore.dateKey(d)).isNotEmpty()
+                                }
+                                Box(
+                                    Modifier.size(42.dp).clip(CircleShape)
+                                        .background(if (isSel) cs.primary else Color.Transparent)
+                                        .clickable(enabled = !future) { onPick(d) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        String.format(Locale.US, "%d", day),
+                                        fontSize = 16.sp,
+                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                        color = when {
+                                            isSel -> Color.White
+                                            future -> cs.onSurface.copy(alpha = 0.3f)
+                                            isToday -> cs.primary
+                                            else -> cs.onSurface
+                                        }
+                                    )
+                                    if (hasRecord) {
+                                        Box(
+                                            Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp)
+                                                .size(5.dp).clip(CircleShape)
+                                                .background(if (isSel) Color.White else OneUIActiveGreen)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            com.example.ui.oneui.OneUIButton(L10n.t(S.PrayerTrackerToday), { onPick(Calendar.getInstance()) }, Modifier.fillMaxWidth(), false)
+            Spacer(Modifier.height(16.dp))
+        }
+    }
 }

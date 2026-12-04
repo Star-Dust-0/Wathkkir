@@ -507,6 +507,39 @@ try:
 except Exception as e:
     check('about step', False, repr(e))
 
+# --- 9b) tracker month grid: calendar icon opens it, picking a day opens that day ---------------
+try:
+    adb('shell', 'am', 'force-stop', pkg)
+    adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
+        '-d', 'wathakker://open?go=prayer_tracker', '-n', pkg + '/com.example.MainActivity')
+    time.sleep(3)
+    check('tracker header has the calendar icon', has('اختر يومًا'))
+    if tap('اختر يومًا'):
+        time.sleep(1.5)
+        shot('34-tracker-month-grid')
+        check('month grid sheet opens with the today button', has('اليوم') and has('الشهر السابق'))
+        check('next month is not offered as active on the current month', has('الشهر التالي'))
+        if tap('الشهر السابق'):
+            time.sleep(1)
+            shot('35-tracker-month-grid-prev')
+        if tap('1'):
+            time.sleep(1.5)
+            shot('36-tracker-picked-day')
+            check('picking a day closes the sheet and opens that day', not has('الشهر السابق') and has('اليوم التالي'))
+    adb('shell', 'cmd', 'uimode', 'night', 'yes')
+    time.sleep(2)
+    adb('shell', 'am', 'force-stop', pkg)
+    adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
+        '-d', 'wathakker://open?go=prayer_tracker', '-n', pkg + '/com.example.MainActivity')
+    time.sleep(3)
+    if tap('اختر يومًا'):
+        time.sleep(1.5)
+        shot('37-tracker-month-grid-dark')
+    adb('shell', 'cmd', 'uimode', 'night', 'no')
+    time.sleep(2)
+except Exception as e:
+    check('tracker month grid step', False, repr(e))
+
 # --- 10) the home-screen reminder card ---------------------------------------
 try:
     today = adb('shell', 'date', '+%Y-%m-%d').strip().splitlines()[-1]
