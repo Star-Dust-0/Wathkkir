@@ -152,23 +152,24 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             if (isIqama) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_HIGH
         )
         channel.setShowBadge(true)
-        // 3.7.0: the adhan channel plays the recording chosen in Settings > صوت الأذان. A prayer
-        // with its own tone keeps it, and the iqama reminder keeps the app's notification tone.
-        val adhanTone = if (!isIqama && PrayerAlertStore.toneOverride(context, prayer) == null)
-            com.example.utils.AdhanSounds.toneFor(context) else ""
-        return if (own) {
-            com.example.utils.NotifPrefs.configureChannel(
-                context, nm, channel,
-                adhanTone.ifEmpty { PrayerAlertStore.effectiveTone(context, prayer) },
-                PrayerAlertStore.effectiveVibration(context, prayer)
-            )
-        } else if (adhanTone.isEmpty()) {
-            com.example.utils.NotifPrefs.configureChannel(context, nm, channel)
-        } else {
-            com.example.utils.NotifPrefs.configureChannel(
-                context, nm, channel, adhanTone, com.example.utils.NotifPrefs.vibration(context)
+        // 3.7.0: a prayer with its own choice gets its own channel and follows it exactly - a custom
+        // adhan, the app settings it follows, or silence. Channels without an own choice stay shared
+        // and follow the app settings, so one prayer's custom adhan never leaks into the others.
+        val appTone = if (isIqama) com.example.utils.NotifPrefs.tone(context)
+        else com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
+        val appVibOnly = com.example.utils.NotifPrefs.vibrationOnly(context)
+        val appVib = com.example.utils.NotifPrefs.vibration(context)
+        if (own) {
+            val silent = if (isIqama) PrayerAlertStore.soundMode(context, prayer) == PrayerAlertStore.SOUND_NOTIFY_ONLY
+            else PrayerAlertStore.alertSilent(context, prayer)
+            val tone = if (silent) "" else if (isIqama) appTone else PrayerAlertStore.alertTone(context, prayer)
+            return com.example.utils.NotifPrefs.configureChannel(
+                context, nm, channel, tone,
+                PrayerAlertStore.alertVibrate(context, prayer),
+                if (silent) true else PrayerAlertStore.alertVibOnly(context, prayer)
             )
         }
+        return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly)
     }
 
     private fun enableDnd(context: Context) = Companion.enableDnd(context)

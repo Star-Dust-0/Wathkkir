@@ -94,7 +94,9 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
     ) { uri: android.net.Uri? ->
         if (uri != null) {
             val title = RingtoneHelper(context).getRingtoneTitle(uri)
-            PrayerAlertStore.setToneOverride(context, prayer, uri.toString(), title); com.example.prayer.alerts.PrayerAlertScheduler.scheduleAll(context)
+            PrayerAlertStore.setToneOverride(context, prayer, uri.toString(), title)
+            PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_CUSTOM)
+            com.example.prayer.alerts.PrayerAlertScheduler.scheduleAll(context)
             tick++
         }
     }
@@ -268,48 +270,56 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                // 3.3.0: starts from the app-level tone/vibration; changing it here applies to this prayer only.
-                val isAr = L10n.lang == com.example.ui.i18n.Lang.AR
-                val customized = remember(tick) { PrayerAlertStore.hasOverride(context, prayer) }
+                // 3.7.0 (his request): the prayer's own sound, following the app settings by default.
+                // Three explicit choices: follow the app, a ringtone from the device, or notification only.
+                val mode = PrayerAlertStore.soundMode(context, prayer)
+                val customTitle = PrayerAlertStore.toneOverrideTitle(context, prayer)
+                val pickRingtone: () -> Unit = {
+                    val intent = Intent("android.intent.action.RINGTONE_PICKER")
+                    intent.putExtra("android.intent.extra.ringtone.TYPE", 4)
+                    intent.putExtra("android.intent.extra.ringtone.TITLE", L10n.t(S.PrayerSoundPick))
+                    intent.putExtra("android.intent.extra.ringtone.SHOW_SILENT", false)
+                    intent.putExtra("android.intent.extra.ringtone.SHOW_DEFAULT", true)
+                    ringtonePickerLauncher.launch(intent)
+                }
                 Text(
-                    if (isAr) "نغمة واهتزاز هذه الصلاة" else "This prayer's tone and vibration",
+                    L10n.t(S.PrayerSoundTitle),
                     color = cs.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
-                Text(
-                    if (customized) (if (isAr) "مخصص لهذه الصلاة فقط" else "Custom for this prayer only")
-                    else (if (isAr) "يتبع إعدادات التطبيق" else "Follows app settings"),
-                    modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp
-                )
                 Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .plainClickable {
-                            val intent = Intent("android.intent.action.RINGTONE_PICKER")
-                            intent.putExtra("android.intent.extra.ringtone.TYPE", 4)
-                            intent.putExtra("android.intent.extra.ringtone.TITLE", L10n.t(S.PickRingtone))
-                            intent.putExtra("android.intent.extra.ringtone.SHOW_SILENT", false)
-                            intent.putExtra("android.intent.extra.ringtone.SHOW_DEFAULT", true)
-                            ringtonePickerLauncher.launch(intent)
-                        }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Outlined.MusicNote, null, tint = cs.primary)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(L10n.t(S.SelectedTone), modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
-                        Text((if (PrayerAlertStore.toneOverride(context, prayer) != null) PrayerAlertStore.toneOverrideTitle(context, prayer) else com.example.utils.NotifPrefs.toneTitle(context)) ?: L10n.t(S.Default), color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                SoundOptionRow(
+                    selected = mode == PrayerAlertStore.SOUND_FOLLOW,
+                    title = L10n.t(S.PrayerSoundFollow),
+                    subtitle = L10n.t(S.PrayerSoundFollowNow).format(appSoundSummary(context)),
+                    onClick = { PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_FOLLOW); changed() }
+                )
+                SoundOptionRow(
+                    selected = mode == PrayerAlertStore.SOUND_CUSTOM,
+                    title = L10n.t(S.PrayerSoundCustom),
+                    subtitle = customTitle ?: L10n.t(S.PrayerSoundPick),
+                    onClick = {
+                        PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_CUSTOM)
+                        changed()
+                        pickRingtone()
                     }
+                )
+                SoundOptionRow(
+                    selected = mode == PrayerAlertStore.SOUND_NOTIFY_ONLY,
+                    title = L10n.t(S.PrayerSoundNotifyOnly),
+                    subtitle = L10n.t(S.PrayerSoundNotifyOnlySub),
+                    onClick = { PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_NOTIFY_ONLY); changed() }
+                )
+                if (mode == PrayerAlertStore.SOUND_CUSTOM) {
                     Text(
-                        L10n.t(S.AudioFile), color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        L10n.t(S.PrayerSoundChange),
+                        color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .plainClickable { audioPickerLauncher.launch("audio/*") }
+                            .plainClickable { pickRingtone() }
                             .padding(6.dp)
                     )
                 }
+                Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -321,24 +331,6 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                         Text(L10n.t(S.VibrateDuringAlarm), color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }
                     OneUISwitch(PrayerAlertStore.effectiveVibration(context, prayer), { PrayerAlertStore.setVibrationOverride(context, prayer, it); tick++ })
-                }
-                if (customized) {
-                    Text(
-                        if (isAr) "العودة لإعدادات التطبيق" else "Reset to app settings",
-                        color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .plainClickable {
-                                PrayerAlertStore.clearOverride(context, prayer)
-                                if (Build.VERSION.SDK_INT >= 26) {
-                                    val nmx = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-                                    com.example.utils.NotifPrefs.deleteVariants(nmx, "prayer_alerts_channel_p" + prayer, null)
-                                    com.example.utils.NotifPrefs.deleteVariants(nmx, "iqama_reminders_channel_p" + prayer, null)
-                                }
-                                changed()
-                            }
-                            .padding(6.dp)
-                    )
                 }
 
             }
@@ -379,3 +371,39 @@ private fun RoundBtn(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
         Icon(icon, null, tint = if (enabled) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.4f), modifier = Modifier.size(16.dp))
     }
 }
+
+/** One of the three sound choices: a radio row with the value it resolves to underneath. */
+@Composable
+private fun SoundOptionRow(selected: Boolean, title: String, subtitle: String?, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .background(if (selected) cs.primary.copy(alpha = 0.10f) else Color.Transparent)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column(Modifier.weight(1f)) {
+            Text(title, color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    modifier = Modifier.padding(top = 2.dp),
+                    color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp
+                )
+            }
+        }
+    }
+}
+
+/** What "follow the app settings" plays right now, so the choice is never a guess. */
+private fun appSoundSummary(context: Context): String {
+    if (com.example.utils.NotifPrefs.vibrationOnly(context)) return L10n.t(S.PrayerSoundSilent)
+    val adhan = com.example.utils.AdhanSounds.toneFor(context)
+    if (adhan.isNotEmpty()) return com.example.utils.AdhanSounds.label(context, com.example.utils.AdhanSounds.selected(context))
+    return com.example.utils.NotifPrefs.toneTitle(context) ?: L10n.t(S.Default)
+}
+

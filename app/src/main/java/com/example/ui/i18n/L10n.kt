@@ -48,7 +48,9 @@ enum class S {
     AdhanNotBundled, AdhanPreview, AdhanMakki, AdhanMadani, AdhanMasri, AdhanQudsi, AdhanAlafasy, AdhanQatami,
     VibrationOnly, VibrationOnlySub,
     PrayerTrackerTitle, PrayerTrackerToday, PrayerTrackerPrevDay, PrayerTrackerNextDay, PrayerTrackerDone,
-    PrayerDone, PrayerTrackerNotYet, PrayerTrackerSummary, PrayerTrackerAllDone, PrayerTrackerNoPrayers
+    PrayerDone, PrayerTrackerNotYet, PrayerTrackerSummary, PrayerTrackerAllDone, PrayerTrackerNoPrayers,
+    PrayerSoundTitle, PrayerSoundFollow, PrayerSoundFollowNow, PrayerSoundCustom, PrayerSoundPick, PrayerSoundChange,
+    PrayerSoundNotifyOnly, PrayerSoundNotifyOnlySub, PrayerSoundSilent
 }
 
 object L10n {

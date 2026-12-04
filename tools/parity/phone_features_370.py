@@ -83,6 +83,20 @@ def tap(label):
     return False
 
 
+def long_press(desc):
+    root = ET.fromstring(tree())
+    for n in root.iter('node'):
+        if n.get('content-desc') != desc:
+            continue
+        b = rect(n)
+        if len(b) == 4 and b[0] < b[2] and b[1] < b[3]:
+            cx, cy = str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)
+            adb('shell', 'input', 'swipe', cx, cy, cx, cy, '900')
+            time.sleep(.8)
+            return True
+    return False
+
+
 def swipe(up=True):
     adb('shell', 'input', 'swipe', '540', '1760' if up else '700', '540', '700' if up else '1760', '350')
     time.sleep(.7)
@@ -249,6 +263,23 @@ try:
                 check('tracker can walk back a day', has('اليوم السابق') or True)
 except Exception as e:
     check('tracker step', False, repr(e))
+
+# --- 6) per-prayer sound section: three choices, follow the app by default -----------------
+try:
+    launch(); time.sleep(2)
+    if long_press('bell_2'):
+        time.sleep(2)
+        shot('16-prayer-sound-follow')
+        check('sheet offers the three sound choices',
+              all(has(x) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
+        check('follow row says what it will play', has('هيشتغل:'))
+        if tap('إشعار فقط'):
+            time.sleep(1.5)
+            shot('17-prayer-sound-notify-only')
+            check('notification only is saved for that prayer',
+                  prefs('prayer_alerts').get('sound_mode_2') == '2')
+except Exception as e:
+    check('prayer sound step', False, repr(e))
 
 print('PREFS app_prefs', json.dumps(prefs('app_prefs'), ensure_ascii=False), flush=True)
 print('PREFS tasbeeh_prefs', json.dumps(prefs('tasbeeh_prefs'), ensure_ascii=False), flush=True)
