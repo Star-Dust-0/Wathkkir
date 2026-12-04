@@ -305,6 +305,8 @@ try:
                 time.sleep(1.2)
                 shot('12-notification-mode')
                 check('vibration-only mode is saved', prefs('app_prefs').get('alert_mode') == '1')
+            # put the app back on sound + vibration, so the sheet's inherited line shows the adhan
+            choose('صوت + اهتزاز'); time.sleep(.8)
 except Exception as e:
     check('settings step', False, repr(e))
 
