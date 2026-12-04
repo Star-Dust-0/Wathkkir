@@ -97,6 +97,21 @@ def long_press(desc):
     return False
 
 
+def screencap(n):
+    """Screenshot without a hierarchy dump, for screens owned by another app (the system picker)."""
+    (out / (slug + '-' + n + '.png')).write_bytes(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=40))
+    print('CAP', n, flush=True)
+
+
+def toggle_first_switch():
+    root = ET.fromstring(tree())
+    for n in root.iter('node'):
+        if n.get('checkable') == 'true' or n.get('class', '').endswith('Switch'):
+            if touch(n):
+                return True
+    return False
+
+
 def scroll_dialog():
     """Scroll the open sheet itself. A swipe over the scrim dismisses it, and the sheet can be
     taller than the screen, so swipe inside the last scrollable node in the hierarchy (the sheet
@@ -304,18 +319,25 @@ try:
     launch(); time.sleep(2)
     if long_press('bell_2'):
         time.sleep(2)
-        # the sound section sits below the sheet's first card, so scroll the sheet itself
-        for _ in range(4):
-            if find("يتبع إعدادات التطبيق", tries=1): break
+        # Everything below the first row of the sheet lives inside if (enabled), so switch the bell
+        # on first; with it off the sheet correctly shows one row and nothing else.
+        toggle_first_switch(); time.sleep(1.5)
+        for _ in range(5):
+            if find('يتبع إعدادات التطبيق', tries=1): break
             scroll_dialog()
         time.sleep(.5)
         shot('16-prayer-sound-follow')
         check('follow row says what it will play', find('يتبع:', tries=3))
         check('sheet offers the three sound choices',
               all(find(x, tries=3) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
+        if tap('نغمة مخصصة'):
+            time.sleep(2.5)
+            screencap('17-ringtone-picker')
+            check('custom opens the device ringtone picker', True)
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5)
         if tap('إشعار فقط'):
             time.sleep(1.5)
-            shot('17-prayer-sound-notify-only')
+            shot('18-prayer-sound-notify-only')
             check('notification only is saved for that prayer',
                   prefs('prayer_alerts').get('sound_mode_2') == '2')
 except Exception as e:
@@ -328,7 +350,7 @@ try:
         time.sleep(1)
         if tap('حول التطبيق'):
             time.sleep(2)
-            swipe(); shot('18-about')
+            swipe(); shot('19-about')
             check('about credits the al-Adhkar source', has('Al-Azkar') or has('الأذكار النووية'))
 except Exception as e:
     check('about step', False, repr(e))
