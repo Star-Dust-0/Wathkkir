@@ -72,8 +72,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun updateVibrationEnabled(enabled: Boolean) { _vibrationEnabled.value = enabled; NotifPrefs.setVibration(getApplication(), enabled) }
     fun updateVibrationOnly(on: Boolean) { _vibrationOnly.value = on; NotifPrefs.setVibrationOnly(getApplication(), on) }
     // 3.7.0 (his call): one notification mode - sound + vibration, vibration only, or a silent notification.
-    private val _alertMode = MutableStateFlow(NotifPrefs.alertMode(application))
-    val alertMode = _alertMode.asStateFlow()
+    private val _alertMode: MutableStateFlow<Int> = MutableStateFlow(NotifPrefs.alertMode(application))
+    val alertMode: StateFlow<Int> = _alertMode.asStateFlow()
     fun updateAlertMode(mode: Int) { _alertMode.value = mode; NotifPrefs.setAlertMode(getApplication(), mode) }
     fun updateUseDeviceFont(use: Boolean) { _useDeviceFont.value = use; appPrefs.edit().putBoolean("use_device_font", use).apply() }
     fun updateNotificationSound(sound: String) {
