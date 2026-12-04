@@ -16,7 +16,6 @@ import com.example.ui.oneui.OneUIDivider
 import com.example.ui.oneui.OneUIIconBadge
 import com.example.ui.oneui.OneUIRow
 import com.example.ui.oneui.OneUIScreen
-import com.example.ui.oneui.SectionLabel
 import com.example.ui.viewmodel.MainViewModel
 import com.example.utils.NotifPrefs
 
@@ -35,7 +34,6 @@ fun NotifModeScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         Triple(NotifPrefs.MODE_SILENT, L10n.t(S.NotifModeSilent), Icons.Outlined.VolumeOff)
     )
     OneUIScreen(title = L10n.t(S.NotifModeTitle), onBack = onBack) {
-        item(key = "notif-mode-label") { SectionLabel(L10n.t(S.NotifModeTitle)) }
         item(key = "notif-mode-list") {
             OneUICard {
                 options.forEachIndexed { index, (mode, label, icon) ->

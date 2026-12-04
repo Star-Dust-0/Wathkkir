@@ -268,12 +268,15 @@ try:
     time.sleep(2)
     shot('02-hisn-list')
     check('hisn list opens', has('حصن المسلم'))
+    check('the search hint names Hisn', has('ابحث في حصن المسلم'))
     check('book switch is present', has('الأذكار النووية'))
     if tap('الأذكار النووية'):
         time.sleep(2)
         shot('03-nawawi-list')
         check('nawawi library listed', has('أذكار الإستيقاظ') or has('الأذكار النووية'))
         check('the header keeps the section name after switching library', has('الأذكار'))
+        check('the search hint names the open book', has('ابحث في الأذكار النووية'),
+              str([t for t, _ in live()][:12]))
         swipe(); shot('04-nawawi-scrolled')
         # open the first chapter and prove its adhkar render with sources
         if tap('أذكار الإستيقاظ'):
@@ -428,6 +431,9 @@ try:
                 check('notification mode page lists the three modes',
                       all(has(x) for x in ['صوت + اهتزاز', 'اهتزاز فقط', 'إشعار صامت']),
                       str([t for t, _ in live()][:25]))
+                check('the mode page shows the title in the header only, with no duplicate label',
+                      sum(1 for t, _ in live() if t == 'نمط التنبيه') <= 2,
+                      str([t for t, _ in live()][:12]))
                 if tap('اهتزاز فقط'):
                     time.sleep(1.2)
                     shot('12-notification-mode')
