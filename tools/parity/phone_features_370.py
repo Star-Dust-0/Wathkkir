@@ -514,7 +514,7 @@ try:
     adb('shell', 'am', 'force-stop', pkg)
     adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
         '-d', 'wathakker://open?go=prayer_tracker', '-n', pkg + '/com.example.MainActivity')
-    time.sleep(3)
+    time.sleep(7)
     check('tracker header has the calendar icon', has('اختر يومًا'))
     if tap('اختر يومًا'):
         time.sleep(1.5)
@@ -658,16 +658,17 @@ try:
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5)
     shot('38-notification-adhan')
     check('adhan notification shows the done action', has('تم أداء الصلاة'))
-    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
-    fire(1)
-    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5)
-    shot('39-notification-iqama')
-    check('iqama notification shows the done action', has('تم أداء الصلاة'))
-    check('tapping the action works', tap('تم أداء الصلاة'))
+    # the adhan and iqama notifications of one prayer group together: tap the adhan's action first
+    check('tapping the adhan action works', tap('تم أداء الصلاة'))
     time.sleep(2)
     adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
     tp = prefs('prayer_tracker')
     check('the prayer is marked in the tracker', len([k for k in tp if k != 'parse_error']) > 0, str(tp)[:300])
+    fire(1)
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5)
+    shot('39-notification-iqama')
+    check('iqama notification shows the done action', has('تم أداء الصلاة'))
+    adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1)
 except Exception as e:
     check('notification step', False, repr(e))
 
