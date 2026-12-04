@@ -20,7 +20,6 @@
 - [Overview](#-overview)
 - [Key features](#-key-features)
 - [New in 3.7](#-new-in-37)
-- [Features & functions](#-features--functions)
 - [Gallery](#-gallery)
 - [Watch app](#-watch-app)
 - [Supported languages](#-supported-languages)
@@ -46,6 +45,12 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 | 🔢 **Tasbeeh** | A digital counter that keeps your progress even after the app is closed. |
 | 📱 **Lock-screen widgets** | Fully customizable widgets (colors, background, text) showing prayer times on the lock screen. |
 | 🎨 **Personalization** | Eleven UI languages with full RTL and LTR support, light/dark/system themes, and multiple Arabic fonts (Cairo, Naskh, Amiri, Ruqaa). |
+| **Fajr full-screen alarm** | with its own settings page: tone or audio file, volume, vibration, ring before and/or after the adhan, ring duration, snooze length, test button. |
+| **One UI style menus and dialogs** | everywhere, with Apply and Cancel on pickers. They follow the font size you choose. |
+| **Font size** | a 9-step slider in Settings > Appearance. |
+| **Widgets** | live previews in the picker on Android 15+. |
+| **Onboarding and icon** | New onboarding, new icon, and the name Wathkkir (وذكّر) in every language. |
+| **Time wheels** | the selected value sits inside the selection band, and AM/PM is a plain two-item wheel with no looping. |
 
 ## 🆕 New in 3.7
 
@@ -58,18 +63,6 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 - **A "Prayer done" action** on the adhan and iqama notifications logs the prayer in the tracker right away.
 - **A "Did you pray?" card** on the home screen asks after a prayer's time starts, with a switch in Settings.
 - **The bottom tab now reads "Adhkar"** instead of "Hisn al-Muslim", and there is a new line on the About page.
-
-## 🕰️ Features & functions
-
-- **Fajr full-screen alarm** with its own settings page: tone or audio file, volume, vibration, ring before and/or after the adhan, ring duration, snooze length, test button.
-- **One UI style menus and dialogs** everywhere, with Apply and Cancel on pickers. They follow the font size you choose.
-- **Font size**: a 9-step slider in Settings > Appearance.
-- **Hisn Al-Muslim**: search, "done reading" button, notes, counter colours, default favorites, add to my adhkar.
-- **Per-prayer tone and vibration**, plus touch feedback only on controls that change state, following the haptics setting.
-- **Widgets**: live previews in the picker on Android 15+.
-- New onboarding, new icon, and the name Wathkkir (وذكّر) in every language.
-- **Date converter redesigned**: one box, a One UI direction switch, and a "Today" button.
-- **Time wheels**: the selected value sits inside the selection band, and AM/PM is a plain two-item wheel with no looping.
 
 ## 📸 Gallery
 
