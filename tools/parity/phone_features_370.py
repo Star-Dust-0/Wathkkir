@@ -357,7 +357,21 @@ try:
             shot('14-tracker-marked')
             check('a prayer can be marked from the list', marked)
             check('the summary splits into prayed and not-prayed', has('تم أداء صلاة') and has('لم يتم أداء صلاة'))
-            check('tracker hides the later-day arrow while on today', not has('اليوم التالي'))
+            # RTL day navigation: the left slot is the later day and must point left, the right slot
+            # the earlier day. Both are always there, so the pair can never read as two back arrows.
+            def bounds_of(desc):
+                for z in ET.fromstring(tree()).iter('node'):
+                    if (z.get('content-desc') or '') == desc:
+                        b = z.get('bounds', '')
+                        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', b)
+                        return tuple(int(v) for v in m.groups()) if m else None
+                return None
+            next_b, prev_b = bounds_of('اليوم التالي'), bounds_of('اليوم السابق')
+            check('today keeps the later-day slot on the left', next_b is not None and prev_b is not None,
+                  'next=%s prev=%s' % (next_b, prev_b))
+            check('the later day sits left of the earlier day in RTL',
+                  bool(next_b and prev_b and next_b[0] < prev_b[0]), 'next=%s prev=%s' % (next_b, prev_b))
+            check('today offers no reset-to-today action', not any(t == 'اليوم' for t, _ in live()))
             if tap('اليوم السابق'):
                 time.sleep(1.5)
                 shot('15-tracker-previous-day')
