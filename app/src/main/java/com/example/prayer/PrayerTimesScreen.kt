@@ -367,7 +367,7 @@ private fun PrayerReminderCard(
             }
             Spacer(Modifier.width(10.dp))
             Box(
-                Modifier.size(30.dp).clip(CircleShape).plainClickable(onDismiss),
+                Modifier.size(30.dp).clip(CircleShape).plainClickable { onDismiss() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Outlined.Close, L10n.t(S.Close), Modifier.size(18.dp), tint = Color(0xFF4A4A4E))
@@ -387,14 +387,14 @@ private fun PrayerReminderCard(
         ) {
             Box(
                 Modifier.height(32.dp).clip(CircleShape).background(accent)
-                    .plainClickable(onYes).padding(horizontal = 16.dp),
+                    .plainClickable { onYes() }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(L10n.t(S.ReminderYes), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
             Box(
                 Modifier.height(32.dp).clip(CircleShape).background(navy)
-                    .plainClickable(onDismiss).padding(horizontal = 14.dp),
+                    .plainClickable { onDismiss() }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(L10n.t(S.ReminderNo), color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
