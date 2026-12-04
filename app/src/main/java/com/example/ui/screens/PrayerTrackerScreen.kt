@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fajr.calculation.CalculationMethod
@@ -42,6 +43,8 @@ import com.example.ui.oneui.OneUIScreen
 import com.example.ui.oneui.SectionLabel
 import com.example.ui.oneui.Text
 import com.example.ui.theme.OneUIActiveGreen
+import com.example.ui.theme.OneUIErrorDark
+import com.example.ui.theme.OneUIErrorLight
 import com.example.utils.PrayerTrackerStore
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -139,32 +142,42 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
         item(key = "tracker-summary") {
             OneUICard {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(
-                        L10n.t(S.PrayerTrackerSummary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    if (remaining.isEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Outlined.CheckCircle, null, tint = OneUIActiveGreen, modifier = Modifier.size(22.dp))
-                            Text(
-                                if (came.isEmpty()) L10n.t(S.PrayerTrackerNoPrayers) else L10n.t(S.PrayerTrackerAllDone),
-                                color = OneUIActiveGreen,
-                                fontSize = 17.sp
-                            )
-                        }
-                    } else {
+                    // Two labelled lines instead of one summary (his design): what is done, and what
+                    // has come and is still unmarked. A prayer whose time has not come belongs to
+                    // neither line - it is not missed - and on a past date every prayer counts.
+                    val doneList = came.filter { it in done }
+                    val missedList = came.filter { it !in done }
+                    val missedColor = if (androidx.compose.foundation.isSystemInDarkTheme()) OneUIErrorDark else OneUIErrorLight
+                    if (doneList.isEmpty() && missedList.isEmpty()) {
                         Text(
-                            remaining.joinToString("، ") { L10n.t(prayerNameKey(it)) },
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 17.sp
+                            L10n.t(S.PrayerTrackerNothingDue),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 15.sp
                         )
+                    } else {
+                        if (doneList.isNotEmpty()) SummaryLine(L10n.t(S.PrayerTrackerDoneLine), doneList, OneUIActiveGreen)
+                        if (doneList.isNotEmpty() && missedList.isNotEmpty()) Spacer(Modifier.height(10.dp))
+                        if (missedList.isNotEmpty()) SummaryLine(L10n.t(S.PrayerTrackerMissedLine), missedList, missedColor)
                     }
                 }
             }
         }
     }
+}
+
+/** One labelled line of the day's summary: the label bold in [color], the prayers after it in the same colour. */
+@Composable
+private fun SummaryLine(label: String, prayers: List<Int>, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { append(label) }
+            append(" ")
+            append(prayers.joinToString("، ") { L10n.t(prayerNameKey(it)) })
+        },
+        color = color,
+        fontSize = 16.sp,
+        lineHeight = 22.sp
+    )
 }
 
 private fun prayerNameKey(prayer: Int) = when (prayer) {

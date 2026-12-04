@@ -342,7 +342,7 @@ try:
             shot('13-tracker-today')
             check('tracker lists the five prayers',
                   all(has(x) for x in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']))
-            check('tracker shows the day summary', find('ملخص اليوم'))
+            check('tracker shows the not-prayed line', find('لم يتم أداء صلاة'))
             marked = False
             for name in ['الظهر', 'العصر', 'المغرب', 'العشاء', 'الفجر']:
                 if tap(name):
@@ -351,6 +351,7 @@ try:
             time.sleep(1.2)
             shot('14-tracker-marked')
             check('a prayer can be marked from the list', marked)
+            check('the summary splits into prayed and not-prayed', has('تم أداء صلاة') and has('لم يتم أداء صلاة'))
             check('tracker hides the later-day arrow while on today', not has('اليوم التالي'))
             if tap('اليوم السابق'):
                 time.sleep(1.5)
@@ -458,6 +459,22 @@ try:
     check('the tap deep link opens the tracker', has('ملخص اليوم') or has('متتبع الصلوات'))
 except Exception as e:
     check('widget tap step', False, repr(e))
+
+# --- 9) the same tracker in dark mode, so both summary lines are seen readable --------------
+try:
+    adb('shell', 'cmd', 'uimode', 'night', 'yes')
+    time.sleep(2)
+    adb('shell', 'am', 'force-stop', pkg)
+    adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
+        '-d', 'wathakker://open?go=prayer_tracker', '-n', pkg + '/com.example.MainActivity')
+    time.sleep(3)
+    shot('24-tracker-dark')
+    check('tracker renders both summary lines in dark mode',
+          has('تم أداء صلاة') and has('لم يتم أداء صلاة'))
+    adb('shell', 'cmd', 'uimode', 'night', 'no')
+    time.sleep(2)
+except Exception as e:
+    check('tracker dark step', False, repr(e))
 
 # --- 7) about: the al-Adhkar credit row -------------------------------------
 try:
