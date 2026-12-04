@@ -134,21 +134,20 @@ object PrayerAlertStore {
         SOUND_NOTIFY_ONLY -> SILENT
         SOUND_CUSTOM -> toneOverride(context, prayer)?.let { if (it == "default") "" else it }
             ?: com.example.utils.NotifPrefs.tone(context)
-        else -> toneOverride(context, prayer)?.let { if (it == "default") "" else it }
+        else -> if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) SILENT
+        else toneOverride(context, prayer)?.let { if (it == "default") "" else it }
             ?: com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
     }
 
-    /** No sound at all, vibration on: chosen per prayer, or the app-wide اهتزاز فقط in follow mode. */
-    fun alertVibOnly(context: Context, prayer: Int): Boolean = when (soundMode(context, prayer)) {
-        SOUND_NOTIFY_ONLY -> true
-        SOUND_CUSTOM -> false
-        else -> com.example.utils.NotifPrefs.vibrationOnly(context)
-    }
+    /** No sound, vibration on: this prayer is set to notification only, or the app is in vibration mode. */
+    fun alertVibOnly(context: Context, prayer: Int): Boolean =
+        alertVibrate(context, prayer) &&
+            (soundMode(context, prayer) == SOUND_NOTIFY_ONLY ||
+                com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY)
 
-    fun alertVibrate(context: Context, prayer: Int): Boolean = when (soundMode(context, prayer)) {
-        SOUND_NOTIFY_ONLY -> vibrationOverride(context, prayer) ?: true
-        else -> effectiveVibration(context, prayer)
-    }
+    /** Vibration now comes from the app-wide notification mode, unless that mode is silent. */
+    fun alertVibrate(context: Context, prayer: Int): Boolean =
+        com.example.utils.NotifPrefs.alertMode(context) != com.example.utils.NotifPrefs.MODE_SILENT
 
     /** true when this prayer is set to stay silent. */
     fun alertSilent(context: Context, prayer: Int): Boolean = alertTone(context, prayer) == SILENT
