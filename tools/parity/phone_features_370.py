@@ -371,13 +371,13 @@ try:
         time.sleep(2)
         launch(); time.sleep(2)
         shot('20a-small-prayer-screen')
+        # At 360x640dp only the first prayer row fits, so the bell to press is bell_0; the sheet
+        # itself is the same for every prayer and the sheet layout is what this pass checks.
         opened = False
-        for _ in range(4):
-            if long_press('bell_2'):
+        for desc in ('bell_2', 'bell_1', 'bell_0'):
+            if long_press(desc):
                 opened = True
                 break
-            if has('bell_2'):
-                continue
             swipe()
         if opened:
             time.sleep(2)
@@ -389,7 +389,7 @@ try:
                   'sheet opened at 720x1280 but the sound choices are not visible')
         else:
             check('sheet shows the sound choices on a small screen', False,
-                  'bell_2 not reachable at 720x1280')
+                  'no prayer bell reachable at 720x1280')
         adb('shell', 'wm', 'size', '1080x2400')
         adb('shell', 'wm', 'density', '420')
         time.sleep(2)
