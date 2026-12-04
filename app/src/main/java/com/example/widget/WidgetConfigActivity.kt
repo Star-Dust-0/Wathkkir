@@ -204,8 +204,8 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                 Spacer(Modifier.height(16.dp))
                 Text(L10n.t(S.WidgetTapTitle), color = cs.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
-                // 3.7.1 (his request): Material 3 segmented buttons - the selection indicator is
-                // the button itself, so it always matches the segment bounds exactly (the custom
+                // 3.7.1 (his request): one segmented control, and the selection fills its own
+                // segment, so the highlight always matches the segment bounds exactly (the custom
                 // sliding pill in OneUISegmented mis-sized against the two-line Arabic label).
                 val tapOptions = listOf(
                     L10n.t(S.WidgetTapOpenApp),
@@ -213,15 +213,28 @@ fun ConfigScreen(current: String, currentBg: String, currentPattern: Int = 1, cu
                     L10n.t(if (refreshable) S.WidgetTapRefresh else S.WidgetTapNothing)
                 )
                 val tapSelected = tapValues.indexOf(tapValue).let { if (it < 0) 0 else it }
-                @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-                androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                val segShape = RoundedCornerShape(22.dp)
+                Row(
+                    Modifier.fillMaxWidth().height(56.dp)
+                        .clip(segShape)
+                        .border(1.dp, cs.outlineVariant, segShape)
+                ) {
                     tapOptions.forEachIndexed { i, label ->
-                        androidx.compose.material3.SegmentedButton(
-                            selected = i == tapSelected,
-                            onClick = { tapValue = tapValues[i] },
-                            shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index = i, count = tapOptions.size)
+                        val on = i == tapSelected
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .background(if (on) cs.secondaryContainer else Color.Transparent)
+                                .clickable { tapValue = tapValues[i] },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(label, fontSize = 12.sp, maxLines = 2)
+                            Text(
+                                label,
+                                modifier = Modifier.padding(horizontal = 6.dp),
+                                color = if (on) cs.onSecondaryContainer else cs.onSurface,
+                                fontSize = 12.sp,
+                                maxLines = 2,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
                         }
                     }
                 }
