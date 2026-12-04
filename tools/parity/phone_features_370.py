@@ -121,7 +121,17 @@ def choose(label, tries=6):
 def launch():
     adb('shell', 'am', 'force-stop', pkg)
     adb('shell', 'am', 'start', '-W', '-n', pkg + '/com.example.MainActivity')
-    time.sleep(4)
+    # The emulator occasionally throws a "<app> isn't responding" dialog over everything (it did on
+    # the 05:44 run). Clear it and retry until the app is the resumed activity.
+    for _ in range(10):
+        time.sleep(3)
+        cur = [l for l in adb('shell', 'dumpsys', 'activity', 'activities').splitlines() if 'mResumedActivity' in l]
+        if cur and pkg in cur[0]:
+            time.sleep(1)
+            return True
+        tap('Wait') or tap('Close app')
+        adb('shell', 'am', 'start', '-n', pkg + '/com.example.MainActivity')
+    return False
 
 
 def prefs(name='app_prefs'):
