@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.withStyle
@@ -101,6 +102,16 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
                 OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowRight, L10n.t(S.PrayerTrackerNextDay)) {
                     offset += 1
                 }
+            } else {
+                // Same left slot on today, dimmed: with it the pair always reads ‹ later | earlier ›.
+                // Without it the lone earlier-day arrow sat on the left pointing right, so the header
+                // showed two right-pointing arrows and read as a second back button.
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    L10n.t(S.PrayerTrackerNextDay),
+                    modifier = Modifier.padding(horizontal = 12.dp).size(24.dp).alpha(0.35f),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
         }
     ) {
