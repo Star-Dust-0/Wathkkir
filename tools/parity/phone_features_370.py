@@ -95,6 +95,14 @@ def tap(label):
     return False
 
 
+def tap_desc(desc):
+    root = ET.fromstring(tree())
+    for n in root.iter('node'):
+        if n.get('content-desc') == desc and touch(n):
+            return True
+    return False
+
+
 def long_press(desc):
     root = ET.fromstring(tree())
     for n in root.iter('node'):
@@ -329,11 +337,12 @@ except Exception as e:
 # --- 6) per-prayer sound section: three choices, follow the app by default -----------------
 try:
     launch(); time.sleep(2)
+    # Everything below the first row of the sheet lives inside if (enabled), so enable the bell from
+    # the prayer screen first: the sheet then opens with all its rows and needs no tap inside it.
+    tap_desc('bell_2'); time.sleep(1.5)
     if long_press('bell_2'):
         time.sleep(2)
-        # Everything below the first row of the sheet lives inside if (enabled), so switch the bell
-        # on first; with it off the sheet correctly shows one row and nothing else.
-        toggle_first_switch(); time.sleep(1.5)
+        check('prayer sheet opens', has('تطبيق'), 'dialog not open after the long press')
         for _ in range(5):
             if find('يتبع إعدادات التطبيق', tries=1): break
             scroll_dialog()
