@@ -20,10 +20,11 @@ jobs:
           if [ -z "$ID" ]; then echo "no adhan asset found, building without recordings"; exit 0; fi
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > /tmp/adhan.zip
           mkdir -p app/src/main/res/raw
-          unzip -oj /tmp/adhan.zip '*.mp3' -d app/src/main/res/raw
+          unzip -oj /tmp/adhan.zip '*.mp3' '*.mkv' '*.ogg' -d app/src/main/res/raw || unzip -oj /tmp/adhan.zip -d app/src/main/res/raw
           # the files may arrive as out_adhan_*.mp3: the app expects adhan_*.mp3
-          for f in app/src/main/res/raw/out_adhan_*.mp3; do [ -e "$f" ] && mv -f "$f" "app/src/main/res/raw/$(basename "$f" | sed 's/^out_//')"; done || true
-          test "$(ls app/src/main/res/raw/adhan_*.mp3 | wc -l)" -eq 12
+          for f in app/src/main/res/raw/out_adhan_*; do [ -e "$f" ] && mv -f "$f" "app/src/main/res/raw/$(basename "$f" | sed 's/^out_//')"; done || true
+          test "$(ls app/src/main/res/raw/adhan_* | wc -l)" -eq 12
+          test "$(ls app/src/main/res/raw/adhan_* | sed 's/\.[a-z0-9]*$//' | sort -u | wc -l)" -eq 12
           ls -l app/src/main/res/raw | grep adhan_
       - uses: actions/setup-java@v4
         with:

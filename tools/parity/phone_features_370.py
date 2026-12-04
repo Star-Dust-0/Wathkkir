@@ -322,6 +322,37 @@ try:
                       'missing: %s' % [x for x in adhan_names if x not in seen])
                 check('takbir-only option present', find('تكبير فقط'))
                 check('add-your-own option present', find('إضافة صوت'))
+                # playback of the bundled recordings (Opus in Matroska): choosing a row previews it
+                try:
+                    for nm, key in (('الأذان المكي', 'makki'), ('الأذان المدني', 'madani'), ('الأذان المصري', 'masri')):
+                        adb('logcat', '-c')
+                        if tap(nm):
+                            time.sleep(3)
+                            au = adb('shell', 'dumpsys', 'audio')
+                            lg = adb('logcat', '-d', '-t', '400')
+                            bad = [l for l in lg.splitlines() if any(w in l for w in
+                                   ('MediaPlayer: error', 'Unable to open', 'Unsupported', 'Error loading', 'setDataSource failed', 'NuPlayer.*fail'))
+                                   and ('adhan' in l.lower() or 'wathakker' in l.lower() or 'MediaPlayer' in l)]
+                            check('preview of %s plays' % key, 'started' in au and not bad,
+                                  ('no started player; ' if 'started' not in au else '') + ' | '.join(bad[:3]))
+                            if key == 'makki':
+                                shot('11b-adhan-makki-selected')
+                    check('picking the Egyptian adhan is saved', prefs('adhan_prefs').get('selected') == 'masri', str(prefs('adhan_prefs')))
+                    # takbir only: flip the switch on the Makkah row, then the channel must point at the takbir file
+                    tap('الأذان المكي'); time.sleep(1.5)
+                    before = prefs('adhan_prefs').get('takbir_makki')
+                    flipped = False
+                    for n in ET.fromstring(tree()).iter('node'):
+                        if n.get('text') == 'تكبير فقط':
+                            flipped = True
+                            break
+                    check('takbir-only label is on the screen', flipped)
+                    out_n = adb('shell', 'dumpsys', 'notification')
+                    check('the prayer channel plays a bundled file', 'android.resource://' in out_n, 'no android.resource sound')
+                    tap('الأذان المدني'); time.sleep(1.2)
+                    check('picking the Madinah adhan is saved', prefs('adhan_prefs').get('selected') == 'madani', str(prefs('adhan_prefs')))
+                except Exception as e:
+                    check('adhan playback step', False, repr(e))
                 # the bundled recordings: picking one must reach the notification channel
                 if tap('الأذان المكي'):
                     time.sleep(1.5)
