@@ -102,12 +102,14 @@ fun HisnListContent(
     val bookCount = remember(state.chapters) { state.chapters.map { it.library }.distinct().size }
     val subtitle = if (bookSize == 0) null else L10n.t(S.ChaptersFmt).format(bookSize)
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    // 3.7.1 (his note): the search hint names the book that is open.
+    val searchHint = if (state.library == NAWAWI_LIBRARY) L10n.t(S.SearchNawawi) else L10n.t(S.SearchHisn)
     val hisnListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val searchScope = androidx.compose.runtime.rememberCoroutineScope()
     OneUIScreen(
         title = L10n.t(S.AdhkarTab), subtitle = subtitle, onMenu = onMenu, listState = hisnListState,
         actions = {
-            OneUIIconAction(Icons.Outlined.Search, L10n.t(S.SearchHisn)) {
+            OneUIIconAction(Icons.Outlined.Search, searchHint) {
                 searchScope.launch {
                     hisnListState.animateScrollToItem(0)
                     try { searchFocus.requestFocus() } catch (e: Exception) { android.util.Log.w("HisnScreens", "operation failed", e) }
@@ -115,7 +117,7 @@ fun HisnListContent(
             }
         }
     ) {
-        item { OneUISearchField(state.query, onQuery, L10n.t(S.SearchHisn), focusRequester = searchFocus) }
+        item { OneUISearchField(state.query, onQuery, searchHint, focusRequester = searchFocus) }
         item {
             OneUIChipGroup(
                 items = listOf(OneUIChipItem(L10n.t(S.All)), OneUIChipItem(L10n.t(S.Favorites))),

@@ -36,7 +36,7 @@ enum class S {
     LockWidgetsHint, ChangeLocation, LocationSubtitle, FajrAlarmSubtitle, LockScreenSection, LockWidgetsRowSub,
     Notifications, NotifSound, Default, Vibration, Appearance, AppFont, Language,
     NewDhikr, EditDhikr, TitleLabel, DhikrText, Cancel, Add, AddReminderTime, RepeatReminder, ReminderTime, Save, Apply,
-    ChaptersFmt, SearchHisn, NoFavChapters, NoResults, ReadTodaySuffix, AddToMyAzkar, AddedToMyAzkar, Done,
+    ChaptersFmt, SearchHisn, SearchNawawi, NoFavChapters, NoResults, ReadTodaySuffix, AddToMyAzkar, AddedToMyAzkar, Done,
     Tagline, Version, Developer, DevName, HisnCredit, InstinctCredit, Dua,
     Font, FontLight, FontBold, FontSystem, FontCairo, FontNaskh, FontAmiri, EditCityName, ResetCityNameAuto, FontRuqaa,
     Back, LocCalcTitle, LocCalcSubtitle, LocSection, CalcSection, AsrJuristic, AsrShafii, AsrHanafi, HighLatRule, HighLatNone, HighLatMiddle, HighLatSeventh, HighLatAngle, AdjSection, AdjNote, AdjHijri, AdjMinShort, AdjDayShort,
