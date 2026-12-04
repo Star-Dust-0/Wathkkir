@@ -74,6 +74,12 @@ fun AboutScreen(onBack: () -> Unit) {
                     summary = L10n.t(S.HisnCredit),
                     leading = { OneUIIconBadge(Icons.AutoMirrored.Filled.MenuBook) }
                 )
+                OneUIDivider(70.dp)
+                OneUIRow(
+                    title = L10n.t(S.NawawiTitle),
+                    summary = L10n.t(S.NawawiCredit),
+                    leading = { OneUIIconBadge(Icons.AutoMirrored.Filled.MenuBook) }
+                )
             }
         }
         item(key = "credit") {

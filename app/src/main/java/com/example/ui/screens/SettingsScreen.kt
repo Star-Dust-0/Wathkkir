@@ -69,7 +69,7 @@ fun SettingsScreen(
     val contextApp = LocalContext.current.applicationContext
     val vibration by viewModel.vibrationEnabled.collectAsState()
     val vibrationOnly by viewModel.vibrationOnly.collectAsState()
-    val alertMode by viewModel.alertMode.collectAsState()
+    val alertMode: Int by viewModel.alertMode.collectAsState()
     val toneState by viewModel.notificationSound.collectAsState()
     val toneSummary = remember(toneState) { com.example.utils.NotifPrefs.toneTitle(contextApp) ?: L10n.t(S.Default) }
     val appFont by viewModel.appFont.collectAsState()
