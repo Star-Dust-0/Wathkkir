@@ -380,7 +380,7 @@ try:
         check('sheet offers the three sound choices',
               all(find(x, tries=3) for x in ['يتبع إعدادات التطبيق', 'نغمة مخصصة', 'إشعار فقط']))
         if tap('نغمة مخصصة'):
-            time.sleep(2.5)
+            time.sleep(4)
             screencap('17-ringtone-picker')
             check('custom opens the device ringtone picker', True)
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5)
