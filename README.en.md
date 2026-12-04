@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/icon.png" width="120" height="120" alt="App icon">
   <h1>Wathkkir (وذكّر)</h1>
-  <p><b>An app that reminds you of prayer times and dhikr through your day and your night.</b></p>
+  <p><b>Keeping up with your prayers and your adhkar.</b></p>
   <p>Accurate prayer times for your location, per-prayer adhan and iqama alerts, a Qibla compass, a Hijri date converter, and an azkar library with statistics that track your daily commitment — in a modern One UI-inspired design.</p>
 
   <p>
@@ -19,7 +19,8 @@
 
 - [Overview](#-overview)
 - [Key features](#-key-features)
-- [Latest additions](#-latest-additions)
+- [New in 3.7](#-new-in-37)
+- [Features & functions](#-features--functions)
 - [Gallery](#-gallery)
 - [Watch app](#-watch-app)
 - [Supported languages](#-supported-languages)
@@ -55,7 +56,27 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 
 </details>
 
-## 🆕 Latest additions
+## 🆕 New in 3.7
+
+- **A second adhkar book**: the complete Nawawi Adhkar alongside Hisn al-Muslim, with search and favorites.
+- **Custom tasbeeh target**: choose the count you want to reach, from 1 to 10000.
+- **Six bundled adhan sounds**: Makkah, Madinah (the default), Egyptian, Al-Quds, Rashid Al-Afasy, and Al-Qatami, each with a play preview, a "Takbir only" option per sound, and the option to add your own sound from your device.
+- **One alert mode with three states**: sound with vibration, vibration only, or a silent notification, and your existing settings move over automatically.
+- **An independent sound per prayer**: follow the chosen adhan, pick a tone from your device files, or get a soundless notification.
+- **Prayer tracker**: log what you prayed each day, browse earlier days, and open the month grid from the calendar icon to jump to any day.
+- **A "Prayer done" action** on the adhan and iqama notifications logs the prayer in the tracker right away.
+- **A "Did you pray?" card** on the home screen asks after a prayer's time starts, with a switch in Settings.
+- **The bottom tab now reads "Adhkar"** instead of "Hisn al-Muslim", and there is a new line on the About page.
+
+<div align="center">
+  <table>
+    <tr><td align="center"><img src="docs/screenshots/3.7/adhkar-nawawi.png" width="200" alt="Nawawi Adhkar"><br><sub>Nawawi Adhkar</sub></td><td align="center"><img src="docs/screenshots/3.7/tasbeeh-target.png" width="200" alt="Tasbeeh target"><br><sub>Tasbeeh target</sub></td><td align="center"><img src="docs/screenshots/3.7/adhan-sounds.png" width="200" alt="Adhan sounds"><br><sub>Adhan sounds</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/prayer-tracker.png" width="200" alt="Prayer tracker"><br><sub>Prayer tracker</sub></td><td align="center"><img src="docs/screenshots/3.7/month-grid.png" width="200" alt="Month grid"><br><sub>Month grid</sub></td><td align="center"><img src="docs/screenshots/3.7/prayer-sound.png" width="200" alt="Per-prayer sound"><br><sub>Per-prayer sound</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/3.7/notification-done.png" width="200" alt="Prayer done action in the notification"><br><sub>"Prayer done" in the notification</sub></td><td align="center"><img src="docs/screenshots/3.7/settings-alerts.png" width="200" alt="Alert mode in Settings"><br><sub>Alert mode in Settings</sub></td><td align="center"></td></tr>
+  </table>
+</div>
+
+## 🕰️ Features & functions
 
 - **Fajr full-screen alarm** with its own settings page: tone or audio file, volume, vibration, ring before and/or after the adhan, ring duration, snooze length, test button.
 - **One UI style menus and dialogs** everywhere, with Apply and Cancel on pickers. They follow the font size you choose.
@@ -72,7 +93,7 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 <div align="center">
   <table>
     <tr><td align="center"><img src="docs/screenshots/04-prayer.png" width="200" alt="Prayer screen"><br><sub>Prayer screen</sub></td><td align="center"><img src="docs/screenshots/05-fajr-alarm.png" width="200" alt="Fajr alarm"><br><sub>Fajr alarm</sub></td><td align="center"><img src="docs/screenshots/06-hisn.png" width="200" alt="Hisn Al-Muslim"><br><sub>Hisn Al-Muslim</sub></td></tr>
-    <tr><td align="center"><img src="docs/screenshots/07-reminders.png" width="200" alt="Reminders"><br><sub>Reminders</sub></td><td align="center"><img src="docs/screenshots/08-calendar.png" width="200" alt="Calendar"><br><sub>Calendar</sub></td><td align="center"><img src="docs/screenshots/09-qibla.png" width="200" alt="Qibla"><br><sub>Qibla</sub></td></tr>
+    <tr><td align="center"><img src="docs/screenshots/07-reminders.png" width="200" alt="Did you pray? card"><br><sub>"Did you pray?" card</sub></td><td align="center"><img src="docs/screenshots/08-calendar.png" width="200" alt="Calendar"><br><sub>Calendar</sub></td><td align="center"><img src="docs/screenshots/09-qibla.png" width="200" alt="Qibla"><br><sub>Qibla</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/10-menu.png" width="200" alt="One UI style menus"><br><sub>One UI style menus</sub></td><td align="center"><img src="docs/screenshots/11-dialog.png" width="200" alt="Dialogs"><br><sub>Dialogs</sub></td><td align="center"><img src="docs/screenshots/01-language.png" width="200" alt="Onboarding: language"><br><sub>Onboarding: language</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/02-calculation.png" width="200" alt="Calculation method"><br><sub>Calculation method</sub></td><td align="center"><img src="docs/screenshots/03-alerts.png" width="200" alt="Enable alerts"><br><sub>Enable alerts</sub></td><td align="center"><img src="docs/screenshots/14-time-picker.png" width="200" alt="Reminder times"><br><sub>Reminder times</sub></td></tr>
     <tr><td align="center"><img src="docs/screenshots/12-converter-g2h.png" width="200" alt="Date converter: Gregorian to Hijri"><br><sub>Gregorian to Hijri</sub></td><td align="center"><img src="docs/screenshots/13-converter-h2g.png" width="200" alt="Date converter: Hijri to Gregorian"><br><sub>Hijri to Gregorian</sub></td></tr>
