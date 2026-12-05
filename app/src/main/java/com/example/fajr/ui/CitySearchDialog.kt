@@ -49,7 +49,14 @@ import com.example.fajr.data.CityItem
 @Composable
 fun CitySearchDialog(onDismiss: () -> Unit, onCitySelected: (CityItem) -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
-    val filteredCities = remember(searchQuery) { CitiesDatabase.searchCities(searchQuery) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    var loaded by remember { mutableStateOf(CitiesDatabase.isLoaded()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!loaded) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CitiesDatabase.load(appContext) }; loaded = true }
+    }
+    val filteredCities by androidx.compose.runtime.produceState(CitiesDatabase.searchCities(""), searchQuery, loaded) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { CitiesDatabase.searchCities(searchQuery) }
+    }
     val cs = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         com.example.ui.theme.AppFontScaled {
@@ -92,7 +99,7 @@ fun CitySearchDialog(onDismiss: () -> Unit, onCitySelected: (CityItem) -> Unit) 
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(filteredCities, key = { it.countryNameEn + "_" + it.cityNameEn }) { city ->
+                        items(filteredCities, key = { "%s_%s_%.4f_%.4f".format(it.countryNameEn, it.cityNameEn, it.latitude, it.longitude) }) { city ->
                             CityRowItem(city) {
                                 onCitySelected(city)
                                 onDismiss()
