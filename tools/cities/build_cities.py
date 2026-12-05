@@ -1,7 +1,7 @@
-"""Builds app/src/main/assets/cities.tsv from the GeoNames cities15000 dump (CC BY 4.0).
+"""Builds app/src/main/assets/cities.tsv from the GeoNames cities5000 dump (CC BY 4.0).
 
-    curl -O https://download.geonames.org/export/dump/cities15000.zip && unzip cities15000.zip
-    python3 tools/cities/build_cities.py cities15000.txt app/src/main/assets/cities.tsv
+    curl -O https://download.geonames.org/export/dump/cities5000.zip && unzip cities5000.zip
+    python3 tools/cities/build_cities.py cities5000.txt app/src/main/assets/cities.tsv
 
 Columns: English name, Arabic name (blank when GeoNames has none), ISO country code, latitude, longitude, population.
 """
