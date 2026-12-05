@@ -96,6 +96,7 @@ object UpdateFlow {
             val out = fileFor(app, a.version)
             try {
                 val conn = URL(a.url).openConnection() as HttpURLConnection
+                current = conn
                 conn.connectTimeout = 15000; conn.readTimeout = 15000
                 conn.setRequestProperty("User-Agent", "Wathkkir")
                 if (conn.responseCode != 200) throw IllegalStateException("http " + conn.responseCode)
@@ -128,11 +129,20 @@ object UpdateFlow {
             } catch (e: InterruptedException) {
                 part.delete(); state = State.Idle; progressScreen = false
             } catch (t: Throwable) {
-                android.util.Log.w("UpdateFlow", "download failed", t)
-                part.delete(); state = State.Failed; progressScreen = false
-            } finally { running = false }
+                part.delete(); progressScreen = false
+                if (cancelled) state = State.Idle
+                else { android.util.Log.w("UpdateFlow", "download failed", t); state = State.Failed }
+            } finally { current = null; running = false }
         }
     }
 
-    fun cancel() { cancelled = true }
+    @Volatile private var current: HttpURLConnection? = null
+
+    /** Stops the download at once, even while it waits on a slow connection, and returns to the available card. */
+    fun cancel() {
+        cancelled = true
+        state = State.Idle
+        val k = current
+        if (k != null) thread(name = "update-cancel", isDaemon = true) { try { k.disconnect() } catch (_: Throwable) {} }
+    }
 }
