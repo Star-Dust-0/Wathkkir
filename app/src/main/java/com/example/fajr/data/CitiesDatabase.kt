@@ -2,6 +2,8 @@ package com.example.fajr.data
 
 // Uncovered city list recovered literally from original APK ak.a.
 object CitiesDatabase {
+    // The 67 hand-picked cities stay first and keep their exact names. The worldwide list below
+    // (GeoNames cities15000, CC BY 4.0, bundled as assets/cities.tsv) is searched behind them.
     val cities = listOf(
         CityItem("مكة المكرمة", "Makkah", "المملكة العربية السعودية", "Saudi Arabia", 21.4225, 39.8262),
         CityItem("المدينة المنورة", "Madinah", "المملكة العربية السعودية", "Saudi Arabia", 24.4672, 39.6112),
@@ -70,9 +72,77 @@ object CitiesDatabase {
         CityItem("باريس", "Paris", "فرنسا", "France", 48.8566, 2.3522),
         CityItem("برلين", "Berlin", "ألمانيا", "Germany", 52.52, 13.405)
     )
+
+    private class Entry(val item: CityItem, val key: String, val pop: Int)
+
+    @Volatile private var worldwide: List<Entry>? = null
+    private val curatedEntries: List<Entry> by lazy { cities.map { Entry(it, norm(it.cityNameAr + " " + it.cityNameEn + " " + it.countryNameAr + " " + it.countryNameEn), Int.MAX_VALUE) } }
+
+    /** Lower case, no Latin accents, and the Arabic spellings people mix (أإآ/ا، ة/ه، ى/ي) and marks folded. */
+    private fun norm(t: String): String {
+        val d = java.text.Normalizer.normalize(t.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+        val b = StringBuilder(d.length)
+        for (c in d) when {
+            Character.getType(c) == Character.NON_SPACING_MARK.toInt() -> {}
+            c == '\u0640' || c == '\u200c' || c == '\u200f' || c in '\u064B'..'\u065F' -> {}
+            c == 'أ' || c == 'إ' || c == 'آ' || c == 'ٱ' -> b.append('ا')
+            c == 'ة' -> b.append('ه')
+            c == 'ى' -> b.append('ي')
+            c == '\'' || c == '\u2018' || c == '\u2019' || c == '\u02BB' -> {}
+            else -> b.append(c)
+        }
+        return b.toString().trim()
+    }
+
+    /** Parses the bundled list once, off the main thread. Safe to call repeatedly. */
+    fun load(context: android.content.Context) {
+        if (worldwide != null) return
+        synchronized(this) {
+            if (worldwide != null) return
+            val ar = java.util.Locale("ar"); val en = java.util.Locale.ENGLISH
+            val countryAr = HashMap<String, String>(); val countryEn = HashMap<String, String>()
+            val out = ArrayList<Entry>(35000)
+            try {
+                context.applicationContext.assets.open("cities.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    for (line in lines) {
+                        val p = line.split('\t')
+                        if (p.size < 6) continue
+                        val cc = p[2]
+                        val cAr = countryAr.getOrPut(cc) { java.util.Locale("", cc).getDisplayCountry(ar).ifBlank { cc } }
+                        val cEn = countryEn.getOrPut(cc) { java.util.Locale("", cc).getDisplayCountry(en).ifBlank { cc } }
+                        val nameAr = p[1].ifBlank { p[0] }
+                        val item = CityItem(nameAr, p[0], cAr, cEn, p[3].toDoubleOrNull() ?: continue, p[4].toDoubleOrNull() ?: continue)
+                        out.add(Entry(item, norm(nameAr + " " + p[0] + " " + cAr + " " + cEn), p[5].toIntOrNull() ?: 0))
+                    }
+                }
+            } catch (t: Throwable) { android.util.Log.w("CitiesDatabase", "worldwide city list unavailable", t) }
+            worldwide = out
+        }
+    }
+
+    fun isLoaded(): Boolean = worldwide != null
+
     fun searchCities(query: String): List<CityItem> {
-        if (query.isBlank()) return cities
-        return cities.filter { it.cityNameAr.contains(query, true) || it.cityNameEn.contains(query, true)
-            || it.countryNameAr.contains(query, true) || it.countryNameEn.contains(query, true) }
+        val q = norm(query)
+        if (q.isEmpty()) return cities
+        val words = q.split(' ').filter { it.isNotEmpty() }
+        val seen = HashSet<String>()
+        val result = ArrayList<CityItem>()
+        // Curated rows first, then the worldwide list in population order (the file is sorted that way).
+        // A worldwide row within ~5 km of a curated hit is the same place and is skipped.
+        for (e in curatedEntries) if (words.all { e.key.contains(it) }) {
+            result.add(e.item); seen.add(String.format(java.util.Locale.US, "%.1f|%.1f", e.item.latitude, e.item.longitude))
+        }
+        val w = worldwide ?: return result
+        val nameStarts = ArrayList<CityItem>(); val others = ArrayList<CityItem>()
+        for (e in w) {
+            if (nameStarts.size + others.size >= 300) break
+            if (!words.all { e.key.contains(it) }) continue
+            val id = String.format(java.util.Locale.US, "%.1f|%.1f", e.item.latitude, e.item.longitude)
+            if (id in seen) continue
+            if (norm(e.item.cityNameAr).startsWith(words[0]) || norm(e.item.cityNameEn).startsWith(words[0])) nameStarts.add(e.item) else others.add(e.item)
+        }
+        result.addAll(nameStarts); result.addAll(others)
+        return result.take(200)
     }
 }
