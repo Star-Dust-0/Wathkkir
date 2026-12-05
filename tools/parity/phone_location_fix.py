@@ -171,7 +171,7 @@ t=''.join(labels())
 check('onboarding reminder step offers three modes',all(x in t for x in ['صوت + اهتزاز','اهتزاز فقط','إشعار صامت']),t[:300])
 check('onboarding reminder step drops the old two-option wording','إشعار بصوت فقط' not in t and 'إشعار بصوت واهتزاز' not in t)
 check('onboarding silent mode selected',tap('إشعار صامت'))
-check('onboarding finish pressed',tap('إنهاء'));time.sleep(4)
+check('onboarding reaches the updates card',tap('التالي'));time.sleep(1);check('onboarding finish pressed',tap('إنهاء'));time.sleep(4)
 p=prefs('app_prefs');shot('new-7-onboarding-finished')
 check('onboarding writes the real alert mode',p.get('alert_mode')=='2',json.dumps(p,ensure_ascii=False)[:400])
 
