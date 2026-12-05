@@ -32,6 +32,21 @@ object PrayerTrackerStore {
 
     fun todayKey(): String = dateKey(Calendar.getInstance())
 
+    /**
+     * 3.7.1: the alert bells number six slots (Fajr 0, Shuruq 1, Dhuhr 2, Asr 3, Maghrib 4, Isha 5)
+     * while the tracker keeps the five prayers (Fajr 0 ... Isha 4). The notification button used to
+     * pass the bell number straight through, so Isha (5) was dropped and Dhuhr/Asr/Maghrib marked
+     * the prayer before them. -1 = nothing to track (Shuruq).
+     */
+    fun trackerIndexOfAlert(alertPrayer: Int): Int = when (alertPrayer) {
+        0 -> 0
+        2 -> 1
+        3 -> 2
+        4 -> 3
+        5 -> 4
+        else -> -1
+    }
+
     private fun key(date: String, prayer: Int) = "done_${date}_$prayer"
 
     fun isDone(c: Context, date: String, prayer: Int): Boolean = sp(c).getBoolean(key(date, prayer), false)
