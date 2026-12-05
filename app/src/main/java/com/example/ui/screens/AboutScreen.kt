@@ -141,6 +141,15 @@ fun AboutScreen(onBack: () -> Unit) {
                 )
             }
         }
+        item(key = "geonames") {
+            Text(
+                if (L10n.lang == com.example.ui.i18n.Lang.AR) "بيانات المدن من GeoNames · CC BY 4.0" else "City data from GeoNames · CC BY 4.0",
+                color = cs.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp)
+            )
+        }
     }
         SnackbarHost(
             snackbarHostState,
