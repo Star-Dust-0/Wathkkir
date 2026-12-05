@@ -97,7 +97,8 @@ object Onboarding {
     private const val P_CONFIRM = 4
     private const val P_ALERTS = 5
     private const val P_REMINDER = 6
-    private const val DOTS = 7
+    private const val P_UPDATES = 7
+    private const val DOTS = 8
 
     private fun deviceLang(): Lang {
         val code = Locale.getDefault().language
@@ -212,6 +213,10 @@ object Onboarding {
                                     val names = if (L10n.lang == Lang.AR) listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء") else listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
                                     names.forEachIndexed { i, n -> SwitchRow(n, alerts[i]) { alerts[i] = it } }
                                 }
+                                P_UPDATES -> {
+                                    Title(t("التحديثات", "Updates"))
+                                    com.example.ui.screens.UpdatesConsentCard(onDone = { finish() })
+                                }
                                 P_REMINDER -> {
                                     Title(t("نوع التذكير", "Reminder type"))
                                     // Same three choices, order, labels and icons as Settings > نمط التنبيه.
@@ -233,8 +238,8 @@ object Onboarding {
                             if (page == P_LANG) Spacer(Modifier.width(1.dp)) else NavText(t("رجوع", "Back")) {
                                 go(when (page) { P_CALC -> P_METHOD; else -> page - 1 })
                             }
-                            if (page != P_METHOD) NavText(if (page == P_REMINDER) t("إنهاء", "Finish") else t("التالي", "Next")) {
-                                if (page == P_REMINDER) finish() else go(page + 1)
+                            if (page != P_METHOD) NavText(if (page == P_UPDATES) t("إنهاء", "Finish") else t("التالي", "Next")) {
+                                if (page == P_UPDATES) finish() else go(page + 1)
                             }
                         }
                     }
