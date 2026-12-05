@@ -2,6 +2,7 @@ package com.example.utils
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,9 +55,14 @@ class AdhanSoundsTest {
     @Test
     fun missingRecordingsReportNothingInsteadOfABrokenUri() {
         AdhanSounds.setSelected(context, "masri")
-        assertFalse(AdhanSounds.isBundled(context, "masri"))
-        assertNull(AdhanSounds.uriFor(context, "masri"))
-        assertEquals("", AdhanSounds.toneFor(context))
+        // Release builds bundle the recordings, plain test builds may not: the answer must agree with the build.
+        if (AdhanSounds.isBundled(context, "masri")) {
+            assertNotNull(AdhanSounds.uriFor(context, "masri"))
+            assertTrue(AdhanSounds.toneFor(context).isNotEmpty())
+        } else {
+            assertNull(AdhanSounds.uriFor(context, "masri"))
+            assertEquals("", AdhanSounds.toneFor(context))
+        }
         AdhanSounds.setSelected(context, AdhanSounds.DEFAULT)
     }
 
