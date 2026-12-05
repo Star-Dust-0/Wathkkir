@@ -289,6 +289,7 @@ fun SettingsContent(
                 // 3.7.1 (his request): the three alert-mode radios moved into their own sub-page
                 // (NotifModeScreen), same pattern as نغمة الإشعار/صوت الأذان; this row navigates and
                 // shows the current choice as its summary, refreshed from viewModel.alertMode.
+                OneUIDivider(70.dp)
                 OneUIRow(
                     title = L10n.t(S.NotifModeTitle),
                     summary = when (alertMode) {
@@ -307,6 +308,7 @@ fun SettingsContent(
                 }
                 androidx.compose.runtime.LaunchedEffect(Unit) { com.example.utils.AppHaptics.load(hapticCtx) }
                 val hapticOn = com.example.utils.AppHaptics.enabled
+                OneUIDivider(70.dp)
                 OneUIRow(
                     title = if (L10n.lang == com.example.ui.i18n.Lang.AR) "الاستجابة اللمسية" else "Haptic feedback",
                     leading = { OneUIIconBadge(Icons.Outlined.TouchApp) },
@@ -341,6 +343,7 @@ fun SettingsContent(
                     trailing = { ChevronIcon() },
                     onClick = onPickFont
                 )
+                OneUIDivider(70.dp)
                 FontSizeSliderRow(current = fontScale, onScale = onScaleChange)
                 OneUIDivider(70.dp)
                 OneUIRow(
