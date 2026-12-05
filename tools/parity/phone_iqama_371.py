@@ -169,7 +169,9 @@ for i, name in enumerate(order):
     png2 = cap(); (out / f'after-{i}-{name}.png').write_bytes(png2)
     rr = rows()
     nxt = order[i + 1] if i + 1 < len(order) else None
-    if nxt and nxt in rr:
+    if i == 0:
+        check(name + ': after iqama the next entry is the sunrise row, not Dhuhr', any('الشروق' in t for t, _ in nodes()[0]) and not (nxt in rr and highlighted(png2, rr[nxt][1])[0]))
+    elif nxt and nxt in rr:
         check(name + ': after iqama the next prayer (' + nxt + ') is highlighted', highlighted(png2, rr[nxt][1])[0])
     check(name + ': after iqama this row is no longer highlighted', not highlighted(png2, rr[name][1])[0] if name in rr else False)
 print('done', flush=True)
