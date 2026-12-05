@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
             }
             MyApplicationTheme(fontChoice = appFont, darkTheme = dark, dynamicColor = false) {
                 MainScreen(mainViewModel)
+                com.example.ui.screens.UpdateProgressScreen()
                 if (onb) com.example.ui.Onboarding.Host { onb = false } else com.example.ui.PermissionFlow.Host()
             }
         }

@@ -40,4 +40,24 @@ class UpdateCheckerTest {
         UpdateChecker.manualCheck(c); UpdateChecker.autoCheck(c)
         assertTrue(UpdateChecker.state is UpdateChecker.State.Idle)
     }
+
+    @Test
+    fun assetCarriesDirectLinkSizeAndSha() {
+        val sha = "3f13d8b1ba37d881ecc11294e96a289ea31f87c8e62bc18a40a953a7fcee131d"
+        val r = JSONObject("""{"assets":[{"name":"Wathkkir-watch-1.2.1.apk"},{"name":"Wathkkir-phone-3.8.apk","size":123,"digest":"sha256:$sha","browser_download_url":"https://github.com/Star-Dust-0/Wathkkir/releases/download/x/Wathkkir-phone-3.8.apk"}]}""")
+        val a = UpdateChecker.phoneAsset(r)!!
+        assertEquals("3.8", a.version); assertEquals(123L, a.size); assertEquals(sha, a.sha256)
+        assertTrue(a.url.startsWith("https://github.com/"))
+    }
+
+    @Test
+    fun onlyGithubHttpsLinksAreDownloaded() {
+        assertTrue(UpdateChecker.safeUrl("https://github.com/a/b/c.apk"))
+        assertTrue(UpdateChecker.safeUrl("https://release-assets.githubusercontent.com/x"))
+        assertFalse(UpdateChecker.safeUrl("http://github.com/a.apk"))
+        assertFalse(UpdateChecker.safeUrl("https://evil.example/github.com"))
+        assertFalse(UpdateChecker.safeUrl("https://githubusercontent.com.evil.example/x"))
+        val bad = JSONObject("""{"assets":[{"name":"Wathkkir-phone-3.8.apk","browser_download_url":"https://evil.example/a.apk"}]}""")
+        assertNull(UpdateChecker.phoneAsset(bad))
+    }
 }

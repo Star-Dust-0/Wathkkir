@@ -348,6 +348,27 @@ private fun formatCountdown(millis: Long, minutesOnly: Boolean = false): String 
     return String.format("%d:%02d:%02d", h, m, s)
 }
 
+/** 3.8: the update card, same glass card, width and corners as the prayer reminder above it. Title and
+ *  subtitle on the right, the button (or the progress ring) on the same line at the left. */
+@Composable
+private fun UpdateHomeCard(sc: SceneColors, haze: dev.chrisbanes.haze.HazeState?) {
+    OneUICard(
+        modifier = Modifier.skyGlass(RoundedCornerShape(OneUIDimens.CardRadius), haze, sc),
+        padding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        color = Color.Transparent
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(com.example.ui.screens.updateTitle(), color = sc.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(3.dp))
+                Text(com.example.ui.screens.updateSub(), color = sc.textSecondary, fontSize = 13.sp, style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.width(10.dp))
+            com.example.ui.screens.UpdateAction()
+        }
+    }
+}
+
 /** 3.7.0 (his approved design): one glass card in the same width, margins and corner radius as
  *  the date and countdown cards. Title and subtitle on the right with the X at the far left edge,
  *  the two buttons on a second line: "نعم، صليت" filled, "لا" text only in a lighter blue. */
@@ -637,6 +658,13 @@ fun PrayerTimesContent(
     ) {
         // The reminder card sits above the rest of the page and animates away on close, so the
         // cards below slide up instead of jumping.
+        item(key = "update-card") {
+            AnimatedVisibility(
+                visible = com.example.ui.screens.updateActive(),
+                enter = fadeIn(tween(160)) + expandVertically(tween(240), expandFrom = Alignment.Top),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(240), shrinkTowards = Alignment.Top)
+            ) { UpdateHomeCard(sc, skyHaze) }
+        }
         item(key = "prayer-reminder") {
             AnimatedVisibility(
                 visible = reminderPrayer != null,
