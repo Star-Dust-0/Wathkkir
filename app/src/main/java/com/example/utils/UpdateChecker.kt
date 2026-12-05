@@ -28,6 +28,9 @@ object UpdateChecker {
     private const val K_DAY = "last_check_day"
     private const val K_ETAG = "etag"
     private const val K_LATEST = "latest_version"
+    private const val K_URL = "latest_url"
+    private const val K_SIZE = "latest_size"
+    private const val K_SHA = "latest_sha256"
     private const val API = "https://api.github.com/repos/Star-Dust-0/Wathkkir/releases/latest"
     const val PAGE = "https://github.com/Star-Dust-0/Wathkkir/releases/latest"
 
@@ -46,6 +49,12 @@ object UpdateChecker {
     var auto: Boolean by mutableStateOf(true)
         private set
 
+    /** The phone APK of the newest release: where to fetch it and what it must look like (size, sha256). */
+    class Asset(val version: String, val url: String, val size: Long, val sha256: String?)
+
+    var asset: Asset? = null
+        private set
+
     @Volatile private var inFlight = false
 
     private fun sp(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -55,7 +64,17 @@ object UpdateChecker {
         allowed = p.getBoolean(K_ALLOWED, false)
         auto = p.getBoolean(K_AUTO, true)
         val known = p.getString(K_LATEST, null)
-        if (known != null && newer(known, currentVersion(c))) state = State.Available(known)
+        // With the automatic check off, an old finding is not shown again on its own.
+        if (allowed && auto && known != null && newer(known, currentVersion(c))) {
+            state = State.Available(known)
+            asset = storedAsset(p, known)
+        }
+        UpdateFlow.init(c)
+    }
+
+    private fun storedAsset(p: android.content.SharedPreferences, version: String): Asset? {
+        val url = p.getString(K_URL, null) ?: return null
+        return Asset(version, url, p.getLong(K_SIZE, 0L), p.getString(K_SHA, null))
     }
 
     fun setAllowed(c: Context, on: Boolean) { sp(c).edit().putBoolean(K_ALLOWED, on).apply(); allowed = on }
@@ -95,11 +114,15 @@ object UpdateChecker {
                 if (code == 304) {
                     val known = p.getString(K_LATEST, null)
                     next = if (known != null && newer(known, currentVersion(app))) State.Available(known) else State.UpToDate
+                    if (next is State.Available) asset = storedAsset(p, known!!)
                 } else if (code == 200) {
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
-                    val latest = phoneVersion(JSONObject(body))
-                    if (latest != null) {
-                        p.edit().putString(K_LATEST, latest).putString(K_ETAG, conn.getHeaderField("ETag")).apply()
+                    val found = phoneAsset(JSONObject(body))
+                    if (found != null) {
+                        val latest = found.version
+                        p.edit().putString(K_LATEST, latest).putString(K_ETAG, conn.getHeaderField("ETag"))
+                            .putString(K_URL, found.url).putLong(K_SIZE, found.size).putString(K_SHA, found.sha256).apply()
+                        asset = found
                         next = if (newer(latest, currentVersion(app))) State.Available(latest) else State.UpToDate
                     }
                 }
@@ -124,6 +147,27 @@ object UpdateChecker {
         }
         return null
     }
+
+    /** The phone APK with its direct download link, size and sha256 (GitHub lists it as "sha256:<hex>"). */
+    internal fun phoneAsset(release: JSONObject): Asset? {
+        val assets = release.optJSONArray("assets") ?: return null
+        val rx = Regex("^Wathkkir-phone-([0-9]+(?:\\.[0-9]+)*)\\.apk$")
+        for (i in 0 until assets.length()) {
+            val a = assets.getJSONObject(i)
+            val m = rx.find(a.optString("name")) ?: continue
+            val url = a.optString("browser_download_url")
+            if (!safeUrl(url)) continue
+            val sha = a.optString("digest").removePrefix("sha256:").lowercase(Locale.ROOT).takeIf { Regex("^[0-9a-f]{64}$").matches(it) }
+            return Asset(m.groupValues[1], url, a.optLong("size", 0L), sha)
+        }
+        return null
+    }
+
+    /** Only GitHub's own https hosts are ever downloaded from. */
+    internal fun safeUrl(u: String): Boolean = try {
+        val x = URL(u)
+        x.protocol == "https" && (x.host == "github.com" || x.host.endsWith(".githubusercontent.com") || x.host.endsWith(".github.com"))
+    } catch (_: Throwable) { false }
 
     internal fun newer(candidate: String, current: String): Boolean {
         val a = candidate.split('.').map { it.toIntOrNull() ?: 0 }
