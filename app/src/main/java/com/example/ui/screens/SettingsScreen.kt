@@ -390,6 +390,8 @@ fun SettingsContent(
                 }
             }
         }
+        item(key = "upd-l") { SectionLabel(if (L10n.lang == com.example.ui.i18n.Lang.AR) "التحديثات" else "Updates") }
+        item(key = "upd") { UpdatesCard() }
     }
 }
 
