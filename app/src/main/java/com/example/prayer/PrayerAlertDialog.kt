@@ -391,7 +391,13 @@ private fun appSoundSummary(context: Context): String {
     // 3.7.0 (his mark-up of the sheet): name the sound the app is configured with, not what the
     // channel would fall back to. While a recording is not bundled yet the line names the adhan
     // that is selected even though the default tone is what plays; he accepted that trade.
-    if (com.example.utils.NotifPrefs.vibrationOnly(context)) return L10n.t(S.PrayerSoundSilent)
+    // 3.7.1: the line must read the alert mode exactly as Settings > نمط التنبيه shows it. It used to
+    // say "بدون صوت" for vibration-only (a different word for the same mode) and, for the silent
+    // notification mode, fell through and named the adhan that would not play.
+    when (com.example.utils.NotifPrefs.alertMode(context)) {
+        com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY -> return L10n.t(S.NotifModeVibrate)
+        com.example.utils.NotifPrefs.MODE_SILENT -> return L10n.t(S.NotifModeSilent)
+    }
     val id = com.example.utils.AdhanSounds.selected(context)
     if (id == com.example.utils.AdhanSounds.CUSTOM) return L10n.t(S.PrayerSoundCustomApp)
     if (com.example.utils.AdhanSounds.takbirOnly(context, id)) return L10n.t(S.PrayerSoundTakbir)
