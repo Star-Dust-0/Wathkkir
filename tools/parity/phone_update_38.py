@@ -141,9 +141,9 @@ set_clock(datetime.datetime(2026, 12, 5, 12, 0, 0))
 adb('shell', 'appops', 'set', pkg, 'REQUEST_INSTALL_PACKAGES', 'allow')
 
 
-def seed(sha):
+def seed(sha, ver='3.9'):
     x = ('<map><boolean name="internet_allowed" value="true"/><boolean name="auto_check" value="true"/>'
-         '<string name="last_check_day">2026-12-05</string><string name="latest_version">9.9</string>'
+         '<string name="last_check_day">2026-12-05</string><string name="latest_version">'+ver+'</string>'
          f'<string name="latest_url">{URL}</string><long name="latest_size" value="{SIZE}"/><string name="latest_sha256">{sha}</string></map>')
     adb('shell', f"echo '{x}' > {pf}/update_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {pf}/update_prefs.xml; chmod 660 {pf}/update_prefs.xml; restorecon -R {pf}")
     adb('shell', 'rm', '-rf', f'/data/data/{pkg}/cache/updates')
@@ -164,6 +164,9 @@ def shot(n):
     (out / (n + '.png')).write_bytes(cap())
 
 
+seed(SHA, '3.7')
+launch()
+check('no update card when the release (3.7) is older than the installed 3.8', not has('اضغط للتحديث') and not has('يتوفر تحديث جديد'))
 seed(SHA)
 launch()
 shot('1-card-available')
@@ -189,7 +192,7 @@ for _ in range(40):
         ok = True; break
 shot('4-system-installer')
 check('the system install screen opened by itself after the download', ok)
-check('the verified APK sits in the app cache', 'Wathkkir-phone-9.9.apk' in adb('shell', 'ls', f'/data/data/{pkg}/cache/updates'))
+check('the verified APK sits in the app cache', 'Wathkkir-phone-3.9.apk' in adb('shell', 'ls', f'/data/data/{pkg}/cache/updates'))
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5)
 adb('shell', 'am', 'start', '-n', pkg + '/com.example.MainActivity'); time.sleep(4)
 shot('5-card-ready')
