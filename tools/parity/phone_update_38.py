@@ -174,12 +174,15 @@ check('home card says a new update is available', has('يتوفر تحديث ج�
 check('home card button reads "اضغط للتحديث"', has('اضغط للتحديث'))
 adb('emu', 'network', 'speed', 'gprs'); adb('emu', 'network', 'delay', 'gprs'); time.sleep(1)
 check('tapping starts the download', press('اضغط للتحديث'))
-time.sleep(2.5)
+time.sleep(1)
+nb = nodes()[0]
 shot('2-download-screen')
-ns = [t for t, _ in nodes()[0]]
+ns = [t for t, _ in nb]
 check('the progress screen shows a percentage', any(re.fullmatch(r'\d+%', t.strip()) for t in ns), ns[:12])
-check('the progress screen has Cancel', has('إلغاء'))
-press('إلغاء'); time.sleep(2)
+cb = next((b for t, b in nb if t.strip() == 'إلغاء'), None)
+check('the progress screen has Cancel', cb is not None)
+if cb:
+    adb('shell', 'input', 'tap', str((cb[0] + cb[2]) // 2), str((cb[1] + cb[3]) // 2)); time.sleep(2)
 shot('3-after-cancel')
 check('cancel returns to the available card', has('اضغط للتحديث'))
 adb('emu', 'network', 'speed', 'full'); adb('emu', 'network', 'delay', 'none'); time.sleep(1)
