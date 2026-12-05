@@ -544,16 +544,20 @@ fun OneUISegmented(
                 .clip(RoundedCornerShape(20.dp))
                 .background(cs.primary.copy(alpha = 0.16f))
         )
-        Row(Modifier.fillMaxWidth()) {
+        // 3.8: each option fills the full height of the track, exactly like the blue selected pill,
+        // so the pressed ripple has the same size and corners as the selected state. It used to be
+        // as tall as its text plus padding only, which made the pressed pill visibly smaller.
+        Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { i, label ->
                 val active = i == selected
                 val textColor by animateColorAsState(if (active) cs.primary else cs.onSurfaceVariant, label = "segText")
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .clip(RoundedCornerShape(20.dp))
                         .plainClickable { onSelect(i) }
-                        .padding(vertical = 9.dp, horizontal = 6.dp),
+                        .padding(horizontal = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     // rawLabels: render without the app-wide digit conversion (DigitText). Only the
