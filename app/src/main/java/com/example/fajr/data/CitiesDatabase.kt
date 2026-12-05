@@ -3,7 +3,7 @@ package com.example.fajr.data
 // Uncovered city list recovered literally from original APK ak.a.
 object CitiesDatabase {
     // The 67 hand-picked cities stay first and keep their exact names. The worldwide list below
-    // (GeoNames cities15000, CC BY 4.0, bundled as assets/cities.tsv) is searched behind them.
+    // (GeoNames cities5000, CC BY 4.0, bundled as assets/cities.tsv) is searched behind them.
     val cities = listOf(
         CityItem("مكة المكرمة", "Makkah", "المملكة العربية السعودية", "Saudi Arabia", 21.4225, 39.8262),
         CityItem("المدينة المنورة", "Madinah", "المملكة العربية السعودية", "Saudi Arabia", 24.4672, 39.6112),
