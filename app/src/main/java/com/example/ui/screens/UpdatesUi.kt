@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,16 @@ import com.example.ui.oneui.OneUIRow
 import com.example.ui.oneui.OneUISwitch
 import com.example.ui.oneui.Text
 import com.example.utils.UpdateChecker
+import com.example.utils.UpdateFlow
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.utils.plainClickable
 
 private fun t(ar: String, en: String) = if (L10n.lang == Lang.AR) ar else en
@@ -54,6 +65,86 @@ internal fun UpdatePill(label: String, onClick: () -> Unit) {
             .plainClickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) { Text(label, color = cs.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+private fun mb(b: Long) = String.format(java.util.Locale.US, "%.1f", b / 1048576.0)
+
+/** One state for both the home card and the Settings row: what the update is doing right now. */
+internal fun updateActive(): Boolean =
+    UpdateChecker.allowed && (UpdateChecker.state is UpdateChecker.State.Available || UpdateFlow.state !is UpdateFlow.State.Idle)
+
+internal fun updateTitle(): String = when (UpdateFlow.state) {
+    is UpdateFlow.State.Downloading -> t("جارٍ تحميل التحديث", "Downloading the update")
+    is UpdateFlow.State.Ready -> t("التحديث جاهز للتثبيت", "The update is ready to install")
+    is UpdateFlow.State.Failed -> t("تعذّر تحميل التحديث", "The update could not be downloaded")
+    else -> t("يتوفر تحديث جديد", "A new update is available")
+}
+
+internal fun updateSub(): String {
+    val st = UpdateFlow.state
+    val v = (UpdateChecker.state as? UpdateChecker.State.Available)?.version ?: UpdateChecker.asset?.version ?: ""
+    return when (st) {
+        is UpdateFlow.State.Downloading -> if (st.total > 0) t("${mb(st.done)} من ${mb(st.total)} ميجابايت", "${mb(st.done)} of ${mb(st.total)} MB") else t("جارٍ التحميل", "Downloading")
+        is UpdateFlow.State.Ready -> t("لو أغلقت شاشة النظام، اضغط تثبيت لفتحها مرة أخرى", "If you closed the system screen, tap Install to open it again")
+        is UpdateFlow.State.Failed -> t("تحقق من الاتصال ثم حاول مرة أخرى", "Check your connection and try again")
+        else -> {
+            val size = UpdateChecker.asset?.size ?: 0L
+            val tail = if (size > 0) t(" · ${size / 1048576} ميجابايت", " · ${size / 1048576} MB") else ""
+            t("وذكّر $v", "Wathkkir $v") + tail
+        }
+    }
+}
+
+/** A circular progress ring with the percentage in the middle. */
+@Composable
+fun UpdateRing(percent: Int, size: androidx.compose.ui.unit.Dp, stroke: androidx.compose.ui.unit.Dp, textSize: Int) {
+    val cs = MaterialTheme.colorScheme
+    val track = cs.onSurface.copy(alpha = 0.18f)
+    val arc = cs.primary
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val w = stroke.toPx()
+            val d = Size(this.size.width - w, this.size.height - w)
+            drawArc(track, 0f, 360f, false, Offset(w / 2, w / 2), d, style = Stroke(w))
+            drawArc(arc, -90f, 360f * percent / 100f, false, Offset(w / 2, w / 2), d, style = Stroke(w, cap = StrokeCap.Round))
+        }
+        Text("$percent%", color = cs.onSurface, fontSize = textSize.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** The trailing control shared by the card and the Settings row: the button for the current state, or the ring. */
+@Composable
+fun UpdateAction(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    when (val st = UpdateFlow.state) {
+        is UpdateFlow.State.Downloading -> Box(modifier.clickable { UpdateFlow.progressScreen = true }) { UpdateRing(st.percent, 52.dp, 5.dp, 13) }
+        is UpdateFlow.State.Ready -> com.example.ui.oneui.OneUIButton(t("تثبيت", "Install"), { UpdateFlow.start(ctx) }, modifier, true)
+        is UpdateFlow.State.Failed -> com.example.ui.oneui.OneUIButton(t("إعادة المحاولة", "Try again"), { UpdateFlow.start(ctx) }, modifier, true)
+        else -> com.example.ui.oneui.OneUIButton(t("اضغط للتحديث", "Tap to update"), { UpdateFlow.start(ctx) }, modifier, true)
+    }
+}
+
+/** The full screen shown while the APK downloads: ring, percentage in the middle, and a way to cancel. */
+@Composable
+fun UpdateProgressScreen() {
+    val st = UpdateFlow.state as? UpdateFlow.State.Downloading
+    if (!UpdateFlow.progressScreen || st == null) return
+    val cs = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = { UpdateFlow.progressScreen = false }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        Box(Modifier.fillMaxSize().background(cs.background), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                UpdateRing(st.percent, 200.dp, 16.dp, 48)
+                Spacer(Modifier.height(24.dp))
+                Text(t("جارٍ تحميل وذكّر ${UpdateChecker.asset?.version ?: ""}", "Downloading Wathkkir ${UpdateChecker.asset?.version ?: ""}"),
+                    color = cs.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(updateSub() + t(" · بعد التحميل تفتح شاشة التثبيت تلقائيًا", " · the install screen opens when it finishes"),
+                    color = cs.onSurfaceVariant, fontSize = 15.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(24.dp))
+                UpdatePill(t("إلغاء", "Cancel")) { UpdateFlow.cancel(); UpdateFlow.progressScreen = false }
+            }
+        }
+    }
 }
 
 /** Settings > Updates: automatic switch, internet permission, and the manual check. */
@@ -94,14 +185,14 @@ fun UpdatesCard() {
         )
         OneUIDivider(70.dp)
         OneUIRow(
-            title = t("البحث عن تحديثات", "Check for updates"),
-            summary = summary,
+            title = if (updateActive()) updateTitle() else t("البحث عن تحديثات", "Check for updates"),
+            summary = if (updateActive()) updateSub() else summary,
             leading = { OneUIIconBadge(Icons.Outlined.SystemUpdate) },
             trailing = {
-                if (available != null) UpdatePill(t("تنزيل", "Download"), openPage)
+                if (updateActive()) UpdateAction()
                 else if (allowed && state !is UpdateChecker.State.Checking) UpdatePill(t("بحث", "Check")) { UpdateChecker.manualCheck(ctx) }
             },
-            onClick = { if (available != null) openPage() else if (allowed) UpdateChecker.manualCheck(ctx) }
+            onClick = { if (!updateActive() && allowed) UpdateChecker.manualCheck(ctx) }
         )
     }
     Text(
