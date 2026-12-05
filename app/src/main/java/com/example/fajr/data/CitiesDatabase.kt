@@ -126,20 +126,16 @@ object CitiesDatabase {
         val q = norm(query)
         if (q.isEmpty()) return cities
         val words = q.split(' ').filter { it.isNotEmpty() }
-        val seen = HashSet<String>()
         val result = ArrayList<CityItem>()
         // Curated rows first, then the worldwide list in population order (the file is sorted that way).
-        // A worldwide row within ~5 km of a curated hit is the same place and is skipped.
-        for (e in curatedEntries) if (words.all { e.key.contains(it) }) {
-            result.add(e.item); seen.add(String.format(java.util.Locale.US, "%.1f|%.1f", e.item.latitude, e.item.longitude))
-        }
+        // A worldwide row within 0.1 degrees of any curated city is the same place and is skipped.
+        for (e in curatedEntries) if (words.all { e.key.contains(it) }) result.add(e.item)
         val w = worldwide ?: return result
         val nameStarts = ArrayList<CityItem>(); val others = ArrayList<CityItem>()
         for (e in w) {
             if (nameStarts.size + others.size >= 300) break
             if (!words.all { e.key.contains(it) }) continue
-            val id = String.format(java.util.Locale.US, "%.1f|%.1f", e.item.latitude, e.item.longitude)
-            if (id in seen) continue
+            if (cities.any { Math.abs(it.latitude - e.item.latitude) < 0.1 && Math.abs(it.longitude - e.item.longitude) < 0.1 }) continue
             if (norm(e.item.cityNameAr).startsWith(words[0]) || norm(e.item.cityNameEn).startsWith(words[0])) nameStarts.add(e.item) else others.add(e.item)
         }
         result.addAll(nameStarts); result.addAll(others)
