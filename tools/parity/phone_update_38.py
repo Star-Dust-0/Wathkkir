@@ -174,7 +174,9 @@ check('home card says a new update is available', has('يتوفر تحديث ج�
 check('home card button reads "اضغط للتحديث"', has('اضغط للتحديث'))
 adb('emu', 'network', 'speed', 'gprs'); adb('emu', 'network', 'delay', 'gprs'); time.sleep(1)
 check('tapping starts the download', press('اضغط للتحديث'))
-time.sleep(1)
+time.sleep(0.6)
+adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); adb('emu', 'network', 'speed', 'gsm')
+time.sleep(2)
 nb = nodes()[0]
 shot('2-download-screen')
 ns = [t for t, _ in nb]
@@ -185,7 +187,7 @@ if cb:
     adb('shell', 'input', 'tap', str((cb[0] + cb[2]) // 2), str((cb[1] + cb[3]) // 2)); time.sleep(2)
 shot('3-after-cancel')
 check('cancel returns to the available card', has('اضغط للتحديث'))
-adb('emu', 'network', 'speed', 'full'); adb('emu', 'network', 'delay', 'none'); time.sleep(1)
+adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable'); adb('emu', 'network', 'speed', 'full'); adb('emu', 'network', 'delay', 'none'); time.sleep(6)
 press('اضغط للتحديث')
 ok = False
 for _ in range(40):
