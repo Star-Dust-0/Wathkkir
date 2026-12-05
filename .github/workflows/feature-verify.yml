@@ -26,7 +26,7 @@ jobs:
         run: |
           set -e
           ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft and .tag_name=="adhan-assets-3.7")][0] | .assets[]? | select(.name=="adhan-3.7-approved.zip") | .id')
-          if [ -z "$ID" ]; then echo "no adhan asset found, building without recordings"; exit 0; fi
+          if [ -z "$ID" ]; then echo "::error::no adhan asset found (draft release adhan-assets-3.7), refusing to build without the 12 adhan recordings"; exit 1; fi
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$ID" > /tmp/adhan.zip
           mkdir -p app/src/main/res/raw
           unzip -oj /tmp/adhan.zip '*.mp3' '*.mkv' '*.ogg' -d app/src/main/res/raw || unzip -oj /tmp/adhan.zip -d app/src/main/res/raw
