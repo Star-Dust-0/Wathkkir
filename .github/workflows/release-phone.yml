@@ -9,6 +9,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # IMPORTANT: the 12 adhan recordings are fetched from a DRAFT release tagged adhan-assets-3.7
+      # (asset adhan-3.7-approved.zip, files adhan_<name>.mkv). If that draft is deleted this step FAILS
+      # the build on purpose; restore it by re-extracting the files from the published 3.7 APK.
       # The approved adhan recordings are not in git. They sit on a draft release (not public) and are
       # unpacked into res/raw only for this build. No asset, no recordings: the build still works.
       - name: Add the approved adhan recordings
