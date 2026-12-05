@@ -181,6 +181,18 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
             Triple(nx, pv, phase.iqama)
         }
     }
+    // The highlighted row is the prayer the phase targets, by index. During the iqama window the
+    // countdown label reads "الإقامة للعشاء" and its target is the iqama end, so comparing the
+    // label and time against a row (as before) matched nothing and the highlight vanished.
+    // Outside iqama the time check stays, so the overnight wrap to tomorrow's Fajr still highlights nothing, as before.
+    val targetRow by remember(days, L10n.lang) {
+        androidx.compose.runtime.derivedStateOf {
+            val n = nowState.longValue
+            fun arr(t: com.example.fajr.calculation.PrayerTimesCalculator.DayPrayerTimes) = longArrayOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha)
+            com.example.lockwidgets.PrayerPhase.resolve(arr(days.first), arr(days.third), arr(days.second), n,
+                cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY, true).targetIndex
+        }
+    }
     val next = nextPrev.first
     val prev = nextPrev.second
     val gregorian = remember(dayKey, L10n.lang) { if (L10n.lang == Lang.AR) SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar", "EG")).format(cal.time) else SimpleDateFormat("EEEE, d MMMM yyyy", Locale.forLanguageTag(L10n.lang.code)).format(cal.time) }
@@ -271,8 +283,8 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
         prevMillis = prev.second,
         nextMillis = next.second,
         nowState = nowState,
-        rows = displayRows.map { (name, time, icon) ->
-            PrayerRowDisplay(name, formatPrayerTime(time), name == next.first && time == next.second, icon)
+        rows = displayRows.mapIndexed { i, (name, time, icon) ->
+            PrayerRowDisplay(name, formatPrayerTime(time), rowBells[i] != null && rowBells[i] == targetRow && (nextPrev.third || time == next.second), icon)
         },
         rowBells = rowBells,
         reminderPrayer = reminderPrayer,
