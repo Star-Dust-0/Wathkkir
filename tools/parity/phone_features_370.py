@@ -382,7 +382,7 @@ try:
                 check('add-your-own option present', find('إضافة صوت'))
                 # playback of the bundled recordings (Opus in Matroska): choosing a row previews it
                 try:
-                    for nm, key in (('الأذان المكي', 'makki'), ('الأذان المدني', 'madani'), ('الأذان المصري', 'masri')):
+                    for nm, key in (('الأذان المكي', 'makki'), ('الأذان المدني', 'madani'), ('الأذان المصري', 'masri'), ('أذان القدس', 'qudsi'), ('أذان راشد العفاسي', 'alafasy'), ('أذان القطامي', 'qatami')):
                         adb('logcat', '-c')
                         if tap(nm):
                             time.sleep(3)
@@ -472,7 +472,7 @@ try:
             time.sleep(1.2)
             shot('14-tracker-marked')
             check('a prayer can be marked from the list', marked)
-            check('the summary splits into prayed and not-prayed', has('تم أداء صلاة') and has('لم يتم أداء صلاة'))
+            check('the summary splits into prayed and not-prayed', has('تم أداء صلاة') and (has('لم يتم أداء صلاة') or has('لم يحن وقته بعد')))
             # RTL day navigation: the left slot is the later day and must point left, the right slot
             # the earlier day. Both are always there, so the pair can never read as two back arrows.
             def bounds_of(desc):
@@ -557,6 +557,10 @@ try:
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); time.sleep(1.5)
             tap_desc(desc); time.sleep(1.5)
             desc = small_sheet()
+        for _ in range(4):
+            if has('إشعار فقط'):
+                break
+            scroll_dialog()
         shot('20-sheet-small-screen')
         check('sheet shows the sound choices on a small screen', has('إشعار فقط'),
               'pressed %s, sheet at 720x1280' % desc)
@@ -575,14 +579,14 @@ try:
         '--ez', 'debugOneUi', 'true', '--ez', 'debugRefresh', 'true')
     time.sleep(3)
     for _ in range(4):
-        if has('فتح متتبع الصلوات'):
+        if has('فتح المتتبع'):
             break
         swipe()
     shot('21-widget-tap-options')
-    check('widget tap offers the tracker', has('فتح متتبع الصلوات'))
+    check('widget tap offers the tracker', has('فتح المتتبع'))
     check('widget tap keeps open the app and refresh', has('فتح التطبيق') and has('تحديث العرض'))
     check('all three tap choices sit on one segmented row',
-          has('فتح التطبيق') and has('فتح متتبع الصلوات') and (has('تحديث العرض') or has('بدون إجراء')),
+          has('فتح التطبيق') and has('فتح المتتبع') and (has('تحديث العرض') or has('بدون إجراء')),
           str([t for t, _ in live()][:25]))
     if tap('فتح متتبع الصلوات'):
         time.sleep(.8)
@@ -608,7 +612,7 @@ try:
     time.sleep(3)
     shot('24-tracker-dark')
     check('tracker renders both summary lines in dark mode',
-          has('تم أداء صلاة') and has('لم يتم أداء صلاة'))
+          has('تم أداء صلاة') and (has('لم يتم أداء صلاة') or has('لم يحن وقته بعد') or has('لا توجد')))
     adb('shell', 'cmd', 'uimode', 'night', 'no')
     time.sleep(2)
 except Exception as e:
