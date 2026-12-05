@@ -8,7 +8,6 @@ Evidence (screenshots, hierarchy dumps) lands in evidence/. Isolated emulator on
 """
 import subprocess, time, pathlib, json, re, datetime
 import xml.etree.ElementTree as ET
-from io import BytesIO
 
 out = pathlib.Path('evidence'); out.mkdir(exist_ok=True)
 checks = []
@@ -82,12 +81,37 @@ def rows():
     return res
 
 
+def _png(data):
+    """Tiny PNG reader (8-bit RGB/RGBA, non-interlaced) so the runner needs no imaging package."""
+    import zlib, struct
+    pos = 8; idat = b''; w = h = ct = 0
+    while pos < len(data):
+        ln, = struct.unpack('>I', data[pos:pos + 4]); typ = data[pos + 4:pos + 8]; body = data[pos + 8:pos + 8 + ln]
+        if typ == b'IHDR': w, h, bd, ct, _, _, il = struct.unpack('>IIBBBBB', body)
+        elif typ == b'IDAT': idat += body
+        pos += 12 + ln
+    bpp = 4 if ct == 6 else 3
+    raw = zlib.decompress(idat); stride = w * bpp; rows_ = []; prev = bytearray(stride); i = 0
+    for _ in range(h):
+        f = raw[i]; line = bytearray(raw[i + 1:i + 1 + stride]); i += 1 + stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0; b = prev[x]; c = prev[x - bpp] if x >= bpp else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + ((a + b) >> 1)) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                pr = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                line[x] = (line[x] + pr) & 255
+        rows_.append(line); prev = line
+    return w, h, bpp, rows_
+
+
 def highlighted(png, b):
-    from PIL import Image
-    im = Image.open(BytesIO(png)).convert('RGB')
+    w, h, bpp, rr = _png(png)
     cy = (b[1] + b[3]) // 2
     # the pale green fill sits at the row's left padding, clear of text and the bell
-    px = [im.getpixel((x, cy)) for x in (70, 100, 130)]
+    px = [tuple(rr[cy][x * bpp:x * bpp + 3]) for x in (70, 100, 130)]
     g = [p for p in px if p[1] > p[0] + 12 and p[1] > p[2] + 6 and p[1] > 190]
     return len(g) >= 2, px
 

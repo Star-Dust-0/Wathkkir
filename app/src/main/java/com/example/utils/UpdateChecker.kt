@@ -1,0 +1,137 @@
+package com.example.utils
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.concurrent.thread
+
+/**
+ * Looks for a newer Wathkkir release on GitHub. Built to cost almost nothing:
+ *  - nothing runs in the background: no worker, no alarm, no service. A check happens only when the
+ *    app is opened, at most once a day, or when the user taps the button;
+ *  - no connection is opened until the user has allowed it (onboarding or Settings > Updates);
+ *  - one small HTTPS request with an ETag, so "nothing new" is an empty 304 reply;
+ *  - short timeouts, one thread, and it ends right after.
+ * Only the version number is compared; nothing about the user or the device is sent.
+ */
+object UpdateChecker {
+    private const val PREFS = "update_prefs"
+    private const val K_ALLOWED = "internet_allowed"
+    private const val K_AUTO = "auto_check"
+    private const val K_DAY = "last_check_day"
+    private const val K_ETAG = "etag"
+    private const val K_LATEST = "latest_version"
+    private const val API = "https://api.github.com/repos/Star-Dust-0/Wathkkir/releases/latest"
+    const val PAGE = "https://github.com/Star-Dust-0/Wathkkir/releases/latest"
+
+    sealed class State {
+        object Idle : State()
+        object Checking : State()
+        object UpToDate : State()
+        object Failed : State()
+        class Available(val version: String) : State()
+    }
+
+    var state: State by mutableStateOf(State.Idle)
+        private set
+    var allowed: Boolean by mutableStateOf(false)
+        private set
+    var auto: Boolean by mutableStateOf(true)
+        private set
+
+    @Volatile private var inFlight = false
+
+    private fun sp(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun init(c: Context) {
+        val p = sp(c)
+        allowed = p.getBoolean(K_ALLOWED, false)
+        auto = p.getBoolean(K_AUTO, true)
+        val known = p.getString(K_LATEST, null)
+        if (known != null && newer(known, currentVersion(c))) state = State.Available(known)
+    }
+
+    fun setAllowed(c: Context, on: Boolean) { sp(c).edit().putBoolean(K_ALLOWED, on).apply(); allowed = on }
+    fun setAuto(c: Context, on: Boolean) { sp(c).edit().putBoolean(K_AUTO, on).apply(); auto = on }
+
+    fun currentVersion(c: Context): String = try {
+        c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
+    } catch (_: Throwable) { "0" }
+
+    private fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    /** Called when the app opens. Does nothing unless allowed, switched on, and not yet checked today. */
+    fun autoCheck(c: Context) {
+        if (!allowed || !auto) return
+        if (sp(c).getString(K_DAY, "") == today()) return
+        run(c)
+    }
+
+    /** The button: always checks (if allowed), whatever the day. */
+    fun manualCheck(c: Context) { if (allowed) run(c) }
+
+    private fun run(c: Context) {
+        if (inFlight) return
+        inFlight = true
+        state = State.Checking
+        val app = c.applicationContext
+        thread(name = "update-check", isDaemon = true) {
+            var next: State = State.Failed
+            try {
+                val p = sp(app)
+                val conn = URL(API).openConnection() as HttpURLConnection
+                conn.connectTimeout = 8000; conn.readTimeout = 8000
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "Wathkkir")
+                p.getString(K_ETAG, null)?.let { conn.setRequestProperty("If-None-Match", it) }
+                val code = conn.responseCode
+                if (code == 304) {
+                    val known = p.getString(K_LATEST, null)
+                    next = if (known != null && newer(known, currentVersion(app))) State.Available(known) else State.UpToDate
+                } else if (code == 200) {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    val latest = phoneVersion(JSONObject(body))
+                    if (latest != null) {
+                        p.edit().putString(K_LATEST, latest).putString(K_ETAG, conn.getHeaderField("ETag")).apply()
+                        next = if (newer(latest, currentVersion(app))) State.Available(latest) else State.UpToDate
+                    }
+                }
+                conn.disconnect()
+                // The day counts only when GitHub answered, so a failed try is retried at the next open.
+                if (next !is State.Failed) p.edit().putString(K_DAY, today()).apply()
+            } catch (t: Throwable) {
+                android.util.Log.w("UpdateChecker", "check failed", t)
+            }
+            state = next
+            inFlight = false
+        }
+    }
+
+    /** The release tags are dates, so the version comes from the phone APK's name: Wathkkir-phone-3.7.apk. */
+    internal fun phoneVersion(release: JSONObject): String? {
+        val assets = release.optJSONArray("assets") ?: return null
+        val rx = Regex("^Wathkkir-phone-([0-9]+(?:\\.[0-9]+)*)\\.apk$")
+        for (i in 0 until assets.length()) {
+            val m = rx.find(assets.getJSONObject(i).optString("name"))
+            if (m != null) return m.groupValues[1]
+        }
+        return null
+    }
+
+    internal fun newer(candidate: String, current: String): Boolean {
+        val a = candidate.split('.').map { it.toIntOrNull() ?: 0 }
+        val b = current.split('.').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+}
