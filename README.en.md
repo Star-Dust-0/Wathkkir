@@ -55,11 +55,11 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 
 ## 🆕 New in 3.8
 
-- In-app updates: an "Update available" card on the home screen and in Settings. One tap downloads the update and opens the install screen. The check runs once a day and can be turned off in Settings.
-- Worldwide cities database: more than 70,000 cities in manual search.
-- The current prayer stays highlighted during iqama.
-- The "Prayer done" button now records the right prayer in the tracker.
-- Uniform dividers and consistent selector buttons in Settings.
+- **In-app updates**: an "Update available" card, and one tap downloads and installs. Once a day, and you can turn it off.
+- **Worldwide cities database**: more than 70,000 cities.
+- **Prayer highlight during iqama**: stays visible until the iqama ends.
+- **"Prayer done" button**: now records the right prayer in the tracker.
+- **Cleaner settings**: uniform dividers and consistent selector buttons.
 
 ## 🆕 New in 3.7
 
