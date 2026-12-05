@@ -97,12 +97,12 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                 context, 800 + prayer + kind * 10,
                 Intent(context, com.example.receiver.NotificationActionReceiver::class.java)
                     .setAction(com.example.receiver.NotificationActionReceiver.ACTION_PRAYER_DONE)
-                    .putExtra(com.example.receiver.NotificationActionReceiver.EXTRA_PRAYER, prayer)
+                    .putExtra(com.example.receiver.NotificationActionReceiver.EXTRA_PRAYER, com.example.utils.PrayerTrackerStore.trackerIndexOfAlert(prayer))
                     .putExtra(com.example.receiver.NotificationActionReceiver.EXTRA_DATE, com.example.utils.PrayerTrackerStore.todayKey())
                     .putExtra("NOTIFICATION_ID", 400 + prayer + kind * 10),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(0, L10n.t(S.PrayerDone), doneIntent)
+            if (com.example.utils.PrayerTrackerStore.trackerIndexOfAlert(prayer) >= 0) builder.addAction(0, L10n.t(S.PrayerDone), doneIntent)
         }
         if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.fullScreen(context, prayer)) {
             val fsIntent = PendingIntent.getActivity(

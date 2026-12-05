@@ -19,6 +19,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
    val prayer = intent.getIntExtra(EXTRA_PRAYER,-1)
    val date = intent.getStringExtra(EXTRA_DATE) ?: PrayerTrackerStore.todayKey()
    if(prayer in 0..4) PrayerTrackerStore.setDone(context,date,prayer,true)
+   // 3.7.1: once the prayer is marked, its other bell notifications (adhan, iqama, early) have nothing left to say.
+   val bell = intArrayOf(0,2,3,4,5).getOrNull(prayer)
+   if(bell != null) { val nm = context.getSystemService(NotificationManager::class.java); for(k in intArrayOf(0,1,3)) nm?.cancel(400 + bell + k*10) }
    return
   }
   if(id == -1) return
