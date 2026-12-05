@@ -150,8 +150,8 @@ for _ in range(10):
     if any('أرقام هندية' in t for t, _ in nodes()[0]):
         found = True; break
     adb('shell', 'input', 'swipe', '540', '1700', '540', '800', '400'); time.sleep(.8)
+adb('shell', 'input', 'swipe', '540', '1500', '540', '1000', '400'); time.sleep(2)
 check('the digits selector is on screen', found)
-time.sleep(1)
 (out / '1-selected.png').write_bytes(cap())
 ns = nodes()[0]
 opts = {t: b for t, b in ns if 'أرقام' in t and ('هندية' in t or 'عربية' in t)}
