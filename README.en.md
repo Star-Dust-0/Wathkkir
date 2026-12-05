@@ -19,6 +19,7 @@
 
 - [Overview](#-overview)
 - [Key features](#-key-features)
+- [New in 3.8](#-new-in-38)
 - [New in 3.7](#-new-in-37)
 - [Gallery](#-gallery)
 - [Watch app](#-watch-app)
@@ -51,6 +52,14 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 | **Widgets** | live previews in the picker on Android 15+. |
 | **Onboarding and icon** | New onboarding, new icon, and the name Wathkkir (وذكّر) in every language. |
 | **Time wheels** | the selected value sits inside the selection band, and AM/PM is a plain two-item wheel with no looping. |
+
+## 🆕 New in 3.8
+
+- **In-app updates**: an "Update available" card on the home screen and in Settings when a newer release exists. Tap "Update" to download the file directly with a progress screen, then the system installer opens. The file size and SHA-256 are verified before install. The check runs once a day on first open, only after you allow it, and can be turned off in Settings.
+- **Worldwide cities database (cities5000)**: more than 70,000 cities in manual search.
+- **Fix for the prayer highlight vanishing during iqama**: the current prayer stays highlighted until the iqama ends.
+- **Fix for the "Prayer done" button** in adhan and iqama notifications.
+- **Uniform dividers in Settings**, and segmented buttons keep one size when pressed or selected.
 
 ## 🆕 New in 3.7
 
@@ -106,6 +115,8 @@ The watch app is a separate download and runs on Wear OS 3 and newer. Its featur
 - [Releases page](https://github.com/Star-Dust-0/Wathkkir/releases) for phone and watch APKs.
 
 ---
+
+<p align="center"><sub>City data from <a href="https://www.geonames.org">GeoNames</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</sub></p>
 
 <div align="center">
   <br>
