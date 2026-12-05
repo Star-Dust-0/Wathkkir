@@ -119,7 +119,7 @@ def highlighted(png, b):
 adb('wait-for-device'); adb('root'); time.sleep(3); adb('wait-for-device')
 check('install app', 'Success' in adb('install', '-r', '-g', 'app-debug.apk'))
 check('install host', 'Success' in adb('install', '-r', '-g', 'widgethost.apk'))
-adb('shell', 'wm', 'size', '1080x2400'); adb('shell', 'wm', 'density', '420')
+adb('shell', 'wm', 'size', '1080x3400'); adb('shell', 'wm', 'density', '420')
 adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 adb('shell', 'settings', 'put', 'global', 'auto_time', '0'); adb('shell', 'settings', 'put', 'global', 'auto_time_zone', '0')
 adb('shell', 'setprop', 'persist.sys.timezone', 'Africa/Cairo'); adb('shell', 'cmd', 'alarm', 'set-timezone', 'Africa/Cairo')
