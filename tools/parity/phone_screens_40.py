@@ -90,7 +90,12 @@ def menu_to_settings():
 
 adb('shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher')
 adb('shell', 'am', 'start', '-W', '-n', PKG + '/com.example.MainActivity'); time.sleep(9)
+for _ in range(6):
+    if any(t == 'القائمة' for t, _ in nodes()): break
+    time.sleep(5)
 shot('s1-home')
+(out / 'logcat-start.txt').write_text(adb('shell', 'logcat', '-d', '-t', '800'))
+check('home screen is drawn', any(t == 'القائمة' for t, _ in nodes()), [t for t, _ in nodes()][:12])
 menu_to_settings()
 shot('s2-settings')
 # adhan sound
