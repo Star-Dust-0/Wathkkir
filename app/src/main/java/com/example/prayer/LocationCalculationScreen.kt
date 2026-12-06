@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import com.example.ui.oneui.OneUIRadio
 import com.example.ui.oneui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -164,7 +165,13 @@ fun LocationCalculationScreen(viewModel: FajrViewModel, onBack: () -> Unit) {
                     icon = Icons.Outlined.EditLocation,
                     title = L10n.t(S.PickCountryCity),
                     subtitle = L10n.t(S.PickCitySub),
-                    onClick = { viewModel.setUseCurrentLocation(false) }
+                    // 4.0 (real bug, his report): this row only switched the location source off and
+                    // opened nothing, so the only picker in reach was the city row under it. Each row
+                    // now opens its own action: this one the country/city search.
+                    onClick = {
+                        viewModel.setUseCurrentLocation(false)
+                        showCityDialog = true
+                    }
                 )
                 // City summary row: identical metrics to LocOptionRow above - 12dp insets,
                 // icon on the same column axis as the radio rows' icons (RadioButton's
@@ -330,7 +337,7 @@ private fun LocOptionRow(selected: Boolean, icon: ImageVector, title: String, su
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = com.example.utils.AppHaptics.tap(onClick))
+        OneUIRadio(selected = selected, onClick = com.example.utils.AppHaptics.tap(onClick))
         Spacer(Modifier.width(8.dp))
         Icon(icon, null, tint = cs.primary)
         Spacer(Modifier.width(10.dp))

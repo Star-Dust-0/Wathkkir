@@ -49,6 +49,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import com.example.ui.oneui.OneUIRadio
 import com.example.ui.oneui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -452,7 +453,7 @@ private fun LocationOptionRow(
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        OneUIRadio(selected = selected, onClick = onClick)
         Spacer(Modifier.width(8.dp))
         Icon(icon, null, tint = cs.primary)
         Spacer(Modifier.width(10.dp))

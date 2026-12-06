@@ -52,6 +52,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
@@ -109,6 +111,8 @@ object OneUIDimens {
     // the gap below it (last title/subtitle line to the next element). Measured on a 420dpi
     // device: above was 13dp, below 37dp (title only) or 31dp (title + subtitle).
     val TitleTopGap: Dp = 24.dp
+    // 4.0 (his note): the start slot every title keeps free for the nav/back button, on every screen.
+    val NavSlot: Dp = 56.dp
     val TitleSubtitleBottomExtra: Dp = 6.dp
 }
 
@@ -208,6 +212,9 @@ fun OneUIScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = statusTop + 4.dp + OneUIDimens.TitleTopGap + titleTopExtra, bottom = 16.dp - titleBottomTrim + (if (subtitle != null) OneUIDimens.TitleSubtitleBottomExtra else 0.dp))
+                        // 4.0 (his note): the nav slot is reserved on every screen, so the large title
+                        // keeps the same start inset whether the page has a menu, a back arrow or neither.
+                        .padding(start = OneUIDimens.NavSlot)
                         .alpha(1f - minOf(fraction * 3f, 1f))
                 ) {
                     Spacer(modifier = Modifier.height(52.dp))
@@ -268,7 +275,11 @@ fun OneUIScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                 val leading = onBack ?: onMenu
-                if (leading != null) {
+                if (leading == null) {
+                    // 4.0: nothing here, but the slot stays reserved so the collapsed title does not
+                    // jump between screens (48dp button + 14dp gap).
+                    Spacer(Modifier.width(62.dp))
+                } else {
                     IconButton(onClick = leading) {
                         if (onMenu != null) {
                             Icon(Icons.Outlined.Menu, contentDescription = L10n.t(S.Menu), tint = MaterialTheme.colorScheme.onBackground)
@@ -381,6 +392,24 @@ fun OneUIIconBadge(
     }
 }
 
+/**
+ * 4.0 (his call): one selection colour for the whole app - the existing OneUIActiveGreen token, so
+ * a radio, a check mark and a segmented pill all say the same thing. Switches keep One UI's own
+ * accent: a switch is on/off state, not "this one is selected".
+ */
+@Composable
+fun OneUIRadio(selected: Boolean, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    RadioButton(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        colors = RadioButtonDefaults.colors(
+            selectedColor = com.example.ui.theme.OneUIActiveGreen,
+            unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    )
+}
+
 @Composable
 fun OneUIRow(
     title: String,
@@ -398,7 +427,9 @@ fun OneUIRow(
             .fillMaxWidth()
             .then(if (tapRow != null) Modifier.clickable(onClick = tapRow) else Modifier)
             .heightIn(min = 64.dp)
-            .padding(horizontal = 16.dp, vertical = if (summary != null) 14.dp else 12.dp),
+            // 4.0 (his note): the trailing value keeps a wider end inset so it is never glued to the
+            // card edge; the leading inset stays 16dp so every row keeps its icon column.
+            .padding(start = 16.dp, end = 24.dp, vertical = if (summary != null) 14.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leading != null) {

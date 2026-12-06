@@ -57,7 +57,23 @@ enum class S {
     TrackerPickDay, TrackerPrevMonth, TrackerNextMonth,
     AdhkarTab, NawawiTitle, NawawiCredit,
     FeedbackTitle, FeedbackSubject, FeedbackBodyFmt, FeedbackNoMail,
-    LocationFixFailed, LocationRetry
+    LocationFixFailed, LocationRetry,
+    PrayerApproachingLateFmt,
+    PrayerSoundToneVibrate,
+    PrayerSoundToneVibrateSub,
+    PrayerSoundVibrateOnly,
+    PrayerSoundVibrateOnlySub,
+    PrayerSoundSilentRow,
+    PrayerSoundSilentRowSub,
+    PrayerSoundToneChip,
+    PrayerSoundToneChipFmt,
+    PrayerSoundFollowDetailFmt,
+    PrayerSoundFollowVibOnly,
+    PrayerSoundFollowSilent,
+    PermDndTitle,
+    PermDndBody,
+    AutoDndNeedsPerm,
+    DndPermRowTitle
 }
 
 object L10n {

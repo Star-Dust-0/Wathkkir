@@ -63,14 +63,31 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         val shuruq = prayer == 1
         val at = intent.getLongExtra(PrayerAlertScheduler.EXTRA_AT, 0L)
         val now = System.currentTimeMillis()
-        val text = if (isIqama) {
-            L10n.t(S.IqamaNowFmt).format(prayerName)
-        } else if (isEarly) {
-            if (shuruq) L10n.t(S.ShuruqApproaching) else L10n.t(S.PrayerApproachingFmt).format(prayerName)
-        } else {
-            if (shuruq) L10n.t(S.ShuruqNow) else L10n.t(S.PrayerNowFmt).format(prayerName)
+        // 4.0 (real bug, his report): the early reminder's text carries TWO arguments (%1$s and
+        // %2$d) and only the prayer name was passed, so String.format threw
+        // MissingFormatArgumentException inside onReceive. The notification was never posted and the
+        // reschedule at the end of onReceive never ran: the pre-adhan reminder could not arrive at
+        // all, in any language, for the five prayers (sunrise used a plain string and worked).
+        val minutesLeft = if (isEarly && at > now) ((at - now + 59999L) / 60000L).toInt() else 0
+        val text = try {
+            if (isIqama) {
+                L10n.t(S.IqamaNowFmt).format(prayerName)
+            } else if (isEarly) {
+                when {
+                    shuruq -> L10n.t(S.ShuruqApproaching)
+                    minutesLeft > 0 -> L10n.t(S.PrayerApproachingFmt).format(prayerName, minutesLeft)
+                    // The alarm fired after the adhan itself (a deferred alarm): remind anyway,
+                    // without a countdown, instead of dropping the notification silently.
+                    else -> L10n.t(S.PrayerApproachingLateFmt).format(prayerName)
+                }
+            } else {
+                if (shuruq) L10n.t(S.ShuruqNow) else L10n.t(S.PrayerNowFmt).format(prayerName)
+            }
+        } catch (t: Throwable) {
+            // A broken translation must never cost the user the notification.
+            android.util.Log.w("PrayerAlertReceiver", "alert text failed, posting the prayer name", t)
+            prayerName
         }
-        if (isEarly && at <= now) return // too late to count down to anything; the adhan notification covers it
         // No setLargeIcon: BitmapFactory.decodeResource on the adaptive-XML launcher icon
         // returns null on Android 8+, so it never rendered anything.
         val builder = NotificationCompat.Builder(context, channelId)
@@ -81,9 +98,10 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(openIntent)
             .setAutoCancel(true)
-        if (isEarly) {
+        if (isEarly && at > now) {
             // Native live countdown to the prayer. It never removes itself (3.3.0 behavior):
-            // the adhan notification replaces it when it arrives.
+            // the adhan notification replaces it when it arrives. A late (deferred) early alarm has
+            // nothing left to count down to, so it posts as a plain reminder.
             builder.setShowWhen(true).setWhen(at).setUsesChronometer(true).setChronometerCountDown(true)
         }
         else {
@@ -124,16 +142,22 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                 android.util.Log.w("PrayerAlertReceiver", "could not launch PrayerAlertActivity", e)
             }
         }
-        val notification = builder.build()
-        if (kind == PrayerAlertScheduler.KIND_ADHAN) nm.cancel(400 + prayer + PrayerAlertScheduler.KIND_EARLY * 10)
-        nm.notify(400 + prayer + kind * 10, notification)
-
-        if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.autoDnd(context, prayer)) {
-            enableDnd(context)
+        // 4.0: posting the alert can fail (a channel problem, a bad translation, an OEM quirk). The
+        // next occurrence is re-armed in finally so one bad alert never leaves the app silent for
+        // the rest of the day.
+        try {
+            val notification = builder.build()
+            if (kind == PrayerAlertScheduler.KIND_ADHAN) nm.cancel(400 + prayer + PrayerAlertScheduler.KIND_EARLY * 10)
+            nm.notify(400 + prayer + kind * 10, notification)
+            if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.autoDnd(context, prayer)) {
+                enableDnd(context)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w("PrayerAlertReceiver", "posting the alert failed (kind=$kind prayer=$prayer)", t)
+        } finally {
+            // Schedule the next occurrence (tomorrow or later today).
+            PrayerAlertScheduler.scheduleAll(context)
         }
-
-        // Schedule the next occurrence (tomorrow or later today).
-        PrayerAlertScheduler.scheduleAll(context)
     }
 
     /**
@@ -161,13 +185,16 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         val appVibOnly = com.example.utils.NotifPrefs.vibrationOnly(context)
         val appVib = com.example.utils.NotifPrefs.vibration(context)
         if (own) {
-            val silent = if (isIqama) PrayerAlertStore.soundMode(context, prayer) == PrayerAlertStore.SOUND_NOTIFY_ONLY
+            // 4.0: silence now has two shapes - "no sound + vibration" and a fully silent
+            // notification - so the channel takes both values from the prayer's own mode.
+            val mode = PrayerAlertStore.soundMode(context, prayer)
+            val silent = if (isIqama) mode == PrayerAlertStore.SOUND_NOTIFY_ONLY || mode == PrayerAlertStore.SOUND_SILENT
             else PrayerAlertStore.alertSilent(context, prayer)
             val tone = if (silent) "" else if (isIqama) appTone else PrayerAlertStore.alertTone(context, prayer)
             return com.example.utils.NotifPrefs.configureChannel(
                 context, nm, channel, tone,
                 PrayerAlertStore.alertVibrate(context, prayer),
-                if (silent) true else PrayerAlertStore.alertVibOnly(context, prayer)
+                PrayerAlertStore.alertVibOnly(context, prayer)
             )
         }
         return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly)

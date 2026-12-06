@@ -56,9 +56,13 @@ def launch():
     time.sleep(8)
 
 
+def devnow():
+    return int(adb('shell', 'date', '+%s').strip().splitlines()[-1]) * 1000
+
+
 def pair_now(tag):
     """the (early, adhan) pair armed for the next prayer, 10 min apart"""
-    now = int(time.time() * 1000)
+    now = devnow()
     fut = [e for e in epochs(dump_alarms(tag)) if e > now + 30000]
     for i in range(len(fut) - 1):
         if fut[i + 1] - fut[i] == 600000:
@@ -102,7 +106,7 @@ for f, v in [('app_prefs', app), ('fajr_prefs', faj), ('prayer_alerts', pa)]:
                  f"chmod 660 {folder}/{f}.xml; restorecon -R {folder}")
 
 # ---------- day 1 ----------
-set_clock(int(time.time() * 1000) // 86400000 * 86400000 + 9 * 3600000)  # 09:00 today, before Dhuhr
+set_clock(int(time.time() * 1000) // 86400000 * 86400000 + 8 * 3600000)  # 09:00 today, before Dhuhr
 launch()
 p1 = pair_now('day1')
 check('day1 early+adhan pair armed 10 min apart', p1 is not None, str(p1))
@@ -122,7 +126,7 @@ if p1:
     check('day1 early alarm consumed', not any(abs(e - e1) < 61000 for e in epochs(dump_alarms('day1-after'))))
 
 # ---------- day 2 ----------
-day2 = (int(time.time() * 1000) // 86400000 + 1) * 86400000 + 9 * 3600000
+day2 = (int(time.time() * 1000) // 86400000 + 1) * 86400000 + 8 * 3600000
 set_clock(day2)
 launch()
 p2 = pair_now('day2')

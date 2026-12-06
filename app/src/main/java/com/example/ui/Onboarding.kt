@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import com.example.ui.oneui.OneUIRadio
 import com.example.ui.oneui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -276,7 +277,7 @@ object Onboarding {
                 .clickable(onClick = onClick).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RadioButton(selected = selected, onClick = null)
+            OneUIRadio(selected = selected, onClick = null)
             Spacer(Modifier.width(12.dp))
             Text(label, color = cs.onSurface, fontSize = 18.sp, modifier = Modifier.weight(1f))
         }
@@ -294,7 +295,7 @@ object Onboarding {
                 .clickable(onClick = onClick).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RadioButton(selected = selected, onClick = null)
+            OneUIRadio(selected = selected, onClick = null)
             Spacer(Modifier.width(12.dp))
             Icon(icon, contentDescription = null, tint = cs.onSurface, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))

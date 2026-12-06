@@ -40,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import com.example.ui.oneui.OneUIRadio
 import com.example.ui.oneui.Text
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -240,11 +241,13 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                 }
                 if (prayer != 1) {
                     Spacer(Modifier.height(8.dp))
-                    val dndGranted = remember(tick) {
-                        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        nm.isNotificationPolicyAccessGranted
-                    }
+                    // 4.0: the switch needs the DND access permission. Until 4.0 the manifest never
+                    // declared it, so the app was missing from the system list and the switch could
+                    // never be turned on. Now the state is read here, the reason is explained inside
+                    // the app first, and the system page opens on this app's own toggle.
+                    val dndGranted = remember(tick) { com.example.utils.NotificationAccess.granted(context) }
                     val dndOn = remember(tick) { PrayerAlertStore.autoDnd(context, prayer) }
+                    var askDnd by remember { mutableStateOf(false) }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -252,21 +255,35 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(L10n.t(S.AutoDnd), color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                            Text(L10n.t(S.AutoDndSub), modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+                            Text(
+                                if (dndGranted) L10n.t(S.AutoDndSub) else L10n.t(S.AutoDndNeedsPerm),
+                                modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp
+                            )
                         }
                         OneUISwitch(dndOn && dndGranted, { want ->
-                            if (want && !dndGranted) {
-                                try {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                } catch (t: Throwable) { android.util.Log.w("PrayerAlertDialog", "operation failed", t) }
-                            } else {
+                            if (want && !dndGranted) askDnd = true
+                            else {
                                 PrayerAlertStore.setAutoDnd(context, prayer, want)
                                 changed()
                             }
                         })
+                    }
+                    if (askDnd) {
+                        OneUIDialog(
+                            title = L10n.t(S.PermDndTitle),
+                            onDismiss = { askDnd = false },
+                            onConfirm = {
+                                askDnd = false
+                                com.example.utils.NotificationAccess.open(context)
+                            },
+                            confirmText = L10n.t(S.PermAllow),
+                            dismissText = L10n.t(S.PermNotNow)
+                        ) {
+                            Text(
+                                L10n.t(S.PermDndBody),
+                                color = cs.onSurfaceVariant, fontSize = 15.sp, lineHeight = 24.sp
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -290,35 +307,46 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                 SoundOptionRow(
                     selected = mode == PrayerAlertStore.SOUND_FOLLOW,
                     title = L10n.t(S.PrayerSoundFollow),
-                    subtitle = L10n.t(S.PrayerSoundFollowNow).format(appSoundSummary(context)),
+                    subtitle = appSoundSummary(context),
                     onClick = { PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_FOLLOW); changed() }
                 )
+                // 4.0 (his approved sheet): four choices, each one saying in plain words what it does.
+                // The custom ringtone is not a line of its own any more: it is a small button on the
+                // tone row that names the tone in use and opens the device picker.
                 SoundOptionRow(
-                    selected = mode == PrayerAlertStore.SOUND_CUSTOM,
-                    title = L10n.t(S.PrayerSoundCustom),
-                    subtitle = customTitle ?: L10n.t(S.PrayerSoundPick),
-                    onClick = {
-                        PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_CUSTOM)
-                        changed()
-                        pickRingtone()
+                    selected = mode == PrayerAlertStore.SOUND_TONE_VIBRATE || mode == PrayerAlertStore.SOUND_CUSTOM,
+                    title = L10n.t(S.PrayerSoundToneVibrate),
+                    subtitle = L10n.t(S.PrayerSoundToneVibrateSub),
+                    onClick = { PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_TONE_VIBRATE); changed() },
+                    trailing = {
+                        Text(
+                            if (customTitle != null) L10n.t(S.PrayerSoundToneChipFmt).format(customTitle)
+                            else L10n.t(S.PrayerSoundToneChip),
+                            color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(cs.primary.copy(alpha = 0.12f))
+                                .plainClickable {
+                                    PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_TONE_VIBRATE)
+                                    changed()
+                                    pickRingtone()
+                                }
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                        )
                     }
                 )
                 SoundOptionRow(
                     selected = mode == PrayerAlertStore.SOUND_NOTIFY_ONLY,
-                    title = L10n.t(S.PrayerSoundNotifyOnly),
-                    subtitle = L10n.t(S.PrayerSoundNotifyOnlySub),
+                    title = L10n.t(S.PrayerSoundVibrateOnly),
+                    subtitle = L10n.t(S.PrayerSoundVibrateOnlySub),
                     onClick = { PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_NOTIFY_ONLY); changed() }
                 )
-                if (mode == PrayerAlertStore.SOUND_CUSTOM) {
-                    Text(
-                        L10n.t(S.PrayerSoundChange),
-                        color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .plainClickable { pickRingtone() }
-                            .padding(6.dp)
-                    )
-                }
+                SoundOptionRow(
+                    selected = mode == PrayerAlertStore.SOUND_SILENT,
+                    title = L10n.t(S.PrayerSoundSilentRow),
+                    subtitle = L10n.t(S.PrayerSoundSilentRowSub),
+                    onClick = { PrayerAlertStore.setSoundMode(context, prayer, PrayerAlertStore.SOUND_SILENT); changed() }
+                )
 
             }
         }
@@ -337,7 +365,7 @@ private fun AlertModeRow(selected: Boolean, icon: ImageVector, title: String, on
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        OneUIRadio(selected = selected, onClick = onClick)
         Icon(icon, null, tint = cs.primary)
         Spacer(Modifier.width(8.dp))
         Text(title, color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
@@ -361,7 +389,13 @@ private fun RoundBtn(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
 
 /** One of the three sound choices: a radio row with the value it resolves to underneath. */
 @Composable
-private fun SoundOptionRow(selected: Boolean, title: String, subtitle: String?, onClick: () -> Unit) {
+private fun SoundOptionRow(
+    selected: Boolean,
+    title: String,
+    subtitle: String?,
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null
+) {
     val cs = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -372,7 +406,7 @@ private fun SoundOptionRow(selected: Boolean, title: String, subtitle: String?, 
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        OneUIRadio(selected = selected, onClick = onClick)
         Column(Modifier.weight(1f)) {
             Text(title, color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (subtitle != null) {
@@ -382,25 +416,30 @@ private fun SoundOptionRow(selected: Boolean, title: String, subtitle: String?, 
                     color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp
                 )
             }
+            if (trailing != null) {
+                Spacer(Modifier.width(8.dp))
+                trailing()
+            }
         }
     }
 }
 
 /** What "follow the app settings" plays right now, so the choice is never a guess. */
 private fun appSoundSummary(context: Context): String {
-    // 3.7.0 (his mark-up of the sheet): name the sound the app is configured with, not what the
-    // channel would fall back to. While a recording is not bundled yet the line names the adhan
-    // that is selected even though the default tone is what plays; he accepted that trade.
-    // 3.7.1: the line must read the alert mode exactly as Settings > نمط التنبيه shows it. It used to
-    // say "بدون صوت" for vibration-only (a different word for the same mode) and, for the silent
-    // notification mode, fell through and named the adhan that would not play.
-    when (com.example.utils.NotifPrefs.alertMode(context)) {
-        com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY -> return L10n.t(S.NotifModeVibrate)
-        com.example.utils.NotifPrefs.MODE_SILENT -> return L10n.t(S.NotifModeSilent)
+    // 4.0 (his note): the line used to be the bare fragment «يتبع: تكبير», which read as "follows:
+    // takbir" and never said the alert mode. It is one sentence now, naming the sound AND what the
+    // app will do, so the row cannot be misread.
+    val modeLabel = when (com.example.utils.NotifPrefs.alertMode(context)) {
+        com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY -> return L10n.t(S.PrayerSoundFollowVibOnly)
+        com.example.utils.NotifPrefs.MODE_SILENT -> return L10n.t(S.PrayerSoundFollowSilent)
+        else -> L10n.t(S.NotifModeSound)
     }
     val id = com.example.utils.AdhanSounds.selected(context)
-    if (id == com.example.utils.AdhanSounds.CUSTOM) return L10n.t(S.PrayerSoundCustomApp)
-    if (com.example.utils.AdhanSounds.takbirOnly(context, id)) return L10n.t(S.PrayerSoundTakbir)
-    return com.example.utils.AdhanSounds.label(context, id)
+    val sound = when {
+        id == com.example.utils.AdhanSounds.CUSTOM -> L10n.t(S.PrayerSoundCustomApp)
+        com.example.utils.AdhanSounds.takbirOnly(context, id) -> L10n.t(S.AdhanTakbirOnly)
+        else -> com.example.utils.AdhanSounds.label(context, id)
+    }
+    return L10n.t(S.PrayerSoundFollowDetailFmt).format(sound, modeLabel)
 }
 
