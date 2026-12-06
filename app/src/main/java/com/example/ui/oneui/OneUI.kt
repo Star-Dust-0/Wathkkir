@@ -429,7 +429,7 @@ fun OneUIRow(
             .heightIn(min = 64.dp)
             // 4.0 (his note): the trailing value keeps a wider end inset so it is never glued to the
             // card edge; the leading inset stays 16dp so every row keeps its icon column.
-            .padding(start = 16.dp, end = 24.dp, vertical = if (summary != null) 14.dp else 12.dp),
+            .padding(start = 16.dp, end = 24.dp, top = if (summary != null) 14.dp else 12.dp, bottom = if (summary != null) 14.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leading != null) {
