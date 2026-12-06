@@ -45,8 +45,10 @@ def find(desc=None, text=None):
 
 
 def shot(name):
-    (out / (name + '.png')).write_bytes(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=40))
+    # Dump the hierarchy first: it is the slow call, so the pixels are taken once the sheet is
+    # certainly on screen (an early screencap caught the home screen while the sheet was animating in).
     (out / (name + '.xml')).write_text(tree())
+    (out / (name + '.png')).write_bytes(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=40))
 
 
 adb('wait-for-device'); adb('root'); time.sleep(3); adb('wait-for-device')
@@ -93,7 +95,12 @@ check('dhuhr bell found', b is not None, b)
 if b:
     cx, cy = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
     adb('shell', 'input', 'swipe', str(cx), str(cy), str(cx), str(cy), '900')
-    time.sleep(2)
+    # wait until the sheet really is on screen before capturing it
+    for _ in range(8):
+        if any(t in ('الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء') for t, d, b in nodes()):
+            break
+        time.sleep(1)
+    time.sleep(1)
     shot('sheet')
     tt = [t for t, d, _ in nodes()]
     check('sheet opened on a prayer', any(t in ('الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء') for t in tt), tt[:14])
