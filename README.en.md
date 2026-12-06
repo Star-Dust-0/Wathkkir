@@ -56,20 +56,23 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 
 ## 🆕 New in 4.0
 
-### New features
+### New
 
 - **Iqama gap for each prayer**: set the time between the adhan and the iqama for each prayer separately, from Settings → Location and times → Iqama gap, 0 to 60 minutes. Zero means no iqama for that prayer. Sunrise has no iqama, and Friday Dhuhr stays without one.
-- **A clearer prayer alert sheet**: the bell now sits beside the prayer name in the sheet header, the first row reads "Adhan sound notification", and the tone button lines up with the switches.
 - **App permissions page**: one page listing every permission the app asks for, with its state and a short explanation, opened from Settings.
+
+### Improvements
+
+- **A clearer prayer alert sheet**: the bell now sits beside the prayer name in the sheet header, the first row reads "Adhan sound notification", and the tone button lines up with the switches.
 - **"Location and times" header** in Settings instead of "Location".
+- **Bottom spacing**: a wider bottom inset and a reserved navigation slot, so the last item no longer touches the edge.
+- **Selection mark in the adhan sound list**: the check mark for the chosen sound is green; every other selection in the app is unchanged.
 
 ### Fixes
 
 - **Pre-adhan reminder**: it could fail to arrive. The cause is fixed; it now arrives on the same day and on later days after rescheduling.
 - **"Choose country and city"**: the row now opens the city list as it should.
 - **"Auto silent during prayer"**: now works after fixing the access permission, explains the reason before asking, and is requested on first launch.
-- **Bottom spacing**: a wider bottom inset and a reserved navigation slot, so the last item no longer touches the edge.
-- **Selection mark in the adhan sound list**: the check mark for the chosen sound is green; every other selection in the app is unchanged.
 
 ## 🆕 New in 3.8
 

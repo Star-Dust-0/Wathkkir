@@ -53,24 +53,40 @@ the same points in the same order (below).
 
 ### ما الجديد في الإصدار 4.0
 
+**الإضافات**
+
 - **مهلة الإقامة لكل صلاة**: حدّد الفاصل بين الأذان والإقامة لكل صلاة على حدة من الإعدادات ← «الموقع والمواقيت» ← «مهلة الإقامة»، من 0 إلى 60 دقيقة. القيمة صفر تعني «بدون إقامة» لهذه الصلاة. الشروق ليس له إقامة، والجمعة بلا إقامة للظهر كما كان.
-- **نافذة تنبيه الصلاة أوضح**: الجرس أصبح بجوار اسم الصلاة في عنوان النافذة، ونص الصف الأول أصبح «إشعار صوت الأذان»، وزر النغمة في نفس عمود المفاتيح لتناسق الصفوف.
 - **صفحة «أذونات التطبيق»**: صفحة واحدة تجمع الأذونات التي يحتاجها التطبيق وحالتها، بشرح مختصر لكل واحدة، وتُفتح من الإعدادات.
+
+**التحسينات**
+
+- **نافذة تنبيه الصلاة أوضح**: الجرس أصبح بجوار اسم الصلاة في عنوان النافذة، ونص الصف الأول أصبح «إشعار صوت الأذان»، وزر النغمة في نفس عمود المفاتيح لتناسق الصفوف.
 - **هيدر «الموقع والمواقيت»** في الإعدادات بدل «الموقع».
-- **تنبيه ما قبل الأذان**: كان لا يصل في بعض الحالات. أُصلح السبب، وأصبح يصل في نفس اليوم وفي الأيام التالية بعد إعادة الجدولة.
-- **«اختر الدولة والمدينة»**: الصف أصبح يفتح قائمة المدن كما ينبغي.
-- **«الصامت التلقائي أثناء الصلاة»**: أصبح يعمل بعد إصلاح إذن الوصول، ويشرح سبب الإذن قبل فتحه، ويُطلب في أول تشغيل.
 - **مساحة أسفل الشاشات**: حافة سفلية أوسع وحجز مساحة لشريط التنقل، فلم يعد آخر عنصر يلتصق بالحافة.
 - **علامة الاختيار في صوت الأذان**: علامة الصح للصوت المختار أصبحت خضراء لتمييزها، وبقية الاختيارات في التطبيق كما كانت.
 
+**الإصلاحات**
+
+- **تنبيه ما قبل الأذان**: كان لا يصل في بعض الحالات. أُصلح السبب، وأصبح يصل في نفس اليوم وفي الأيام التالية بعد إعادة الجدولة.
+- **«اختر الدولة والمدينة»**: الصف أصبح يفتح قائمة المدن كما ينبغي.
+- **«الصامت التلقائي أثناء الصلاة»**: أصبح يعمل بعد إصلاح إذن الوصول، ويشرح سبب الإذن قبل فتحه، ويُطلب في أول تشغيل.
+
 ### Whats new is Version 4.0
 
+**New**
+
 - **Iqama gap for each prayer**: set the time between the adhan and the iqama for each prayer separately, from Settings → Location and times → Iqama gap, 0 to 60 minutes. Zero means no iqama for that prayer. Sunrise has no iqama, and Friday Dhuhr stays without one.
-- **A clearer prayer alert sheet**: the bell now sits beside the prayer name in the sheet header, the first row reads "Adhan sound notification", and the tone button lines up with the switches.
 - **App permissions page**: one page listing every permission the app asks for, with its state and a short explanation, opened from Settings.
+
+**Improvements**
+
+- **A clearer prayer alert sheet**: the bell now sits beside the prayer name in the sheet header, the first row reads "Adhan sound notification", and the tone button lines up with the switches.
 - **"Location and times" header** in Settings instead of "Location".
+- **Bottom spacing**: a wider bottom inset and a reserved navigation slot, so the last item no longer touches the edge.
+- **Selection mark in the adhan sound list**: the check mark for the chosen sound is green; every other selection in the app is unchanged.
+
+**Fixes**
+
 - **Pre-adhan reminder**: it could fail to arrive. The cause is fixed; it now arrives on the same day and on later days after rescheduling.
 - **"Choose country and city"**: the row now opens the city list as it should.
 - **"Auto silent during prayer"**: now works after fixing the access permission, explains the reason before asking, and is requested on first launch.
-- **Bottom spacing**: a wider bottom inset and a reserved navigation slot, so the last item no longer touches the edge.
-- **Selection mark in the adhan sound list**: the check mark for the chosen sound is green; every other selection in the app is unchanged.
