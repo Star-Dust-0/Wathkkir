@@ -435,7 +435,7 @@ private fun OptionPickerDialog(title: String, options: List<String>, selected: I
             ) {
                 Text(label, color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 if (index == pending) {
-                    Icon(Icons.Outlined.Check, null, tint = cs.primary)
+                    Icon(Icons.Outlined.Check, null, tint = com.example.ui.theme.OneUIActiveGreen)
                 }
             }
         }

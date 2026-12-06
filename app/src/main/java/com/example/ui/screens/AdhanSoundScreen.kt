@@ -116,7 +116,7 @@ fun AdhanSoundScreen(onBack: () -> Unit) {
                             else -> null
                         },
                         titleColor = if (bundled) cs.onSurface else cs.onSurfaceVariant,
-                        leading = { OneUIIconBadge(if (isSelected) Icons.Outlined.Check else Icons.Outlined.VolumeUp) },
+                        leading = { OneUIIconBadge(if (isSelected) Icons.Outlined.Check else Icons.Outlined.VolumeUp, tint = if (isSelected) com.example.ui.theme.OneUIActiveGreen else cs.primary) },
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (bundled) {
