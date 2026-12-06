@@ -6,8 +6,8 @@ only produces an APK artifact, and publishing is a separate decision by the owne
 ## Branches
 
 - `main` holds the code of the last published release.
-- `release/<version>` is where a new version is prepared (now `release/4.0`, `versionName "4.0"`,
-  `versionCode 91`). Fixes and the CI scripts for that version land here first.
+- `release/<version>` is where a new version is prepared (now `release/4.0`, `versionName "4.0.1"`,
+  `versionCode 92`). Fixes and the CI scripts for that version land here first.
 - `hotfix/<version>` is cut from `main` to fix a released version.
 
 ## Adhan recordings are not in git
@@ -48,6 +48,48 @@ owner's go-ahead.
 2026-12-06, with the signed `Wathkkir-phone-4.0.apk` and `Wathkkir-watch-1.3.0.apk` attached.
 The release body starts with the Arabic section «ما الجديد في الإصدار 4.0» and then the English
 section «Whats new is Version 4.0», both carrying the same points in the same order (below).
+
+## Changelog published with 4.0.1
+
+### ما الجديد في الإصدار 4.0.1
+
+**الإصلاحات**
+
+- **تذكير ما قبل الأذان**: النص أصبح «اقتربت صلاة المغرب» بدل «تقترب المغرب (بعد 10 دقيقة)»، والعدّاد أصبح حيًّا داخل الإشعار يتحدّث كل دقيقة بدل رقم مجمّد، والنغمة أصبحت نغمة إشعار عادية بدل صوت الأذان.
+- **نغمة إشعار الإقامة**: نغمة إشعار عادية على قناة مستقلة بدل صوت الأذان.
+- **إشعار «تعذّر ضبط المنبّه الدقيق»**: أصبح على قناة إشعارات مستقلة بنغمة إشعار عادية.
+- **ظهور إشعار الإقامة ووضع عدم الإزعاج مفعّل**: إشعارا الأذان والإقامة يخترقان وضع عدم الإزعاج عند منح التطبيق صلاحية الوصول، فتظهر الإقامة والهاتف صامت.
+- **الصامت التلقائي أثناء الصلاة**: يقفل نفسه أوتوماتيك بعد 10 دقايق من الإقامة، ولا يمسّ وضعًا اختاره المستخدم بنفسه، ويعمل بشكل صحيح بعد إعادة تشغيل الجهاز.
+- **طلب صلاحية عدم الإزعاج على Honor وHuawei**: لم تعد تظهر شاشة سوداء؛ التطبيق يتحقق من كل صفحة قبل فتحها وينتقل إلى البديل المناسب.
+- **اتجاه النص في الإشعارات**: كل إشعارات التطبيق تظهر باتجاه من اليمين عندما تكون لغة التطبيق عربي، حتى لو كانت لغة الهاتف إنجليزية.
+
+**التحسينات**
+
+- **سطر توضيحي تحت «صامت تلقائي أثناء الصلاة»**: «يقفل أوتوماتيك بعد 10 دقايق من الإقامة»، وسطر يوضح أن إشعار الإقامة لا يظهر أثناء الصمت إذا لم تُمنح الصلاحية.
+
+### Whats new in Version 4.0.1
+
+**Fixes**
+
+- **Pre-adhan reminder**: the text now reads "اقتربت صلاة المغرب" instead of "تقترب المغرب (بعد 10 دقيقة)", the countdown is live inside the notification and ticks every minute instead of a frozen number, and it rings a notification tone instead of the adhan recording.
+- **Iqama notification tone**: a notification tone on its own channel instead of the adhan recording.
+- **"Exact alarm could not be set" notification**: now on its own notices channel with a notification tone.
+- **Iqama notification while Do Not Disturb is on**: the adhan and iqama notifications break through Do Not Disturb when the app has the access, so the iqama shows while the phone is silent.
+- **Auto silence during prayer**: switches itself off 10 minutes after the iqama, never touches a mode the user chose by hand, and still ends correctly after a reboot.
+- **Asking for the Do Not Disturb access on Honor and Huawei**: no more black screen; every page is checked before it opens and the app moves to the next one.
+- **Text direction in notifications**: every app notification lays out right to left when the app language is Arabic, even when the phone language is English.
+
+**Improvements**
+
+- **A line under "Auto silence during prayer"**: "Turns off by itself 10 minutes after the iqama", plus a line saying the iqama notification will not show while the phone is silent without the access.
+
+### تطبيق الساعة 1.3.0
+
+لا تغيير في تطبيق الساعة في هذا الإصدار: نفس نسخة 1.3.0 المرفقة مع 4.0.
+
+### Watch app 1.3.0
+
+The watch app is unchanged in this release: the same 1.3.0 shipped with 4.0.
 
 ## Changelog published with 4.0
 
