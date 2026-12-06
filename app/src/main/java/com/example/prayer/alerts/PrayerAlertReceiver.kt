@@ -222,7 +222,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly, bypass)
     }
 
-    private fun enableDnd(context: Context) = Companion.enableDnd(context)
+    private fun enableDnd(context: Context, offAt: Long) = Companion.enableDnd(context, offAt)
     private fun restoreDnd(context: Context) = Companion.restoreDnd(context)
 
     companion object {
