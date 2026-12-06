@@ -46,12 +46,23 @@ object PermissionFlow {
         val sp = remember { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
         // stage persisted in prefs so an activity recreation (e.g. after the system location prompt) resumes at the right step
         // 1 = location pending, 3 = finished (never asked again)
+        // 2 = Do Not Disturb access pending (4.0, asked once, in the same dialog style as the others)
+        fun dndPending() = !sp.getBoolean("perm_dnd_asked", false) && !com.example.utils.NotificationAccess.granted(ctx)
         fun initial(): Int {
-            if (sp.getInt("perm_stage", if (sp.getBoolean(KEY_DONE, false)) 3 else 1) >= 3) return 0
-            return if (!hasLocation(ctx)) 1 else 0
+            val locDone = sp.getInt("perm_stage", if (sp.getBoolean(KEY_DONE, false)) 3 else 1) >= 3
+            if (!locDone) return if (!hasLocation(ctx)) 1 else (if (dndPending()) 2 else 0)
+            return if (dndPending()) 2 else 0
         }
         var step by remember { mutableIntStateOf(initial().also { android.util.Log.i("PermFlow", "initial step=$it") }) }
-        fun finish() { sp.edit().putInt("perm_stage", 3).putBoolean(KEY_DONE, true).apply(); step = 0 }
+        fun finish() {
+            sp.edit().putInt("perm_stage", 3).putBoolean(KEY_DONE, true).apply()
+            step = if (dndPending()) 2 else 0
+        }
+        fun dndDone(open: Boolean) {
+            sp.edit().putBoolean("perm_dnd_asked", true).apply()
+            step = 0
+            if (open) com.example.utils.NotificationAccess.open(ctx)
+        }
         val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { finish() }
         val dir = if (L10n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(LocalLayoutDirection provides dir) {
@@ -65,6 +76,15 @@ object PermissionFlow {
                     confirmText = L10n.t(S.PermAllow),
                     dismissText = L10n.t(S.PermNotNow)
                 ) { Body(L10n.t(S.PermLocBody)) }
+            }
+            if (step == 2) {
+                OneUIDialog(
+                    title = L10n.t(S.PermDndTitle),
+                    onDismiss = { dndDone(false) },
+                    onConfirm = { dndDone(true) },
+                    confirmText = L10n.t(S.PermAllow),
+                    dismissText = L10n.t(S.PermNotNow)
+                ) { Body(L10n.t(S.PermDndBody)) }
             }
         }
     }

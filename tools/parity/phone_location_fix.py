@@ -69,7 +69,7 @@ def no_cached_fix(tag):
  d=adb('shell','dumpsys','location');(out/(tag+'-dumpsys-location.txt')).write_text(d)
  return 'last location=Location[' not in d
 
-APP='<map><string name="language">ar</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+APP='<map><string name="language">ar</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
 def fajr_xml(lat,lon,city='الزقازيق، مصر'):
  return f'<map><float name="latitude" value="{lat}"/><float name="longitude" value="{lon}"/><string name="city_name">{city}</string><string name="city_name_ar">{city}</string><string name="country_name">مصر</string><boolean name="use_current_location" value="true"/><int name="calculation_method" value="1"/></map>'
 

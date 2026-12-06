@@ -14,7 +14,7 @@ adb('shell','settings','put','global','auto_time','0');adb('shell','settings','p
 for name,pkg in [('original','com.wathakker.app'),('comparison','com.wathakker.app.compare')]:
  for place,lat,lon,city,expected in [('borg',30.8619,29.5845,'برج العرب الجديدة',['04:46','06:14','11:45','02:52','05:16','06:35']),('cairo',30.0444,31.2357,'القاهرة',['04:39','06:07','11:39','02:47','05:10','06:29'])]:
   adb('shell','am','force-stop',pkg);folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
-  app='<map><string name="language">ar</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+  app='<map><string name="language">ar</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
   fajr=f'<map><float name="latitude" value="{lat}"/><float name="longitude" value="{lon}"/><string name="city_name">{city}</string><string name="city_name_ar">{city}</string><string name="country_name">مصر</string><boolean name="use_current_location" value="false"/><int name="calculation_method" value="1"/><int name="asr_juristic" value="0"/><int name="high_lat_rule" value="3"/></map>'
   for f,x in [('app_prefs',app),('fajr_prefs',fajr)]:adb('shell',f"echo '{x}' > {folder}/{f}.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/{f}.xml; chmod 660 {folder}/{f}.xml; restorecon -R {folder}")
   (out/(name+'-'+place+'-saved-prefs.xml')).write_text(adb('shell','cat',folder+'/fajr_prefs.xml'))

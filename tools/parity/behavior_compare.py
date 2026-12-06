@@ -61,7 +61,7 @@ for name,pkg in [('original','com.wathakker.app'),('comparison','com.wathakker.a
    slug=f'{name}-{lang}-{dark}';adb('shell','am','force-stop',pkg)
    adb('shell','cmd','uimode','night',dark);adb('shell','date','103010002026.00')
    folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
-   xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+   xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
    adb('shell',f"echo '{xml}' > {folder}/app_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/app_prefs.xml; chmod 660 {folder}/app_prefs.xml; restorecon -R {folder}")
    adb('shell','am','start','-W','-n',f'{pkg}/com.example.MainActivity');time.sleep(5)
    shot(slug+'-prayer');check(slug+'-running',bool(adb('shell','pidof',pkg)))
