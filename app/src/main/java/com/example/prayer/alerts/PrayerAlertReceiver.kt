@@ -50,7 +50,13 @@ class PrayerAlertReceiver : BroadcastReceiver() {
 
         val isIqama = kind == PrayerAlertScheduler.KIND_IQAMA
         val isEarly = kind == PrayerAlertScheduler.KIND_EARLY
-        val baseId = if (isIqama) IQAMA_CHANNEL else ALERT_CHANNEL
+        // 4.0.1 (his report): the pre-adhan reminder used the ADHAN channel, so it rang with the adhan
+        // recording instead of a notification tone. It gets its own channel, like the iqama bell.
+        val baseId = when {
+            isIqama -> IQAMA_CHANNEL
+            isEarly -> EARLY_CHANNEL
+            else -> ALERT_CHANNEL
+        }
         // A prayer with its own tone/vibration gets its own channel, so it never touches the others.
         val channelBase = if (PrayerAlertStore.hasOverride(context, prayer)) baseId + "_p" + prayer else baseId
         val channelId = ensureChannel(context, nm, channelBase, prayer, prayerName)
@@ -68,18 +74,16 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         // MissingFormatArgumentException inside onReceive. The notification was never posted and the
         // reschedule at the end of onReceive never ran: the pre-adhan reminder could not arrive at
         // all, in any language, for the five prayers (sunrise used a plain string and worked).
-        val minutesLeft = if (isEarly && at > now) ((at - now + 59999L) / 60000L).toInt() else 0
+        // 4.0.1 (his report): the text said "تقترب المغرب (بعد 10 دقيقة)". Two problems: the
+        // sentence was wrong, and the minutes were a frozen snapshot that stopped being true the
+        // next minute. The reminder now always reads "اقتربت صلاة المغرب"; the live countdown is the
+        // notification's own chronometer (setUsesChronometer below), which ticks every second, so a
+        // minute-by-minute text would only duplicate it and cost a wakeup per minute.
         val text = try {
             if (isIqama) {
                 L10n.t(S.IqamaNowFmt).format(prayerName)
             } else if (isEarly) {
-                when {
-                    shuruq -> L10n.t(S.ShuruqApproaching)
-                    minutesLeft > 0 -> L10n.t(S.PrayerApproachingFmt).format(prayerName, minutesLeft)
-                    // The alarm fired after the adhan itself (a deferred alarm): remind anyway,
-                    // without a countdown, instead of dropping the notification silently.
-                    else -> L10n.t(S.PrayerApproachingLateFmt).format(prayerName)
-                }
+                if (shuruq) L10n.t(S.ShuruqApproaching) else L10n.t(S.PrayerApproachingLateFmt).format(prayerName)
             } else {
                 if (shuruq) L10n.t(S.ShuruqNow) else L10n.t(S.PrayerNowFmt).format(prayerName)
             }
@@ -168,8 +172,15 @@ class PrayerAlertReceiver : BroadcastReceiver() {
     internal fun ensureChannel(context: Context, nm: NotificationManager, channelId: String, prayer: Int, prayerName: String): String {
         if (Build.VERSION.SDK_INT < 26) return channelId
         val isIqama = channelId.startsWith(IQAMA_CHANNEL)
+        val isEarly = channelId.startsWith(EARLY_CHANNEL)
         val own = Regex(".*_p\\d$").matches(channelId)
-        val base = L10n.t(if (isIqama) S.IqamaReminder else S.AdhanReminder)
+        val base = L10n.t(
+            when {
+                isIqama -> S.IqamaReminder
+                isEarly -> S.NotifReminder
+                else -> S.AdhanReminder
+            }
+        )
         val name = if (own) "$base - $prayerName" else base
         val channel = NotificationChannel(
             channelId, name,
@@ -179,8 +190,10 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         // 3.7.0: a prayer with its own choice gets its own channel and follows it exactly - a custom
         // adhan, the app settings it follows, or silence. Channels without an own choice stay shared
         // and follow the app settings, so one prayer's custom adhan never leaks into the others.
+        // The adhan bell rings the chosen adhan recording. The iqama bell and the pre-adhan reminder
+        // are ordinary notifications: they take the app's notification tone, never an adhan file.
         val appTone = if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) ""
-        else if (isIqama) com.example.utils.NotifPrefs.tone(context)
+        else if (isIqama || isEarly) com.example.utils.NotifPrefs.tone(context)
         else com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
         val appVibOnly = com.example.utils.NotifPrefs.vibrationOnly(context)
         val appVib = com.example.utils.NotifPrefs.vibration(context)
@@ -190,7 +203,9 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             val mode = PrayerAlertStore.soundMode(context, prayer)
             val silent = if (isIqama) mode == PrayerAlertStore.SOUND_NOTIFY_ONLY || mode == PrayerAlertStore.SOUND_SILENT
             else PrayerAlertStore.alertSilent(context, prayer)
-            val tone = if (silent) "" else if (isIqama) appTone else PrayerAlertStore.alertTone(context, prayer)
+            // A prayer with its own adhan choice keeps it for the adhan bell only; its reminder and
+            // iqama bells stay on the notification tone.
+            val tone = if (silent) "" else if (isIqama || isEarly) appTone else PrayerAlertStore.alertTone(context, prayer)
             return com.example.utils.NotifPrefs.configureChannel(
                 context, nm, channel, tone,
                 PrayerAlertStore.alertVibrate(context, prayer),
@@ -206,6 +221,8 @@ class PrayerAlertReceiver : BroadcastReceiver() {
     companion object {
         const val ALERT_CHANNEL = "prayer_alerts_channel"
         const val IQAMA_CHANNEL = "iqama_reminders_channel"
+        /** 4.0.1: the pre-adhan reminder's own channel, so it rings a notification tone, not the adhan. */
+        const val EARLY_CHANNEL = "prayer_early_channel"
         private const val CHANNEL_PREFS = "bell_channels"
         internal const val DND_PREFS = "prayer_dnd_state"
         internal const val KEY_DND_BY_US = "dnd_enabled_by_app"
@@ -266,6 +283,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                 val r = PrayerAlertReceiver()
                 r.ensureChannel(context, nm, ALERT_CHANNEL, 0, "")
                 r.ensureChannel(context, nm, IQAMA_CHANNEL, 0, "")
+                r.ensureChannel(context, nm, EARLY_CHANNEL, 0, "")
                 for (p in 0..5) {
                     if (PrayerAlertStore.hasOverride(context, p)) {
                         val nameKey = when (p) {
@@ -274,9 +292,11 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                         }
                         r.ensureChannel(context, nm, ALERT_CHANNEL + "_p" + p, p, L10n.t(nameKey))
                         r.ensureChannel(context, nm, IQAMA_CHANNEL + "_p" + p, p, L10n.t(nameKey))
+                        r.ensureChannel(context, nm, EARLY_CHANNEL + "_p" + p, p, L10n.t(nameKey))
                     } else {
                         com.example.utils.NotifPrefs.deleteVariants(nm, ALERT_CHANNEL + "_p" + p, null)
                         com.example.utils.NotifPrefs.deleteVariants(nm, IQAMA_CHANNEL + "_p" + p, null)
+                        com.example.utils.NotifPrefs.deleteVariants(nm, EARLY_CHANNEL + "_p" + p, null)
                     }
                 }
             } catch (t: Throwable) { android.util.Log.e("NotifPrefs", "prayer channels failed", t) }
