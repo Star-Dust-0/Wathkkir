@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.MoreTime
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.TextFields
@@ -68,7 +69,8 @@ fun SettingsScreen(
     onNavigateToWatch: (() -> Unit)? = null,
     onNavigateToAdhanSound: (() -> Unit)? = null,
     onNavigateToNotifMode: (() -> Unit)? = null,
-    onNavigateToAppPermissions: (() -> Unit)? = null
+    onNavigateToAppPermissions: (() -> Unit)? = null,
+    onNavigateToIqamaGrace: (() -> Unit)? = null
 ) {
     val contextApp = LocalContext.current.applicationContext
     val vibration by viewModel.vibrationEnabled.collectAsState()
@@ -124,6 +126,7 @@ fun SettingsScreen(
         onFajr = onNavigateToFajr,
         onLocation = onNavigateToLocation,
         onOptionalTimes = onNavigateToOptionalTimes,
+        onIqamaGrace = onNavigateToIqamaGrace,
         onHijriConverter = onNavigateToHijriConverter,
         onPickTheme = { showThemePicker = true },
         onLockWidgets = { showLockWidgets = true },
@@ -226,6 +229,7 @@ fun SettingsContent(
     onFajr: (() -> Unit)? = null,
     onLocation: (() -> Unit)? = null,
     onOptionalTimes: (() -> Unit)? = null,
+    onIqamaGrace: (() -> Unit)? = null,
     onHijriConverter: (() -> Unit)? = null,
     onPickTheme: () -> Unit = {},
     onLockWidgets: () -> Unit = {},
@@ -253,6 +257,17 @@ fun SettingsContent(
                             leading = { OneUIIconBadge(Icons.Outlined.MoreTime) },
                             trailing = { ChevronIcon() },
                             onClick = onOptionalTimes
+                        )
+                    }
+                    // 4.0 (his decision): «مهلة الإقامة» sits third in the same card.
+                    if (onIqamaGrace != null) {
+                        OneUIDivider(70.dp)
+                        OneUIRow(
+                            title = L10n.t(S.IqamaGraceTitle),
+                            summary = L10n.t(S.IqamaGraceSub),
+                            leading = { OneUIIconBadge(Icons.Outlined.AccessTime) },
+                            trailing = { ChevronIcon() },
+                            onClick = onIqamaGrace
                         )
                     }
                 }

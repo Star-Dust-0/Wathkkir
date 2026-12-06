@@ -90,6 +90,7 @@ enum class S {
     PermInstallWhy,
     AppPermsRowSummary,
     LocSettingsSection,
+    IqamaGraceTitle, IqamaGraceSub, IqamaGraceNote, IqamaNone, IqamaMinutesFmt, IqamaMore, IqamaLess,
     PermDndWhy,
     PermLocWhy
 }
