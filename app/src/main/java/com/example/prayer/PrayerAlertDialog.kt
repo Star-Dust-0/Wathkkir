@@ -415,10 +415,12 @@ private fun SoundOptionRow(
                     color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp
                 )
             }
-            if (trailing != null) {
-                Spacer(Modifier.width(8.dp))
-                trailing()
-            }
+        }
+        // 4.0 (his note): the tone button sits in the switch column, on the same left edge as every
+        // switch above it and centred on the row, instead of hanging under the subtitle text.
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
         }
     }
 }
