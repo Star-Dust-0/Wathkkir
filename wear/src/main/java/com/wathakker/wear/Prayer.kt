@@ -67,8 +67,8 @@ object Prayer {
     /** One prayer's iqama window: [prayer] is the adhan slot, [at] is the iqama time. */
     data class Iqama(val prayer: Slot, val at: Long)
 
-    /** Iqama offsets in minutes after adhan, matching the phone app (WidgetUpdater.iqamaOffsets); Friday Dhuhr excluded. */
-    private val iqamaMin = mapOf(0 to 25, 2 to 20, 3 to 20, 4 to 10, 5 to 20)
+    /** 4.0: the gap comes from the phone (see [IqamaSync]); defaults apply when it is absent. */
+    fun iqamaMinutes(c: Context, prayer: Int): Int = IqamaSync.minutes(c, prayer)
 
     /** The active iqama window at [now], if any: after an adhan and until its iqama time. */
     fun iqamaNow(c: Context, now: Long = System.currentTimeMillis()): Iqama? {
@@ -76,7 +76,8 @@ object Prayer {
         for (off in -1..0) {
             for (sl in day(c, off, now)) {
                 if (sl.id == 1 || sl.at > now) continue
-                val mins = iqamaMin[sl.id] ?: continue
+                val mins = iqamaMinutes(c, sl.id)
+                if (mins <= 0) continue
                 cal.timeInMillis = sl.at
                 if (sl.id == 2 && cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) continue
                 val iq = sl.at + mins * 60000L
