@@ -40,6 +40,11 @@ android {
   lint { abortOnError = false }
 }
 
+// Print each unit test as it runs, so a green CI run shows which tests executed.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  testLogging { events("passed", "failed", "skipped") }
+}
+
 tasks.withType<JavaCompile>().configureEach {
   options.compilerArgs.addAll(listOf("-Xlint:none"))
 }
