@@ -1,0 +1,22 @@
+[
+  {
+    "name": "install app",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "install host",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "day1 early+adhan pair armed 10 min apart",
+    "passed": false,
+    "detail": "None"
+  },
+  {
+    "name": "day2 early+adhan pair armed 10 min apart",
+    "passed": false,
+    "detail": "None"
+  }
+]

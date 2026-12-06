@@ -110,44 +110,77 @@ object PrayerAlertStore {
     }
 
     // 3.7.0 (his request): every prayer picks its own sound behaviour, following the app by default.
-    // SOUND_FOLLOW = whatever Settings has now, SOUND_CUSTOM = a ringtone from the device,
-    // SOUND_NOTIFY_ONLY = no sound at all, vibration still governed by the switch under it.
+    // 4.0 (his approved sheet): the choices are the four the mockup drew, and each one says in plain
+    // words what it does:
+    //   SOUND_FOLLOW        - whatever Settings > Notifications has right now
+    //   SOUND_TONE_VIBRATE  - the adhan tone with vibration, whatever the app mode is
+    //   SOUND_NOTIFY_ONLY   - no sound, vibration on
+    //   SOUND_SILENT        - a silent notification, no sound and no vibration
+    // SOUND_CUSTOM is the 3.7 ringtone-from-the-device choice; it keeps its stored value and its
+    // behaviour until he decides where it lives in the new sheet.
     const val SOUND_FOLLOW = 0
     const val SOUND_CUSTOM = 1
     const val SOUND_NOTIFY_ONLY = 2
+    const val SOUND_TONE_VIBRATE = 3
+    const val SOUND_SILENT = 4
     private const val SILENT = "silent"
+    private const val K_SOUND_MIGRATED_40 = "sound_mode_v40"
+
+    /** 4.0: "notification only" used to stay silent when the app mode was silent, so those prayers
+     *  become the explicit silent choice once, and the sheet can then say "no sound + vibration"
+     *  without lying to them. Nothing else changes for an existing install. */
+    private fun migrateSoundModes(context: Context) {
+        val s = p(context)
+        if (s.getBoolean(K_SOUND_MIGRATED_40, false)) return
+        val e = s.edit()
+        if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) {
+            for (pr in 0..5) {
+                if (s.getInt("sound_mode_$pr", SOUND_FOLLOW) == SOUND_NOTIFY_ONLY) e.putInt("sound_mode_$pr", SOUND_SILENT)
+            }
+        }
+        e.putBoolean(K_SOUND_MIGRATED_40, true).apply()
+    }
 
     fun soundMode(context: Context, prayer: Int): Int {
         val s = p(context)
         // 3.3.0 installs that already had a per-prayer ringtone read as "custom", not as following.
         if (!s.contains("sound_mode_$prayer") && s.getString("tone_ov_$prayer", null) != null) return SOUND_CUSTOM
-        return s.getInt("sound_mode_$prayer", SOUND_FOLLOW).coerceIn(SOUND_FOLLOW, SOUND_NOTIFY_ONLY)
+        migrateSoundModes(context)
+        return s.getInt("sound_mode_$prayer", SOUND_FOLLOW).coerceIn(SOUND_FOLLOW, SOUND_SILENT)
     }
 
     fun setSoundMode(context: Context, prayer: Int, mode: Int) {
-        p(context).edit().putInt("sound_mode_$prayer", mode.coerceIn(SOUND_FOLLOW, SOUND_NOTIFY_ONLY)).apply()
+        migrateSoundModes(context)
+        p(context).edit().putInt("sound_mode_$prayer", mode.coerceIn(SOUND_FOLLOW, SOUND_SILENT)).apply()
         PrayerAlertReceiver.refreshChannels(context)
     }
 
     /** The tone this prayer's adhan alert plays: "" = the app notification tone, "silent" = no sound at all. */
     fun alertTone(context: Context, prayer: Int): String = when (soundMode(context, prayer)) {
-        SOUND_NOTIFY_ONLY -> SILENT
+        SOUND_NOTIFY_ONLY, SOUND_SILENT -> SILENT
         SOUND_CUSTOM -> toneOverride(context, prayer)?.let { if (it == "default") "" else it }
             ?: com.example.utils.NotifPrefs.tone(context)
+        SOUND_TONE_VIBRATE -> toneOverride(context, prayer)?.let { if (it == "default") "" else it }
+            ?: com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
         else -> if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) SILENT
         else toneOverride(context, prayer)?.let { if (it == "default") "" else it }
             ?: com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
     }
 
-    /** No sound, vibration on: this prayer is set to notification only, or the app is in vibration mode. */
-    fun alertVibOnly(context: Context, prayer: Int): Boolean =
-        alertVibrate(context, prayer) &&
-            (soundMode(context, prayer) == SOUND_NOTIFY_ONLY ||
-                com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY)
+    /** No sound, vibration on: this prayer is set to notification only, or it follows a vibration-only app mode. */
+    fun alertVibOnly(context: Context, prayer: Int): Boolean = when (soundMode(context, prayer)) {
+        SOUND_NOTIFY_ONLY -> true
+        SOUND_SILENT, SOUND_TONE_VIBRATE -> false
+        else -> alertVibrate(context, prayer) &&
+            com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY
+    }
 
-    /** Vibration now comes from the app-wide notification mode, unless that mode is silent. */
-    fun alertVibrate(context: Context, prayer: Int): Boolean =
-        com.example.utils.NotifPrefs.alertMode(context) != com.example.utils.NotifPrefs.MODE_SILENT
+    /** Vibration: the prayer's own choice first, then the app-wide notification mode. */
+    fun alertVibrate(context: Context, prayer: Int): Boolean = when (soundMode(context, prayer)) {
+        SOUND_SILENT -> false
+        SOUND_NOTIFY_ONLY, SOUND_TONE_VIBRATE -> true
+        else -> com.example.utils.NotifPrefs.alertMode(context) != com.example.utils.NotifPrefs.MODE_SILENT
+    }
 
     /** true when this prayer is set to stay silent. */
     fun alertSilent(context: Context, prayer: Int): Boolean = alertTone(context, prayer) == SILENT
