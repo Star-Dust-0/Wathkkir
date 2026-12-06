@@ -41,6 +41,7 @@ class ReminderNotificationTest {
     fun setUp() {
         app.getSharedPreferences("app_prefs", Context.MODE_PRIVATE).edit().putString("language", "ar").commit()
         for (p in 0..5) PrayerAlertStore.setEnabled(app, p, true)
+        shadowOf(nm()).setNotificationPolicyAccessGranted(true)
     }
 
     /** Fires one bell. The reschedule in onReceive's finally block is not what this test checks. */
@@ -97,7 +98,7 @@ class ReminderNotificationTest {
             "the chronometer must count down, not up",
             reminder.extras.getBoolean(NotificationCompat.EXTRA_CHRONOMETER_COUNT_DOWN, false)
         )
-        assertEquals(at, reminder.extras.getLong(Notification.EXTRA_WHEN, -1L))
+        assertEquals(at, reminder.`when`)
     }
 
     @Test
@@ -116,6 +117,10 @@ class ReminderNotificationTest {
         val reminderChannel = nm().getNotificationChannel(reminder.channelId)
         assertNotNull("the reminder channel was not created", reminderChannel)
         assertNoAdhanRecording(reminderChannel, "the pre-adhan reminder channel")
+        assertFalse(
+            "the pre-adhan reminder must not break a silence the user chose",
+            reminderChannel.canBypassDnd()
+        )
 
         // The adhan bell keeps the adhan channel, and it takes the reminder's place.
         fire(4, PrayerAlertScheduler.KIND_ADHAN, System.currentTimeMillis())
@@ -136,6 +141,10 @@ class ReminderNotificationTest {
         val channel = nm().getNotificationChannel(iqama.channelId)
         assertNotNull("the iqama channel was not created", channel)
         assertNoAdhanRecording(channel, "the iqama bell channel")
+        assertTrue(
+            "with the DND access granted, the iqama bell must break through DND",
+            channel.canBypassDnd()
+        )
     }
 
     @Test
