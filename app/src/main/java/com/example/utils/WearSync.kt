@@ -2,6 +2,7 @@ package com.example.utils
 
 import android.content.Context
 import com.example.fajr.data.FajrPreferences
+import com.example.lockwidgets.IqamaMinutes
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 
@@ -27,9 +28,13 @@ object WearSync {
             val city = p.cityName
             val h24 = is24h(app)
             val lang = app.getSharedPreferences("app_prefs", Context.MODE_PRIVATE).getString("language", "ar") ?: "ar"
+            // 4.0: the per-prayer iqama gap travels with the location item, so the watch counts the
+            // same gap the phone shows. An older watch simply ignores the extra key.
+            IqamaMinutes.load(app)
+            val iqama = (0..5).joinToString(",") { IqamaMinutes.get(it).toString() }
             // Skip the urgent Data Layer hand-off when nothing changed; the payload used to carry an
             // ever-changing timestamp, which forced an urgent sync on every app open.
-            val signature = "$lat|$lon|$city|$h24|$lang"
+            val signature = "$lat|$lon|$city|$h24|$lang|$iqama"
             val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (prefs.getString("last_sig", null) == signature) {
                 onDone?.invoke(true)
@@ -41,6 +46,7 @@ object WearSync {
             req.dataMap.putString("city", city)
             req.dataMap.putBoolean("h24", h24)
             req.dataMap.putString("lang", lang)
+            req.dataMap.putString("iqama", iqama)
             req.dataMap.putLong("ts", System.currentTimeMillis())
             Wearable.getDataClient(app).putDataItem(req.asPutDataRequest().setUrgent())
                 .addOnSuccessListener {

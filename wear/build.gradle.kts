@@ -11,8 +11,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 30
     targetSdk = 36
-    versionCode = 75
-    versionName = "1.2.1"
+    versionCode = 76
+    versionName = "1.3.0"
   }
 
   signingConfigs {
@@ -61,4 +61,6 @@ dependencies {
   implementation("com.google.android.gms:play-services-wearable:19.0.0")
   implementation("androidx.wear.tiles:tiles-renderer:1.4.1")
   implementation("androidx.wear.watchface:watchface-complications-rendering:1.2.1")
+  // 4.0: the iqama sync parser is unit-tested in CI (:wear:testDebugUnitTest).
+  testImplementation(libs.junit)
 }
