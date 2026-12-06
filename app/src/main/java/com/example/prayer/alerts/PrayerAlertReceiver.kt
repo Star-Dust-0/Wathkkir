@@ -154,7 +154,8 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             if (kind == PrayerAlertScheduler.KIND_ADHAN) nm.cancel(400 + prayer + PrayerAlertScheduler.KIND_EARLY * 10)
             nm.notify(400 + prayer + kind * 10, notification)
             if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.autoDnd(context, prayer)) {
-                enableDnd(context)
+                // DND stays on through the iqama and switches itself off 10 minutes later.
+                enableDnd(context, PrayerAlertScheduler.dndOffAt(context, prayer, now))
             }
         } catch (t: Throwable) {
             android.util.Log.w("PrayerAlertReceiver", "posting the alert failed (kind=$kind prayer=$prayer)", t)
@@ -195,6 +196,11 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         val appTone = if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) ""
         else if (isIqama || isEarly) com.example.utils.NotifPrefs.tone(context)
         else com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
+        // 4.0.1 (his report): with DND on, the iqama bell never appeared. The adhan and iqama bells
+        // ask to bypass DND, which Android honours only when the app holds the notification policy
+        // access (the same permission the auto-silence option needs). The pre-adhan reminder stays a
+        // quiet notification: it is not a prayer bell and must not break a silence the user chose.
+        val bypass = !isEarly && com.example.utils.NotificationAccess.granted(context)
         val appVibOnly = com.example.utils.NotifPrefs.vibrationOnly(context)
         val appVib = com.example.utils.NotifPrefs.vibration(context)
         if (own) {
@@ -209,10 +215,11 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             return com.example.utils.NotifPrefs.configureChannel(
                 context, nm, channel, tone,
                 PrayerAlertStore.alertVibrate(context, prayer),
-                PrayerAlertStore.alertVibOnly(context, prayer)
+                PrayerAlertStore.alertVibOnly(context, prayer),
+                bypass
             )
         }
-        return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly)
+        return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly, bypass)
     }
 
     private fun enableDnd(context: Context) = Companion.enableDnd(context)
@@ -227,13 +234,14 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         internal const val DND_PREFS = "prayer_dnd_state"
         internal const val KEY_DND_BY_US = "dnd_enabled_by_app"
         internal const val KEY_DND_PREV = "dnd_previous_filter"
+        internal const val KEY_DND_OFF_AT = "dnd_off_at"
 
         /**
          * Auto-DND at the adhan: remembers the interruption filter the phone was in and that THIS
          * app turned DND on, so [restoreDnd] can put the user's own mode back instead of blindly
          * forcing INTERRUPTION_FILTER_ALL over whatever the phone had before.
          */
-        @JvmStatic internal fun enableDnd(context: Context) {
+        @JvmStatic internal fun enableDnd(context: Context, offAt: Long) {
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 if (nm.isNotificationPolicyAccessGranted) {
@@ -242,6 +250,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                     context.getSharedPreferences(DND_PREFS, Context.MODE_PRIVATE).edit()
                         .putBoolean(KEY_DND_BY_US, true)
                         .putInt(KEY_DND_PREV, prev)
+                        .putLong(KEY_DND_OFF_AT, offAt)
                         .apply()
                 }
             } catch (t: Throwable) {
@@ -258,7 +267,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             try {
                 val p = context.getSharedPreferences(DND_PREFS, Context.MODE_PRIVATE)
                 if (!p.getBoolean(KEY_DND_BY_US, false)) return
-                p.edit().putBoolean(KEY_DND_BY_US, false).apply()
+                p.edit().putBoolean(KEY_DND_BY_US, false).putLong(KEY_DND_OFF_AT, 0L).apply()
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 if (!nm.isNotificationPolicyAccessGranted) return
                 // Only undo what we set: any other current mode (ALL, ALARMS, NONE...) is the user's own choice.
@@ -270,6 +279,22 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                 )
             } catch (t: Throwable) {
                 android.util.Log.w("PrayerAlertReceiver", "restore DND failed", t)
+            }
+        }
+
+        /**
+         * After a reboot the DND-off alarm is gone (alarms do not survive a restart). If the moment
+         * this app was going to switch DND off has already passed, do it now instead of leaving the
+         * phone silent. Never touches a mode the user set by hand: [restoreDnd] checks that.
+         */
+        @JvmStatic internal fun restoreDndIfOverdue(context: Context) {
+            try {
+                val p = context.getSharedPreferences(DND_PREFS, Context.MODE_PRIVATE)
+                if (!p.getBoolean(KEY_DND_BY_US, false)) return
+                val offAt = p.getLong(KEY_DND_OFF_AT, 0L)
+                if (offAt > 0L && System.currentTimeMillis() >= offAt) restoreDnd(context)
+            } catch (t: Throwable) {
+                android.util.Log.w("PrayerAlertReceiver", "DND catch-up failed", t)
             }
         }
 
