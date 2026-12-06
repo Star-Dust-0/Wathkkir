@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.MusicNote
@@ -66,7 +67,8 @@ fun SettingsScreen(
     onNavigateToAbout: (() -> Unit)? = null,
     onNavigateToWatch: (() -> Unit)? = null,
     onNavigateToAdhanSound: (() -> Unit)? = null,
-    onNavigateToNotifMode: (() -> Unit)? = null
+    onNavigateToNotifMode: (() -> Unit)? = null,
+    onNavigateToAppPermissions: (() -> Unit)? = null
 ) {
     val contextApp = LocalContext.current.applicationContext
     val vibration by viewModel.vibrationEnabled.collectAsState()
@@ -103,6 +105,7 @@ fun SettingsScreen(
         alertMode = alertMode,
         onAlertMode = { viewModel.updateAlertMode(it) },
         onNotifMode = onNavigateToNotifMode,
+        onAppPermissions = onNavigateToAppPermissions,
         fontTitle = appFont.localizedTitle(),
         themeTitle = themeTitle,
         onBack = onBack,
@@ -213,6 +216,7 @@ fun SettingsContent(
     alertMode: Int = 0,
     onAlertMode: (Int) -> Unit = {},
     onNotifMode: (() -> Unit)? = null,
+    onAppPermissions: (() -> Unit)? = null,
     adhanSummary: String? = null,
     onAdhanSound: (() -> Unit)? = null,
     onPickFont: () -> Unit,
@@ -301,6 +305,16 @@ fun SettingsContent(
                     trailing = { ChevronIcon() },
                     onClick = onNotifMode
                 )
+                if (onAppPermissions != null) {
+                    OneUIDivider(70.dp)
+                    OneUIRow(
+                        title = L10n.t(S.AppPermsTitle),
+                        summary = L10n.t(S.AppPermsRowSummary),
+                        leading = { OneUIIconBadge(Icons.Outlined.Lock) },
+                        trailing = { ChevronIcon() },
+                        onClick = onAppPermissions
+                    )
+                }
                 val hapticCtx = androidx.compose.ui.platform.LocalContext.current
                 val reminderCtx = androidx.compose.ui.platform.LocalContext.current
                 var reminderCard by androidx.compose.runtime.remember {

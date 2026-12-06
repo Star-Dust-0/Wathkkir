@@ -35,7 +35,7 @@ adb('shell','wm','size','1800x2560');adb('shell','wm','density','280');adb('shel
 for name,pkg in [('original','com.wathakker.app'),('comparison','com.wathakker.app.compare')]:
  for lang in ['en','ar']:
   slug=name+'-'+lang;adb('shell','am','force-stop',pkg);folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
-  xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+  xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
   adb('shell',f"echo '{xml}' > {folder}/app_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/app_prefs.xml; chmod 660 {folder}/app_prefs.xml; restorecon -R {folder}")
   adb('shell','am','start','-W','-n',pkg+'/com.example.MainActivity');time.sleep(8);shot(slug+'-prayer')
   for label in (['Hisn','Calendar','Prayer'] if lang=='en' else ['حصن المسلم','التقويم','الصلاة']):

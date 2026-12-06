@@ -127,7 +127,7 @@ for perm in ['POST_NOTIFICATIONS', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATI
     adb('shell', 'pm', 'grant', pkg, 'android.permission.' + perm)
 folder = f'/data/data/{pkg}/shared_prefs'
 adb('shell', 'mkdir', '-p', folder)
-app = '<map><string name="language">ar</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><string name="theme_mode">dark</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+app = '<map><string name="language">ar</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><string name="theme_mode">dark</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
 faj = '<map><float name="latitude" value="30.88525"/><float name="longitude" value="29.57721"/><string name="city_name">برج العرب الجديدة</string><string name="city_name_ar">برج العرب الجديدة</string><boolean name="use_current_location" value="false"/><int name="calculation_method" value="1"/></map>'
 for f, v in [('app_prefs', app), ('fajr_prefs', faj)]:
     adb('shell', f"echo '{v}' > {folder}/{f}.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/{f}.xml; chmod 660 {folder}/{f}.xml; restorecon -R {folder}")

@@ -66,7 +66,7 @@ def audit():
  for name,pkg in [('original','com.wathakker.app'),('comparison','com.wathakker.app.compare')]:
   for lang in ['en','ar']:
    slug=name+'-'+lang;adb('shell','pm','clear',pkg);adb('shell','pm','grant',pkg,'android.permission.POST_NOTIFICATIONS');adb('shell','pm','grant',pkg,'android.permission.ACCESS_COARSE_LOCATION');adb('shell','pm','grant',pkg,'android.permission.ACCESS_FINE_LOCATION');adb('shell','cmd','uimode','night','yes' if lang=='ar' else 'no');adb('shell','date','103010002026.00');folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
-   x=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+   x=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
    adb('shell',f"echo '{x}' > {folder}/app_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/app_prefs.xml; chmod 660 {folder}/app_prefs.xml; restorecon -R {folder}")
    launch();time.sleep(7);baseline=db('baseline');check('seed data initialized',len(baseline.get('dhikr_table',[]))==5)
    add='Add dhikr' if lang=='en' else 'إضافة ذكر';save='Save' if lang=='en' else 'حفظ';cancel='Cancel' if lang=='en' else 'إلغاء'

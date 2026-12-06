@@ -73,7 +73,22 @@ enum class S {
     PermDndTitle,
     PermDndBody,
     AutoDndNeedsPerm,
-    DndPermRowTitle
+    DndPermRowTitle,
+    AppPermsTitle,
+    AppPermsSection,
+    AppPermsNote,
+    PermStateGranted,
+    PermStateNotGranted,
+    PermStateDenied,
+    PermNotifTitle,
+    PermNotifWhy,
+    PermAlarmTitle,
+    PermAlarmWhy,
+    PermFsiTitle,
+    PermFsiWhy,
+    PermInstallTitle,
+    PermInstallWhy,
+    AppPermsRowSummary
 }
 
 object L10n {

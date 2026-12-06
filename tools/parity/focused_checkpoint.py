@@ -35,7 +35,7 @@ def prefs(wear,lang):
  app='com.wathakker.app';folder=f'/data/data/{app}/shared_prefs'
  adb('shell','mkdir','-p',folder)
  if wear: xml=f'<map><int name="lang" value="{2 if lang=="en" else 1}"/><boolean name="perm_asked" value="true"/></map>';name='wear_prefs'
- else: xml=f'<map><string name="language">{lang}</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>';name='app_prefs'
+ else: xml=f'<map><string name="language">{lang}</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>';name='app_prefs'
  adb('shell',f"echo '{xml}' > {folder}/{name}.xml; chown $(stat -c %u:%g /data/data/{app}) {folder}/{name}.xml; chmod 660 {folder}/{name}.xml")
 adb('wait-for-device')
 for i in range(90):

@@ -254,7 +254,7 @@ folder = '/data/data/%s/shared_prefs' % pkg
 adb('shell', 'mkdir', '-p', folder)
 x = ('<map><string name="language">ar</string><string name="digits_style">latin</string>'
      '<string name="app_font">app</string><float name="font_scale" value="1.0"/>'
-     '<boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>')
+     '<boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>')
 adb('shell', "echo '%s' > %s/app_prefs.xml; chown $(stat -c %%u:%%g /data/data/%s) %s/app_prefs.xml; chmod 660 %s/app_prefs.xml; restorecon -R %s"
     % (x, folder, pkg, folder, folder, folder))
 launch()

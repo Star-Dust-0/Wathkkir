@@ -43,7 +43,7 @@ for name,pkg in [('original','com.wathakker.app'),('comparison','com.wathakker.a
  for lang in ['en','ar']:
   slug=name+'-'+lang;adb('shell','am','force-stop',pkg);adb('shell','cmd','uimode','night','yes' if lang=='ar' else 'no');adb('shell','date','103010002026.00')
   folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
-  xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+  xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
   adb('shell',f"echo '{xml}' > {folder}/app_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/app_prefs.xml; chmod 660 {folder}/app_prefs.xml; restorecon -R {folder}")
   routes=['Favorites','Reminders','Statistics','Tags','Date converter','Qibla','Tasbeeh','Fajr alarm','Settings','About'] if lang=='en' else ['المفضلة','التنبيهات','الإحصائيات','التصنيفات','محول التاريخ','القبلة','السبحة','منبه صلاة الفجر','الإعدادات','حول التطبيق']
   for idx,label in enumerate(routes):

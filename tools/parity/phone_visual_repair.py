@@ -64,7 +64,7 @@ for name,pkg in [('original','com.wathakker.app'),('comparison','com.wathakker.a
  for lang in ['en','ar']:
   slug=name+'-'+lang;adb('shell','am','force-stop',pkg);adb('shell','pm','grant',pkg,'android.permission.POST_NOTIFICATIONS');adb('shell','cmd','uimode','night','yes' if lang=='ar' else 'no')
   folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
-  x=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+  x=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
   adb('shell',f"echo '{x}' > {folder}/app_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/app_prefs.xml; chmod 660 {folder}/app_prefs.xml; restorecon -R {folder}")
   launch();time.sleep(7);check('Azkar open',azkar());shot('azkar-base');check('options',tap('Options' if lang=='en' else 'خيارات'));time.sleep(2);shot('popup-anchor');adb('shell','input','keyevent','KEYCODE_BACK')
   check('Settings open',route('Settings' if lang=='en' else 'الإعدادات'));shot('settings-top')
