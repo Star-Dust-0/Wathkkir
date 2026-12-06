@@ -73,7 +73,8 @@ def pair_now(tag):
 def notif_early():
     d = adb('shell', 'dumpsys', 'notification', timeout=90)
     (out / 'notifications.txt').write_text(d)
-    return 'تقترب' in d or 'اقترب' in d
+    # the dump redacts text, so the early notification is identified by its id: 400 + prayer(2) + KIND_EARLY(3) * 10
+    return ('pkg=%s user=UserHandle{0} id=432 ' % PKG) in d
 
 
 adb('wait-for-device'); adb('root'); time.sleep(3); adb('wait-for-device')
@@ -122,7 +123,7 @@ if p1:
     check('day1 no MissingFormatArgumentException crash', 'MissingFormatArgumentException' not in crash + log,
           [l for l in (crash + log).splitlines() if 'MissingFormat' in l][:2])
     check('day1 pre-adhan notification posted', notif_early(),
-          'notification dump has تقترب: %s' % notif_early())
+          'early notification record id=432 present: %s' % notif_early())
     check('day1 early alarm consumed', not any(abs(e - e1) < 61000 for e in epochs(dump_alarms('day1-after'))))
 
 # ---------- day 2 ----------
