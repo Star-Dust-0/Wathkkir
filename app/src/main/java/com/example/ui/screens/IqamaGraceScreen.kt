@@ -91,7 +91,7 @@ private fun IqamaRow(name: String, minutes: Int, onChange: (Int) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .padding(start = 16.dp, end = 24.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 24.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -116,12 +116,14 @@ private fun IqamaRow(name: String, minutes: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun StepButton(icon: ImageVector, desc: String, enabled: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    // The haptic wrapper is a composable call, so it is built here and only invoked on tap.
+    val tap = com.example.utils.AppHaptics.tap(onClick)
     Box(
         modifier = Modifier
             .size(36.dp)
             .clip(CircleShape)
             .background(if (enabled) cs.surfaceVariant else cs.surfaceVariant.copy(alpha = 0.35f))
-            .clickable(enabled = enabled) { com.example.utils.AppHaptics.tap(onClick)() },
+            .clickable(enabled = enabled) { tap() },
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = desc, tint = cs.onSurface, modifier = Modifier.size(18.dp))
