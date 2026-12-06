@@ -56,7 +56,7 @@ fun LanguagePickerDialog(selected: Lang, onSelect: (Lang) -> Unit, onDismiss: ()
                         style = MaterialTheme.typography.bodyLarge
                     )
                     if (lang == pending) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = com.example.ui.theme.OneUIActiveGreen)
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }

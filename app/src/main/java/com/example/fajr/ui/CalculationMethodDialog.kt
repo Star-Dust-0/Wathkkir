@@ -47,7 +47,7 @@ fun CalculationMethodDialog(
             ) {
                 Text(method.title(L10n.lang.code), color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 if (method == pending) {
-                    Icon(Icons.Outlined.Check, null, tint = com.example.ui.theme.OneUIActiveGreen)
+                    Icon(Icons.Outlined.Check, null, tint = cs.primary)
                 }
             }
         }

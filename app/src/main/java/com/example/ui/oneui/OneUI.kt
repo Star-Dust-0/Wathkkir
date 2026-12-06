@@ -393,9 +393,8 @@ fun OneUIIconBadge(
 }
 
 /**
- * 4.0 (his call): one selection colour for the whole app - the existing OneUIActiveGreen token, so
- * a radio, a check mark and a segmented pill all say the same thing. Switches keep One UI's own
- * accent: a switch is on/off state, not "this one is selected".
+ * 4.0 (his call, revised): selection stays exactly as it was in 3.8 - the theme primary (blue).
+ * Green is reserved for the check badge on the adhan sound page only.
  */
 @Composable
 fun OneUIRadio(selected: Boolean, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
@@ -404,7 +403,7 @@ fun OneUIRadio(selected: Boolean, onClick: (() -> Unit)? = null, modifier: Modif
         onClick = onClick,
         modifier = modifier,
         colors = RadioButtonDefaults.colors(
-            selectedColor = com.example.ui.theme.OneUIActiveGreen,
+            selectedColor = MaterialTheme.colorScheme.primary,
             unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
     )
