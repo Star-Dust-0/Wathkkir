@@ -155,7 +155,7 @@ class ReminderNotificationTest {
         fire(4, PrayerAlertScheduler.KIND_ADHAN, System.currentTimeMillis())
         val adhan = posted(PrayerAlertReceiver.ALERT_CHANNEL)
         assertEquals(PrayerAlertReceiver.ALERT_CHANNEL, adhan.channelId)
-        assertEquals("المغرب", adhan.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(com.example.ui.i18n.L10n.rtl("المغرب").toString(), adhan.extras.getString(Notification.EXTRA_TITLE))
     }
 
     @Test
