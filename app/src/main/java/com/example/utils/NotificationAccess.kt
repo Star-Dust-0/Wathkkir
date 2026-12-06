@@ -39,9 +39,11 @@ object NotificationAccess {
         val pkg = c.packageName
         val pages = ArrayList<Intent>()
         if (Build.VERSION.SDK_INT >= 30) {
+            // The per-app page. The action constant is not in the public SDK, so the string is used.
             pages.add(
-                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+                Intent("android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS")
+                    .setData(Uri.parse("package:$pkg"))
+                    .putExtra("android.provider.extra.APP_PACKAGE", pkg)
             )
         }
         pages.add(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
