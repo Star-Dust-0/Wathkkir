@@ -1,0 +1,42 @@
+[
+  {
+    "name": "install app",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "install host",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "home screen is drawn",
+    "passed": true,
+    "detail": "['', '', '', '', '', '', '', '', '', '', 'مواعيد الصلاة', '']"
+  },
+  {
+    "name": "adhan sound opens",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "alert mode opens",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "app permissions row opens the page",
+    "passed": true,
+    "detail": "أذونات التطبيق"
+  },
+  {
+    "name": "permissions page lists the DND permission",
+    "passed": true,
+    "detail": "['', '', '', '', '', '', '', '', '', 'أذونات التطبيق', 'الأذونات التي يطلبها وذكّر', '', '', '', 'الإشعارات', 'لعرض إشعارات الصلاة والأذكار والتذكيرات', 'ممنوح', '', '', '']"
+  },
+  {
+    "name": "permissions page shows a state per row",
+    "passed": true,
+    "detail": "['ممنوح', 'غير ممنوح', 'ممنوح', 'ممنوح', 'ممنوح', 'غير ممنوح']"
+  }
+]

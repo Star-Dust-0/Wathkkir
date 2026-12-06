@@ -98,7 +98,7 @@ object AppPermissions {
             list.add(Item("notif", Icons.Outlined.Notifications, S.PermNotifTitle, S.PermNotifWhy,
                 { runtimeState(it, Manifest.permission.POST_NOTIFICATIONS) }, runtimeAct(arrayOf(Manifest.permission.POST_NOTIFICATIONS))))
         }
-        list.add(Item("dnd", Icons.Outlined.DoNotDisturbOn, S.DndPermRowTitle, S.PermDndBody,
+        list.add(Item("dnd", Icons.Outlined.DoNotDisturbOn, S.DndPermRowTitle, S.PermDndWhy,
             { c ->
                 val granted = com.example.utils.NotificationAccess.granted(c)
                 if (granted) State.GRANTED else State.NOT_GRANTED
@@ -112,7 +112,7 @@ object AppPermissions {
                     } catch (t: Throwable) { openAppDetails(c) }
                 }))
         }
-        list.add(Item("loc", Icons.Outlined.LocationOn, S.PermLocTitle, S.PermLocBody,
+        list.add(Item("loc", Icons.Outlined.LocationOn, S.PermLocTitle, S.PermLocWhy,
             { c ->
                 if (runtime(c, Manifest.permission.ACCESS_FINE_LOCATION) || runtime(c, Manifest.permission.ACCESS_COARSE_LOCATION)) State.GRANTED
                 else if (asked(c, Manifest.permission.ACCESS_FINE_LOCATION)) State.DENIED else State.NOT_GRANTED
