@@ -181,7 +181,8 @@ object NotifPrefs {
         ch: NotificationChannel,
         tone: String,
         vib: Boolean,
-        vibOnly: Boolean = vibrationOnly(c)
+        vibOnly: Boolean = vibrationOnly(c),
+        bypassDnd: Boolean = false
     ): String {
         val id = variantId(ch.id, tone, vib, vibOnly)
         if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return id
@@ -199,6 +200,20 @@ object NotifPrefs {
             n.enableVibration(vib || vibOnly)
             nm.createNotificationChannel(n)
             android.util.Log.i("NotifPrefs", "created channel $id vib=$vib vibOnly=$vibOnly tone=$tone")
+        }
+        // 4.0.1 (his report): with DND on, the iqama bell never appeared. bypassDnd is one of the
+        // channel fields Android still lets us change after creation, so an existing channel is
+        // updated in place instead of being left silent behind the filter.
+        if (bypassDnd) {
+            val existing = nm.getNotificationChannel(id)
+            if (existing != null && !existing.canBypassDnd() && NotificationAccess.granted(c)) {
+                try {
+                    existing.setBypassDnd(true)
+                    nm.createNotificationChannel(existing)
+                } catch (t: Throwable) {
+                    android.util.Log.w("NotifPrefs", "bypassDnd failed for $id", t)
+                }
+            }
         }
         deleteVariants(nm, ch.id, id)
         return id

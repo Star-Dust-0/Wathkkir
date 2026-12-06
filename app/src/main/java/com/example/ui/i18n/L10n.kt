@@ -73,6 +73,8 @@ enum class S {
     PermDndTitle,
     PermDndBody,
     AutoDndNeedsPerm,
+    AutoDndOffSub,
+    AutoDndNoPermNotify,
     DndPermRowTitle,
     AppPermsTitle,
     AppPermsSection,

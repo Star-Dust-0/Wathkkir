@@ -25,6 +25,15 @@ object PrayerAlertScheduler {
     const val KIND_ADHAN = 0
     const val KIND_IQAMA = 1
     const val KIND_DND_OFF = 2
+
+    /** 4.0.1 (his report): auto-DND switches itself back off this long after the iqama. */
+    const val DND_OFF_AFTER_IQAMA_MIN = 10
+
+    /** The moment auto-DND must switch itself off: 10 minutes after the iqama of that prayer. */
+    fun dndOffAt(context: Context, prayer: Int, adhanAt: Long): Long {
+        val gap = com.example.lockwidgets.PrayerPhase.iqamaMinutes(prayer) * 60000L
+        return adhanAt + gap + DND_OFF_AFTER_IQAMA_MIN * 60000L
+    }
     // Early reminder: an ADDITIONAL alarm before the adhan; the adhan-time alarm always fires.
     const val KIND_EARLY = 3
 
@@ -32,6 +41,9 @@ object PrayerAlertScheduler {
     const val NOTICE_CHANNEL = "app_notices_channel"
 
     fun scheduleAll(context: Context) {
+        // 4.0.1 (his report): a reboot or a killed process swallows the DND-off alarm. If its moment
+        // passed while DND was still ours, put the phone back now instead of leaving it silent.
+        PrayerAlertReceiver.restoreDndIfOverdue(context)
         PrayerAlertStore.migrate(context)
         // 4.0: the iqama gap is a per-prayer setting, so refresh it before scheduling.
         com.example.lockwidgets.IqamaMinutes.load(context)
@@ -91,9 +103,12 @@ object PrayerAlertScheduler {
                 setExact(context, am, iqamaAt, pending(context, prayer, KIND_IQAMA))
             }
         }
-        // Auto-DND: receiver enables DND when the adhan fires; this alarm restores it at iqama.
-        if (PrayerAlertStore.autoDnd(context, prayer) && iqamaGapMs > 0 && iqamaAt > now) {
-            setExact(context, am, iqamaAt, pending(context, prayer, KIND_DND_OFF))
+        // Auto-DND: the receiver switches DND on when the adhan fires; this alarm switches it back
+        // off 10 minutes after the iqama (4.0.1, his report), never at the iqama itself.
+        if (PrayerAlertStore.autoDnd(context, prayer)) {
+            val dndBase = if (iqamaGapMs > 0) iqamaBase else adhanTrigger
+            val offAt = dndOffAt(context, prayer, dndBase)
+            if (offAt > now) setExact(context, am, offAt, pending(context, prayer, KIND_DND_OFF))
         }
     }
 

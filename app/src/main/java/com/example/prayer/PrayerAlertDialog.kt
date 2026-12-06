@@ -259,6 +259,17 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                                 if (dndGranted) L10n.t(S.AutoDndSub) else L10n.t(S.AutoDndNeedsPerm),
                                 modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp
                             )
+                            // 4.0.1 (his request): say in plain words when the silence ends.
+                            Text(
+                                L10n.t(S.AutoDndOffSub),
+                                modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp
+                            )
+                            // 4.0.1: without the access the iqama bell cannot break through DND, so
+                            // say it here instead of leaving the user wondering why it went missing.
+                            if (!dndGranted) Text(
+                                L10n.t(S.AutoDndNoPermNotify),
+                                modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp
+                            )
                         }
                         OneUISwitch(dndOn && dndGranted, { want ->
                             if (want && !dndGranted) askDnd = true
