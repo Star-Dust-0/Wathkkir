@@ -128,7 +128,12 @@ class ReminderNotificationTest {
         // The adhan bell keeps the adhan channel, and it takes the reminder's place.
         fire(4, PrayerAlertScheduler.KIND_ADHAN, System.currentTimeMillis())
         val adhan = posted(PrayerAlertReceiver.ALERT_CHANNEL)
-        assertEquals(PrayerAlertReceiver.ALERT_CHANNEL, adhan.channelId)
+        // The adhan channel carries the recording, so its id is the base plus a variant suffix;
+        // startsWith is the honest check (the release build ships the adhan files, CI does not).
+        assertTrue(
+            "the adhan bell must post on the adhan channel",
+            adhan.channelId.startsWith(PrayerAlertReceiver.ALERT_CHANNEL)
+        )
         assertTrue(
             "the adhan bell must replace the reminder it follows",
             shadowOf(nm()).allNotifications.none { it.channelId.startsWith(PrayerAlertReceiver.EARLY_CHANNEL) }
@@ -154,7 +159,10 @@ class ReminderNotificationTest {
     fun adhanBellKeepsTheAdhanChannel() {
         fire(4, PrayerAlertScheduler.KIND_ADHAN, System.currentTimeMillis())
         val adhan = posted(PrayerAlertReceiver.ALERT_CHANNEL)
-        assertEquals(PrayerAlertReceiver.ALERT_CHANNEL, adhan.channelId)
+        assertTrue(
+            "the adhan bell must keep its own channel",
+            adhan.channelId.startsWith(PrayerAlertReceiver.ALERT_CHANNEL)
+        )
         assertEquals(com.example.ui.i18n.L10n.rtl("المغرب").toString(), adhan.extras.getString(Notification.EXTRA_TITLE))
     }
 
