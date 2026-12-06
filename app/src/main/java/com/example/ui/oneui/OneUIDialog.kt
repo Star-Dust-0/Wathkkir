@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
@@ -27,6 +29,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalDensity
@@ -64,6 +67,7 @@ fun BlurBehindDialogWindow(radiusDp: Int = 28) {
 fun OneUIDialogSurface(
     title: String,
     onDismiss: () -> Unit,
+    titleIcon: ImageVector? = null,
     onConfirm: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     confirmText: String = L10n.t(S.Save),
@@ -81,15 +85,25 @@ fun OneUIDialogSurface(
                     .clip(RoundedCornerShape(28.dp))
                     .background(oneUiMenuColor())
             ) {
-                Text(
-                    title,
+                Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 12.dp),
-                    color = cs.onSurface,
-                    textAlign = TextAlign.Start,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    fontSize = 20.sp,
-                    style = MaterialTheme.typography.titleLarge
-                )
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // 4.0 (his request): the bell that used to sit on the "at adhan" row lives in the
+                    // header, right beside the prayer name.
+                    if (titleIcon != null) {
+                        Icon(titleIcon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(24.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        title,
+                        color = cs.onSurface,
+                        textAlign = TextAlign.Start,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 20.sp,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
@@ -147,6 +161,7 @@ fun OneUIDialogSurface(
 fun OneUIDialog(
     title: String,
     onDismiss: () -> Unit,
+    titleIcon: ImageVector? = null,
     onConfirm: (() -> Unit)? = null,
     confirmText: String = L10n.t(S.Save),
     dismissText: String? = null,
@@ -160,6 +175,7 @@ fun OneUIDialog(
         OneUIDialogSurface(
             title = title,
             onDismiss = onDismiss,
+            titleIcon = titleIcon,
             onConfirm = onConfirm,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).heightIn(max = maxDialogHeight),
             confirmText = confirmText,
