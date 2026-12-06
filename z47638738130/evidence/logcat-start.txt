@@ -1,0 +1,1020 @@
+--------- beginning of main
+12-06 12:34:16.003  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.003  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.003  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.003  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.003  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.003  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.004  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.005  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.006  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.007  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.008  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.009  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.009  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.009  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.010  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.010  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.010  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.010  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.010  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.011  4237  4280 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-06 12:34:16.012  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.012  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.012  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.012  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.012  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.012  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.012  4237  4280 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-06 12:34:16.012  4237  4280 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-06 12:34:16.016  4513  4606 I ShortcutBadger: Checking if platform supports badge counters, attempt 2/3.
+12-06 12:34:16.019  4237  4280 W IndexDataConverter: Cannot build sitemap pair for incomplete names dxw@2575f428  Digital Wellbeing & parental controls
+12-06 12:34:16.019  4237  4280 W IndexDataConverter: Cannot build sitemap pair for incomplete names dxw@a5d82892  Google
+12-06 12:34:16.019  4237  4280 W IndexDataConverter: Cannot build sitemap pair for incomplete names dxw@3d4c8308  Gesture Navigation Sensitivity
+12-06 12:34:16.033  4513  4606 I ShortcutBadger: Checking if platform supports badge counters, attempt 3/3.
+12-06 12:34:16.087  1401  4678 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:16.103  1401  1401 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.nearby.exposurenotification.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-06 12:34:16.103  1401  1401 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.nearby.exposurenotification.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-06 12:34:16.129  1401  4682 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package: flg=0x4000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-06 12:34:16.129  1401  4683 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package: flg=0x4000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-06 12:34:16.129  1401  4678 I FontLog : Package com.example.widgethost has no metadata [CONTEXT service_id=132 ]
+12-06 12:34:16.137  4513  4606 W ShortcutBadger: Badge counter seems not supported in this platform: unable to resolve intent: Intent { act=android.intent.action.BADGE_COUNT_UPDATE (has extras) }
+12-06 12:34:16.144  1401  1477 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.178  1401  4681 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x5000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:16.181  1401  4682 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+--------- beginning of kernel
+12-06 12:34:16.378     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 457) process group...
+--------- beginning of system
+12-06 12:34:16.192   519  2352 W OverlayManager: service 'idmap' died
+12-06 12:34:16.384     0     0 I libprocessgroup: Successfully killed process cgroup uid 1000 pid 457 in 5ms
+12-06 12:34:16.386     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 519 (system_server)
+12-06 12:34:16.388     0     0 I init    : Service 'idmap2d' (pid 457) received signal 9
+12-06 12:34:16.261  1401  4681 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:16.276  1401  4682 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:16.293  1401  4682 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:16.325  3652  3777 D EGL_emulation: app_time_stats: avg=499.00ms min=48.85ms max=949.15ms count=2
+12-06 12:34:16.335  3141  3216 W id.gms.unstable: Long monitor contention with owner binder:3141_5 (3792) at void com.google.ccc.abuse.droidguard.DroidGuard.g(float[])(PG:247) waiters=0 in void com.google.ccc.abuse.droidguard.DroidGuard.g(float[]) for 351ms
+12-06 12:34:16.396  1401  4678 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:16.397  1401  4020 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:16.416  1042  1042 D TelephonyManager: requestModemActivityInfo: Sending result to app: ModemActivityInfo{ mTimestamp=62741 mSleepTimeMs=0 mIdleTimeMs=62734 mActivityStatsTechSpecificInfo=[{mRat=UNKNOWN,mFrequencyRange=UNKNOWN,mTxTimeMs[]=[0, 0, 0, 0, 0],mRxTimeMs=0}]}
+12-06 12:34:16.420  3141  3792 W SystemServiceRegistry: No service published for: persistent_data_block
+12-06 12:34:16.429  1401  4024 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:16.430  1401  4020 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:16.434  1401  4020 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:16.455  1401  3933 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:16.463  1401  4020 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:16.468  1458  3018 I Checkin : [AndroidCheckinProtoModule] Checkin reason type: 5 attempt count: 1.
+12-06 12:34:16.495  3630  3638 I s.nexuslauncher: Background young concurrent copying GC freed 51047(1920KB) AllocSpace objects, 28(1436KB) LOS objects, 40% free, 5356KB/8976KB, paused 22us,10us total 160.542ms
+12-06 12:34:16.503  1401  4217 I Nearby  : is blocked device type false, isAuto=false, isIot=false, isLatchsky=false, isChinaWearable=false, isTv=false, isWearable=false (supportWearOs=false), isChromeOsDevice=false (supportChromeOs=false) [CONTEXT service_id=49 ]
+12-06 12:34:16.503  1401  4217 I NearbyDiscovery: DiscoveryController, showNotification, itemSize=0 [CONTEXT service_id=265 ]
+12-06 12:34:16.503  1401  4217 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-06 12:34:16.503  1401  1480 I NearbyShared: FastPairSlice: enableBindServiceForDiscoveryItem called, isBind = false
+12-06 12:34:16.511  1401  1477 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.511  1458  4686 I FastPair: ServiceBindHelper.onSlicePinned, slice already pinned, uri = content://com.google.android.gms.nearby.fastpair/method_bind_service_for_discovery_item?is_bind=false
+12-06 12:34:16.515  1458  1464 I gle.android.gms: Background young concurrent copying GC freed 154594(8386KB) AllocSpace objects, 63(3016KB) LOS objects, 46% free, 12MB/23MB, paused 20us,62us total 503.321ms
+12-06 12:34:16.528  1458  3736 W gle.android.gms: Long monitor contention with owner lowpool[2] (3090) at void arkz.I(arlx, arle, arcr)(:com.google.android.gms@231818047@23.18.18 (190800-535401451):33) waiters=0 in com.google.android.gms.appdatasearch.CorpusStatus arcy.P(arkk, java.lang.String, java.lang.String) for 384ms
+12-06 12:34:16.528  3141  3216 W SystemServiceRegistry: No service published for: persistent_data_block
+12-06 12:34:16.532  3141  3792 D TrafficStats: tagSocket(104) with statsTag=0x1809, statsUid=-1
+12-06 12:34:16.535   519   897 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10131; state: DISABLED
+12-06 12:34:16.535   519   897 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10131; state: ENABLED
+12-06 12:34:16.538  3141  3792 D TrafficStats: tagSocket(118) with statsTag=0x1809, statsUid=-1
+12-06 12:34:16.545  3141  3792 D TrafficStats: tagSocket(118) with statsTag=0x1809, statsUid=-1
+12-06 12:34:16.573  1458  3090 W Icing   : No valid account for uploading user actions
+12-06 12:34:16.577  1458  3090 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-06 12:34:16.580  1629  1629 I AiAiEcho: AppFetcherImpl onPackageChanged com.google.android.settings.intelligence.
+12-06 12:34:16.581  1629  2282 I AiAiEcho: AppIndexer Package:[com.google.android.settings.intelligence] UserProfile:[0] Enabled:[true].
+12-06 12:34:16.581  1629  2282 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.google.android.settings.intelligence], userId:[0], reason:[package is updated.].
+12-06 12:34:16.587  1401  1477 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.608   519  2354 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10131; state: DISABLED
+12-06 12:34:16.609   519  2354 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10132; state: DISABLED
+12-06 12:34:16.609   519  2354 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10118; state: ENABLED
+12-06 12:34:16.610   519  2354 D OomAdjuster: Not killing cached processes
+12-06 12:34:16.612  4237  4280 W MetricsFeatureProvider: Disabled westworld logs writing!!!
+12-06 12:34:16.632  1629  1629 I AiAiEcho: AppFetcherImpl onPackageChanged com.google.android.settings.intelligence.
+12-06 12:34:16.633  1629  3465 I AiAiEcho: AppIndexer Package:[com.google.android.settings.intelligence] UserProfile:[0] Enabled:[true].
+12-06 12:34:16.633  1629  3465 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.google.android.settings.intelligence], userId:[0], reason:[package is updated.].
+12-06 12:34:16.636  1458  3090 I Icing   : doRemovePackageData com.wathakker.app
+12-06 12:34:16.640  1401  1490 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.658  4237  4280 W AppSearchIndex: schedule indexing, force = true
+12-06 12:34:16.669  1042  1075 V MmsProvider: accessRestricted=false
+12-06 12:34:16.673  4237  4280 W MetricsFeatureProvider: Disabled westworld logs writing!!!
+12-06 12:34:16.679  1401  4394 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.android.location.internal.server.ACTION_RESTARTED
+12-06 12:34:16.693  1401  4394 I GCoreUlr: WorldUpdater:com.google.android.location.internal.server.ACTION_RESTARTED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-06 12:34:16.696  1401  4394 I GCoreUlr: Unbound from all signal providers.
+12-06 12:34:16.701  1401  1401 I GCoreUlr: Unbound from all signal providers.
+12-06 12:34:16.701  1401  1401 I GCoreUlr: Stopping handler for UlrDispSvcFast
+12-06 12:34:16.727  1401  1490 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.763  1401  1490 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.770  3141  3792 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 12:34:16.770  3141  3792 W libc    : Access denied finding property "service.adb.tls.port"
+12-06 12:34:16.768  3141  3141 W binder:3141_5: type=1400 audit(0.0:14): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:16.768  3141  3141 W binder:3141_5: type=1400 audit(0.0:15): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:16.845  1042  1075 V MmsProvider: accessRestricted=false
+12-06 12:34:16.852  1458  3090 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:16.852  3141  3216 D TrafficStats: tagSocket(104) with statsTag=0x1809, statsUid=-1
+12-06 12:34:16.853  3141  3216 D TrafficStats: tagSocket(104) with statsTag=0x1809, statsUid=-1
+12-06 12:34:16.854  3141  3216 D TrafficStats: tagSocket(104) with statsTag=0x1809, statsUid=-1
+12-06 12:34:16.861  1401  1481 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.873  4513  4606 I BugleDataModel: ForwardSyncBatchExecutor: All messages now in sync, batchId: 6c0f1997-1861-42ba-bc96-b932be11d215, syncId: b27f4268-f489-4878-8a7a-67857a578a69
+12-06 12:34:16.875  3141  3216 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 12:34:16.875  3141  3216 W libc    : Access denied finding property "service.adb.tls.port"
+12-06 12:34:16.872  3141  3141 W binder:3141_3: type=1400 audit(0.0:16): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:16.880  4513  4606 I Bugle   : TelephonySyncManager: setting full sync. inProgress: false, before: true
+12-06 12:34:16.872  3141  3141 W binder:3141_3: type=1400 audit(0.0:17): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:16.891  4513  4606 D CompatibilityChangeReporter: Compat change id reported: 289878283; UID 10130; state: ENABLED
+12-06 12:34:16.891  4513  4606 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_EXECUTE_QUEUED_FillPartSizeAction elapsedRealTime: 63216 currentTimeMillis: 1796553256891
+12-06 12:34:16.892  4513  4606 I BugleSearch: Queues icing index rebuild work item. [CONTEXT class_name="IcingSyncManagerListener" ]
+12-06 12:34:16.892  4513  4635 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_BACKGROUND_QUEUED_FillPartSizeAction elapsedRealTime: 63218 currentTimeMillis: 1796553256892
+12-06 12:34:16.898  4513  4619 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=904af42f-d988-4eaf-a9e9-fff35cc62ca4, tags={ com.google.android.apps.messaging.shared.datamodel.workqueue.WorkQueueWorkerShim, forward_sync_batch- } ]
+12-06 12:34:16.906  1401  1481 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.908  1401  1481 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.910  4513  4652 I BugleDataModel: ActionExecutorImpl: Timestamp for ACTION_RESPONSE_QUEUED_FillPartSizeAction elapsedRealTime: 63235 currentTimeMillis: 1796553256910
+12-06 12:34:16.937   333  4704 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10131 0}
+12-06 12:34:16.944   333  4707 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-06 12:34:16.944   333  4706 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-06 12:34:16.947  1401  1477 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.949   333  4707 I resolv  : res_nsend: used send_dg 168 terrno: 0
+12-06 12:34:16.949   333  4707 I resolv  : doQuery: rcode=0, ancount=8, return value=168
+12-06 12:34:16.952  1401  1477 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.953  1401  1477 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.963  1401  1401 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.pseudonymous.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-06 12:34:16.963  1401  1401 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.pseudonymous.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-06 12:34:16.979  1458  3090 I Icing   : Indexing com.google.android.gms-internal.3p:MobileApplication from com.google.android.gms
+12-06 12:34:16.979  1458  3090 D ActivityThread: Loading provider com.google.android.gms.icing.indexapi: com.google.android.gms.icing.indexapi.IndexApiContentProvider
+12-06 12:34:16.984  1401  1481 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.986  1401  1481 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.987  1401  1481 W ChimeraUtils: Module com.google.android.gms.nearby_en missing resource null(0)
+12-06 12:34:16.988   333  4706 I resolv  : res_nsend: used send_dg 264 terrno: 0
+12-06 12:34:16.988   333  4706 I resolv  : doQuery: rcode=0, ancount=8, return value=264
+12-06 12:34:16.989   519  1850 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-06 12:34:16.990   519   519 I RegistrationProxy: onServiceConnected: com.android.rkpdapp.service.RemoteProvisioningService
+12-06 12:34:16.994   519  2350 I RegistrationProxy: IGetRegistrationCallback.onSuccess
+12-06 12:34:16.996   519  1080 I RemoteProvisionSysSvc: Fetching key 10131 for client 251226910
+12-06 12:34:17.180     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-06 12:34:16.996   519  1080 I RegistrationProxy: getKeyAsync operation started with callback 101314559
+12-06 12:34:16.996  3877  3962 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10131, callback: 104704303
+12-06 12:34:16.996  3877  3962 I RkpdRegistrationBinder: Key successfully assigned to client
+12-06 12:34:16.997   519   519 I RemoteProvisionSysSvc: Successfully fetched key for client 251226910
+12-06 12:34:17.001  1401  3650 D TrafficStats: tagSocket(233) with statsTag=0x30000401, statsUid=10131
+12-06 12:34:17.010   828   880 D EGL_emulation: app_time_stats: avg=2078.78ms min=2078.78ms max=2078.78ms count=1
+12-06 12:34:17.011  1401  3650 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 12:34:17.016   333  4708 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10131 0}
+12-06 12:34:17.021  1401  3650 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-06 12:34:17.024   333  4709 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-06 12:34:17.024   333  4710 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-06 12:34:17.024   333  4710 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7c79e105b2f0
+12-06 12:34:17.024   333  4710 I resolv  : doQuery: rcode=0, ancount=8, return value=168
+12-06 12:34:17.024   333  4709 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7c7961065f90
+12-06 12:34:17.024   333  4709 I resolv  : doQuery: rcode=0, ancount=8, return value=264
+12-06 12:34:17.025  1458  3018 D TrafficStats: tagSocket(117) with statsTag=0x30000408, statsUid=-1
+12-06 12:34:17.027  1401  3650 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:17.039  1458  3018 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 12:34:17.049  1458  3018 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-06 12:34:17.049  1458  3018 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:17.071  1458  3018 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 12:34:17.071  1458  3018 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-06 12:34:17.071  1458  3018 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:17.128  1401  3650 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-06 12:34:17.128  1458  3090 I Icing   : Indexing done com.google.android.gms-internal.3p:MobileApplication
+12-06 12:34:17.128  1401  3650 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-06 12:34:17.129  1401  3650 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:17.172  1401  3650 W GLSUser : [AppCertManager] Exception while requesting key: 
+12-06 12:34:17.172  1401  3650 W GLSUser : java.io.IOException: Invalid device key response.
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at oub.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):40)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at otz.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at otu.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at otx.a(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at lzq.call(:com.google.android.gms@231818047@23.18.18 (190800-535401451):14)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:17.172  1401  3650 W GLSUser : 	at java.lang.Thread.run(Thread.java:1012)
+12-06 12:34:17.184  3141  3216 W SystemServiceRegistry: No service published for: persistent_data_block
+12-06 12:34:17.215  1401  2630 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:5 result: 3 elapsed_millis: 2004 uptime_millis: 2004 exec_start_elapsed_seconds: 61 [CONTEXT service_id=218 ]
+12-06 12:34:17.336  3652  3683 I m.wathakker.app: Compiler allocated 4973KB to compile void com.example.prayer.PrayerTimesScreenKt.PrayerTimesScreen(kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int, int)
+12-06 12:34:17.372  1401  4394 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ads.social.GcmSchedulerWakeupService started execution. cause:5 exec_start_elapsed_seconds: 63 [CONTEXT service_id=218 ]
+12-06 12:34:17.381  1401  1401 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.presencemanager.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-06 12:34:17.381  1401  1401 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.presencemanager.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-06 12:34:17.395  1401  1401 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.presencemanager.service.INTERNAL_IDENTITY dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-06 12:34:17.395  1401  1401 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.presencemanager.service.INTERNAL_IDENTITY dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-06 12:34:17.396  1458  3018 I GoogleSettingsUtils: Updated ID in checkin_id_token file [CONTEXT service_id=130 ]
+12-06 12:34:17.404  1458  3018 I CheckinResponseProcess: From server: 1491 gservices [full] [CONTEXT service_id=130 ]
+12-06 12:34:17.407  1676  2918 D GservicesProvider: Update with URI content://com.google.android.gsf.gservices/main
+12-06 12:34:17.435  1401  2630 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ads.social.GcmSchedulerWakeupService finished executing. cause:5 result: 1 elapsed_millis: 97 uptime_millis: 97 exec_start_elapsed_seconds: 63 [CONTEXT service_id=218 ]
+12-06 12:34:17.453   333  4718 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10131 0}
+12-06 12:34:17.454  3141  3216 D TrafficStats: tagSocket(104) with statsTag=0x1809, statsUid=-1
+12-06 12:34:17.455  3141  3216 D TrafficStats: tagSocket(104) with statsTag=0x1809, statsUid=-1
+12-06 12:34:17.457  3141  3216 D TrafficStats: tagSocket(104) with statsTag=0x1809, statsUid=-1
+12-06 12:34:17.530   519   528 I system_server: Background young concurrent copying GC freed 742882(22MB) AllocSpace objects, 29(656KB) LOS objects, 42% free, 28MB/50MB, paused 158us,43us total 274.610ms
+12-06 12:34:17.540  3141  3216 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 12:34:17.540  3141  3216 W libc    : Access denied finding property "service.adb.tls.port"
+12-06 12:34:17.540  3141  3141 W binder:3141_3: type=1400 audit(0.0:18): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:17.540  3141  3141 W binder:3141_3: type=1400 audit(0.0:19): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:17.584  1401  4131 W SemanticLocation: [Settings] Failed to getPlaceIndexCacheEncryptionKey [CONTEXT service_id=173 ]
+12-06 12:34:17.584  1401  4131 W SemanticLocation: java.util.concurrent.TimeoutException: Waited 5000 milliseconds (plus 134095 nanoseconds delay) for dlnx@c1f71a1[status=PENDING, info=[function=[bzrs@1889fc6]]]
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at dlnv.get(:com.google.android.gms@231818047@23.18.18 (190800-535401451):30)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at bzta.z(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at cadn.s(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at cadn.i(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at com.google.android.gms.semanticlocation.service.SemanticLocationChimeraService.i(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at cacs.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):140)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:17.584  1401  4131 W SemanticLocation: 	at java.lang.Thread.run(Thread.java:1012)
+12-06 12:34:17.586  1401  2618 W .gms.persistent: Long monitor contention with owner lowpool[10] (4131) at byte[] bzta.z()(:com.google.android.gms@231818047@23.18.18 (190800-535401451):11) waiters=0 in dlqt bzrs.a(java.lang.Object) for 4.820s
+12-06 12:34:17.591  4713  4713 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 12:34:17.608  4713  4713 I AndroidRuntime: Using default boot image
+12-06 12:34:17.608  4713  4713 I AndroidRuntime: Leaving lock profiling enabled
+12-06 12:34:17.611  4713  4713 I app_process: Core platform API reporting enabled, enforcing=false
+12-06 12:34:17.611  4713  4713 I app_process: Using CollectorTypeCC GC.
+12-06 12:34:17.631  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:17.646  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:17.670  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/autofill_user_data_max_category_count
+12-06 12:34:17.678  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.678  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.678  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.687   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.699  1401  4020 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=3000, is_ringtone=1, album_artist=null, resolution=null, orientation=null, artist=<unknown>, author=null, height=null, is_drm=0, is_audiobook=0, date_modified=1720722121, writer=null, composer=null, _modifier=3, is_recording=0, datetaken=null, mime_type=audio/ogg, is_notification=0, bitrate=80000, cd_track_number=null, xmp=[], year=null, _data=/product/media/audio/ringtones/Andromeda.ogg, _size=24973, album=ringtones, genre=null, is_alarm=0, title=Andromeda, track=null, width=null, is_music=0, document_id=null, is_podcast=0, capture_framerate=null, num_tracks=1, original_document_id=null, media_type=2} exceptionAllowed)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForLastInsertedRowId(Native Method)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.database.sqlite.SQLiteConnection.executeForLastInsertedRowId(SQLiteConnection.java:961)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.database.sqlite.SQLiteSession.executeForLastInsertedRowId(SQLiteSession.java:790)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.database.sqlite.SQLiteStatement.executeInsert(SQLiteStatement.java:89)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.util.DatabaseUtils.executeInsert(DatabaseUtils.java:456)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.insert(SQLiteQueryBuilder.java:611)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.lambda$insert$1(SQLiteQueryBuilder.java:575)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.$r8$lambda$z6PmNgi8nEawad46M5nyYc14aRM(SQLiteQueryBuilder.java:0)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder$$ExternalSyntheticLambda4.apply(R8$$SyntheticClass:0)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.DatabaseHelper.runWithTransaction(DatabaseHelper.java:850)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.insert(SQLiteQueryBuilder.java:574)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.lambda$insertAllowingUpsert$20(MediaProvider.java:4846)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.$r8$lambda$A8_bSAcDGkyGiCcvRo57xoMQkf8(MediaProvider.java:0)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda39.apply(R8$$SyntheticClass:0)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.DatabaseHelper.runWithTransaction(DatabaseHelper.java:850)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertAllowingUpsert(MediaProvider.java:4836)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertFile(MediaProvider.java:4818)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertInternal(MediaProvider.java:5287)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insert(MediaProvider.java:4980)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.content.ContentProviderOperation.applyInternal(ContentProviderOperation.java:375)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.content.ContentProviderOperation.apply(ContentProviderOperation.java:347)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2653)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.applyBatch(MediaProvider.java:5339)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2644)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.content.ContentResolver.applyBatch(ContentResolver.java:2246)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.applyPending(ModernMediaScanner.java:938)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.maybeApplyPending(ModernMediaScanner.java:928)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:834)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:319)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at java.nio.file.Files.walkFileTree(Files.java:2670)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at java.nio.file.Files.walkFileTree(Files.java:2742)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.walkFileTree(ModernMediaScanner.java:435)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.runInternal(ModernMediaScanner.java:398)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.run(ModernMediaScanner.java:387)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner.scanDirectory(ModernMediaScanner.java:246)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.scanDirectory(MediaProvider.java:1939)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onScanVolume(MediaService.java:204)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onScanVolume(MediaService.java:172)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onHandleWork(MediaService.java:95)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:396)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:387)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at android.os.AsyncTask$3.call(AsyncTask.java:394)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-06 12:34:17.702  1631  2408 W ModernMediaScanner: 	at java.lang.Thread.run(Thread.java:1012)
+12-06 12:34:17.712  1401  4408 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.clearcut.uploader.QosUploaderService started execution. cause:5 exec_start_elapsed_seconds: 63 [CONTEXT service_id=218 ]
+12-06 12:34:17.721  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/config_update_certificate
+12-06 12:34:17.723  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.723  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.723  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.723  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.724  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.724  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.724  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.724  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.725  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.740   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.740  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.741  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/print_service_search_uri
+12-06 12:34:17.743   519  2339 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-06 12:34:17.757   519   519 I RegistrationProxy: onServiceConnected: com.android.rkpdapp.service.RemoteProvisioningService
+12-06 12:34:17.759   519  2339 I RegistrationProxy: IGetRegistrationCallback.onSuccess
+12-06 12:34:17.947     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-06 12:34:17.761   519  2355 I RemoteProvisionSysSvc: Fetching key 10131 for client 230194697
+12-06 12:34:17.761   519  2355 I RegistrationProxy: getKeyAsync operation started with callback 32151566
+12-06 12:34:17.761  3877  3962 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10131, callback: 80628250
+12-06 12:34:17.761  3877  3962 I RkpdRegistrationBinder: Key successfully assigned to client
+12-06 12:34:17.762   519   519 I RemoteProvisionSysSvc: Successfully fetched key for client 230194697
+12-06 12:34:17.762  4713  4713 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-06 12:34:17.764  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.764  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.764  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.764  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.771  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.771  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.771  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.771  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.773  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.774   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.774  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.806  4713  4713 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-06 12:34:17.806  4713  4713 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-06 12:34:17.817  1401  3933 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:17.823  4713  4713 W app_process: Unexpected CPU variant for x86: x86_64.
+12-06 12:34:17.823  4713  4713 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-06 12:34:17.835  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/autofill_service_search_uri
+12-06 12:34:17.840  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.840  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.840  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.840  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.840  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.841  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.841  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.841  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.841  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.841  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.841   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.873  4713  4713 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 12:34:17.875  4713  4713 D UiAutomationConnection: Created on user UserHandle{0}
+12-06 12:34:17.878  1401  4684 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:17.884   519  1699 I ActivityManager: Force stopping com.example.widgethost appid=10193 user=0: start instr
+12-06 12:34:17.885   519  1699 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_10193/cgroup.freeze
+12-06 12:34:17.885   519  1699 W libprocessgroup: Failed to apply Frozen process profile: No such file or directory
+12-06 12:34:17.887   519  1699 E libprocessgroup: No such cgroup attribute: /sys/fs/cgroup/uid_10193/cgroup.freeze
+12-06 12:34:17.887   519  1699 W libprocessgroup: Failed to apply Unfrozen process profile: No such file or directory
+12-06 12:34:17.893   519  1699 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10193; state: DISABLED
+12-06 12:34:17.893   519  1699 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10193; state: DISABLED
+12-06 12:34:17.893   519  1699 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10193; state: DISABLED
+12-06 12:34:17.894   519  1699 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10193; state: ENABLED
+12-06 12:34:17.894   519   549 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10193; state: ENABLED
+12-06 12:34:17.899   334   334 D Zygote  : Forked child process 4733
+12-06 12:34:17.902  1401  4131 W SemanticLocation: Failed to load ttl file, clearing index [CONTEXT service_id=173 ]
+12-06 12:34:17.910  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/facelock_detection_threshold
+12-06 12:34:17.912  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.913  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.914  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.914   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.925  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/pubkey_blacklist
+12-06 12:34:17.925   519   549 I ActivityManager: Start proc 4733:com.example.widgethost/u0a193 for added application com.example.widgethost
+12-06 12:34:17.926   519   602 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10193; state: ENABLED
+12-06 12:34:17.929  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.930  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.931  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.931   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.933   519  4734 I CertBlacklister: Certificate blacklist changed, updating...
+12-06 12:34:17.934  1401  4408 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.clearcut.uploader.QosUploaderService finished executing. cause:5 result: 1 elapsed_millis: 416 uptime_millis: 416 exec_start_elapsed_seconds: 63 [CONTEXT service_id=218 ]
+12-06 12:34:17.935   519  4734 I CertBlacklister: Certificate blacklist updated
+12-06 12:34:17.936  1401  4684 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:17.938  1401  4684 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:17.947  1401  4684 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:17.949  1458  1458 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.findmydevice.spot.service.management.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApiService }
+12-06 12:34:17.951  1401  4684 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:17.959  1401  4020 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:17.961  1401  4020 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x5000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-06 12:34:17.964  1401  3933 I Fitness : FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_CHANGED [CONTEXT service_id=17 ]
+12-06 12:34:17.971  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/serial_blacklist
+12-06 12:34:17.972  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/facelock_liveliness_recognition_threshold
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.973  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.974  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/autofill_field_classification
+12-06 12:34:17.974  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/dropbox:data_app_crash
+12-06 12:34:17.978   519  4735 I CertBlacklister: Certificate blacklist changed, updating...
+12-06 12:34:17.978  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/lockscreen.options
+12-06 12:34:17.978  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.979   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.979  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.979  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.979   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.979  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.979  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.979  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.979  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.979  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.980  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.980  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.980  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.980  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.980  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.980  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.980  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.981  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/ssl_session_cache
+12-06 12:34:17.981  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.981  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.981  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.981  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.981  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.982   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.982   519  4735 I CertBlacklister: Certificate blacklist updated
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.982  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.983  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:17.983  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:17.983  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:17.983  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:17.983  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.983   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.983  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.983  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.983   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:17.984  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.988  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:17.988  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:17.991   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:18.001  4733  4733 I mple.widgethost: Late-enabling -Xcheck:jni
+12-06 12:34:18.014  1458  1458 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.findmydevice.spot.service.locationreport.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApiService }
+12-06 12:34:18.023  4733  4733 I mple.widgethost: Using CollectorTypeCC GC.
+12-06 12:34:18.024  4733  4733 W mple.widgethost: Unexpected CPU variant for x86: x86_64.
+12-06 12:34:18.024  4733  4733 W mple.widgethost: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-06 12:34:18.031  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/dropbox:data_app_wtf
+12-06 12:34:18.032  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/send_action_app_error
+12-06 12:34:18.032  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.032  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.032  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.032  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/dropbox:data_app_anr
+12-06 12:34:18.032  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.033  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:18.034  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:18.035  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:18.035  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:18.035  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:18.035  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:18.037  3141  3154 W SystemServiceRegistry: No service published for: persistent_data_block
+12-06 12:34:18.041   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:18.041   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:18.042   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:18.042  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/facelock_max_center_movement
+12-06 12:34:18.043  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.043  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.043  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.043  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.043  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.043  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.043  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.043  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.044  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:18.044  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:18.045   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:18.057  1741  1749 I adbd    : jdwp connection from 4733
+12-06 12:34:18.077   828   880 D EGL_emulation: app_time_stats: avg=1067.04ms min=1067.04ms max=1067.04ms count=1
+12-06 12:34:18.086  4733  4733 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10193; state: ENABLED
+12-06 12:34:18.086  4733  4733 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10193; state: ENABLED
+12-06 12:34:18.089   519  1699 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10193; state: ENABLED
+12-06 12:34:18.119  4733  4733 W ziparchive: Unable to open '/data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/base.dm': No such file or directory
+12-06 12:34:18.119  4733  4733 W ziparchive: Unable to open '/data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/base.dm': No such file or directory
+12-06 12:34:18.134  3310  4220 W A       : [Download] response code: 400
+12-06 12:34:18.140  1458  3772 I Icing   : Indexing com.google.android.gms-internal.3p:MobileApplication from com.google.android.gms
+12-06 12:34:18.157  3141  3154 D TrafficStats: tagSocket(114) with statsTag=0x1809, statsUid=-1
+12-06 12:34:18.158  3141  3154 D TrafficStats: tagSocket(114) with statsTag=0x1809, statsUid=-1
+12-06 12:34:18.159  3141  3154 D TrafficStats: tagSocket(114) with statsTag=0x1809, statsUid=-1
+12-06 12:34:18.164  4733  4733 D nativeloader: Configuring clns-6 for other apk /data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.example.widgethost
+12-06 12:34:18.176  3141  3154 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-06 12:34:18.176  3141  3154 W libc    : Access denied finding property "service.adb.tls.port"
+12-06 12:34:18.176  3141  3141 W binder:3141_2: type=1400 audit(0.0:20): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:18.176  3141  3141 W binder:3141_2: type=1400 audit(0.0:21): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-06 12:34:18.200  4733  4733 V GraphicsEnvironment: Currently set values for:
+12-06 12:34:18.200  1458  3772 I Icing   : Indexing done com.google.android.gms-internal.3p:MobileApplication
+12-06 12:34:18.200  4733  4733 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-06 12:34:18.200  4733  4733 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-06 12:34:18.201  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.201  4733  4733 V GraphicsEnvironment: ANGLE GameManagerService for com.example.widgethost: false
+12-06 12:34:18.201  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.203  4733  4733 V GraphicsEnvironment: com.example.widgethost is not listed in per-application setting
+12-06 12:34:18.203  4733  4733 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-06 12:34:18.210  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.210  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.213  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.213  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.230  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.231  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.239   519  2353 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10193. pid: 4733
+12-06 12:34:18.242  4733  4758 I UiAutomation: Initialized for user 0 on display 0
+12-06 12:34:18.249   519  2353 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-06 12:34:18.254   519  2353 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-06 12:34:18.276  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.278  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.285   519  2353 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-06 12:34:18.287  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-06 12:34:18.287  4733  4759 V UiAutomation: Init UiAutomation@e483ef9[id=1, displayId=0, flags=0]
+12-06 12:34:18.313  3652  3777 D EGL_emulation: app_time_stats: avg=994.27ms min=966.43ms max=1022.11ms count=2
+12-06 12:34:18.334  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.334  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.344  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.347  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.347  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.347  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.347  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.347  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.347  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.347  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.348  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:18.348  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:18.350  3310  3534 I A       : NGA disabled due to not being eligible.
+12-06 12:34:18.353  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.359   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:18.362   519   519 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-06 12:34:18.367  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.368  1401  4131 I SemanticLocation: [MDD] ModelBundleMetadata: File not found [CONTEXT service_id=173 ]
+12-06 12:34:18.368  1401  4131 I SemanticLocation: java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/default_model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at java.io.FileInputStream.<init>(FileInputStream.java:160)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at android.app.ContextImpl.openFileInput(ContextImpl.java:745)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at bzxt.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at bzxd.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at bzxd.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at cadn.j(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at cadn.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):36)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at cadn.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at com.google.android.gms.semanticlocation.service.SemanticLocationChimeraService.k(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at com.google.android.gms.semanticlocation.service.SemanticLocationChimeraService.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):17)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at cacs.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):68)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at java.lang.Thread.run(Thread.java:1012)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at libcore.io.Linux.open(Native Method)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8063)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-06 12:34:18.368  1401  4131 I SemanticLocation: 	... 22 more
+12-06 12:34:18.382  1401  4131 I SemanticLocation: [MDD] ModelBundleMetadata: File not found [CONTEXT service_id=173 ]
+12-06 12:34:18.382  1401  4131 I SemanticLocation: java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at java.io.FileInputStream.<init>(FileInputStream.java:160)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at android.app.ContextImpl.openFileInput(ContextImpl.java:745)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at bzxt.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at bzxd.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at bzxd.<init>(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at cadn.j(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at cadn.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):36)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at cadn.b(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at com.google.android.gms.semanticlocation.service.SemanticLocationChimeraService.k(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at com.google.android.gms.semanticlocation.service.SemanticLocationChimeraService.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):17)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at cacs.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):68)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at java.lang.Thread.run(Thread.java:1012)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at libcore.io.Linux.open(Native Method)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8063)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-06 12:34:18.382  1401  4131 I SemanticLocation: 	... 22 more
+12-06 12:34:18.392  2867  3476 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10128; state: ENABLED
+12-06 12:34:18.392  1729  4063 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10156; state: ENABLED
+12-06 12:34:18.393  4513  4564 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10130; state: ENABLED
+12-06 12:34:18.394  4237  4673 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10118; state: ENABLED
+12-06 12:34:18.394  4514  4636 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10131; state: ENABLED
+12-06 12:34:18.394  2208  2917 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10155; state: ENABLED
+12-06 12:34:18.394  2208  4349 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10155; state: ENABLED
+12-06 12:34:18.395  3310  3383 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10132; state: ENABLED
+12-06 12:34:18.395  1562  3429 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10119; state: ENABLED
+12-06 12:34:18.395  3141  3792 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10131; state: ENABLED
+12-06 12:34:18.395  2610  4461 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10149; state: ENABLED
+12-06 12:34:18.396  1997  3081 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10124; state: ENABLED
+12-06 12:34:18.397  1660  3110 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10132; state: ENABLED
+12-06 12:34:18.398  1813  3273 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10139; state: ENABLED
+12-06 12:34:18.399  1676  2918 I GservicesProvider: main update completed
+12-06 12:34:18.407  1458  3018 I Checkin : [CheckinRequestProcessor] Default Task : Checkin Succeeded: https://android.googleapis.com/checkin (fragment #1).
+12-06 12:34:18.440   519  1701 D CompatibilityChangeReporter: Compat change id reported: 229362273; UID 10131; state: DISABLED
+12-06 12:34:18.440   519  1701 D CompatibilityChangeReporter: Compat change id reported: 229362273; UID 10131; state: ENABLED
+12-06 12:34:18.476  1458  3018 I Checkin : [CheckinOperation] Checkin Operation finished with result: SUCCESS finish time: 64802.
+12-06 12:34:18.513  1458  2789 I GmsDebugLogger: [53] +tflite_dynamite:-1
+12-06 12:34:18.567  1401  4131 I SemanticLocation: [MDD] ModelBundleMetadata: File not found [CONTEXT service_id=173 ]
+12-06 12:34:18.567  1401  4131 I SemanticLocation: java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at java.io.FileInputStream.<init>(FileInputStream.java:160)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at android.app.ContextImpl.openFileInput(ContextImpl.java:745)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at android.content.ContextWrapper.openFileInput(ContextWrapper.java:249)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at bzxt.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at bzxd.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at cadb.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at java.lang.Thread.run(Thread.java:1012)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at libcore.io.Linux.open(Native Method)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8063)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-06 12:34:18.567  1401  4131 I SemanticLocation: 	... 14 more
+12-06 12:34:18.612  1458  3772 I Icing   : Indexing com.google.android.gms-apps from com.google.android.gms
+12-06 12:34:18.615  1401  2630 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.checkin.CheckinService started execution. cause:9 exec_start_elapsed_seconds: 64 [CONTEXT service_id=218 ]
+12-06 12:34:18.628  3630  3763 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.android.nfc] removedComponents=[]]
+12-06 12:34:18.638  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-06 12:34:18.638   519  1701 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-06 12:34:18.638  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.638  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.638  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.638   519  1701 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-06 12:34:18.638  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.639  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:18.639  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:18.639  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:18.640  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:18.640  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:18.640  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:18.640   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:18.643  3310  3507 I A       : NGA disabled due to not being eligible.
+12-06 12:34:18.645   519  1850 I ActivityManager: Force stopping com.example.widgethost appid=10193 user=0: finished inst
+12-06 12:34:18.648  4733  4765 W MessageQueue: Handler (android.os.Handler) {dec89ec} sending message to a Handler on a dead thread
+12-06 12:34:18.648  4733  4765 W MessageQueue: java.lang.IllegalStateException: Handler (android.os.Handler) {dec89ec} sending message to a Handler on a dead thread
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.MessageQueue.enqueueMessage(MessageQueue.java:560)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.Handler.enqueueMessage(Handler.java:786)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.Handler.sendMessageAtTime(Handler.java:735)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.Handler.sendMessageDelayed(Handler.java:705)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.Handler.post(Handler.java:435)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.HandlerExecutor.execute(HandlerExecutor.java:41)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.init(AccessibilityService.java:2886)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.accessibilityservice.IAccessibilityServiceClient$Stub.onTransact(IAccessibilityServiceClient.java:235)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+12-06 12:34:18.648  4733  4765 W MessageQueue: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-06 12:34:18.649   519  1850 E ActivityManager: Unable to freeze binder for 4733: -11
+12-06 12:34:18.650   519   537 D DisplayManagerService: Drop pending events for gone uid 10193
+12-06 12:34:18.651   519  1850 I ActivityManager: Killing 4733:com.example.widgethost/u0a193 (adj 0): stop com.example.widgethost due to finished inst
+12-06 12:34:18.835     0     0 I binder  : 519:1850 ioctl 400c620e 7d461199d930 returned -11
+12-06 12:34:18.838     0     0 I binder  : 519:1850 ioctl 400c620e 7d461199d930 returned -11
+12-06 12:34:18.670  4713  4713 I app_process: System.exit called, status: 0
+12-06 12:34:18.670  4713  4713 I AndroidRuntime: VM exiting with result code 0.
+12-06 12:34:18.674  1458  3772 I Icing   : Indexing done com.google.android.gms-apps
+12-06 12:34:18.675   334   334 I Zygote  : Process 4733 exited due to signal 9 (Killed)
+12-06 12:34:18.860     0     0 I binder  : release 4733:4758 transaction 237428 out, still active
+12-06 12:34:18.862     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-06 12:34:18.704  3630  3630 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10169; state: ENABLED
+12-06 12:34:18.706  1458  1458 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.languageprofile.service.START pkg=com.google.android.gms }
+12-06 12:34:18.891     0     0 I binder  : 1850:519 reply target not found
+12-06 12:34:18.895     0     0 I binder  : 519:1850 transaction reply to 0:0 failed 237890/29189/0, size 4-0 line 3140
+12-06 12:34:18.710   519   519 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-06 12:34:18.711   519  2350 V ActivityManager: Got obituary of 4733:com.example.widgethost
+12-06 12:34:18.902     0     0 I binder  : send failed reply for transaction 237428, target dead
+12-06 12:34:18.719  1401  4131 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.checkin.CheckinService finished executing. cause:9 result: 3 elapsed_millis: 72 uptime_millis: 72 exec_start_elapsed_seconds: 64 [CONTEXT service_id=218 ]
+12-06 12:34:18.776  4772  4772 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-06 12:34:18.776  4772  4772 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-06 12:34:18.801   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-06 12:34:18.802  4772  4773 I Gralloc4: mapper 4.x is not supported
+12-06 12:34:18.985     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-06 12:34:18.936   519   602 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10086; state: ENABLED
+12-06 12:34:19.196   519   609 D ActivityManager: freezing 2358 com.google.android.documentsui
+12-06 12:34:19.196   519   609 D ActivityManager: freezing 2634 com.android.externalstorage
+12-06 12:34:19.240  3652  3683 I m.wathakker.app: Compiler allocated 5857KB to compile void com.example.ui.oneui.OneUIKt.OneUIScreen-OHzkn6U(java.lang.String, androidx.compose.ui.Modifier, java.lang.String, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function3, androidx.compose.foundation.lazy.LazyListState, androidx.compose.ui.unit.Dp, long, long, boolean, float, float, com.example.ui.oneui.FrostSpec, dev.chrisbanes.haze.HazeState, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int, int, int)
+12-06 12:34:19.335  3652  3777 D EGL_emulation: app_time_stats: avg=510.59ms min=207.92ms max=813.26ms count=2
+12-06 12:34:19.457   828   828 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-06 12:34:19.460  1015  1228 D BtGatt.ScanManager: uid 10131 isForeground true scanMode -1
+12-06 12:34:19.464  1015  1228 D BtGatt.ScanManager: uid 10131 isForeground true scanMode 2
+12-06 12:34:20.078  1458  1458 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.constellation.service.START pkg=com.google.android.gms }
+12-06 12:34:20.351  4783  4783 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-06 12:34:20.361  4783  4783 I AndroidRuntime: Using default boot image
+12-06 12:34:20.364  4783  4783 I AndroidRuntime: Leaving lock profiling enabled
+12-06 12:34:20.366  4783  4783 I app_process: Core platform API reporting enabled, enforcing=false
+12-06 12:34:20.366  4783  4783 I app_process: Using CollectorTypeCC GC.
+12-06 12:34:20.429  1401  4410 I Nearby  : [MBleClient] Start ble scanning from NearbyDirect:BluetoothAdapterWrapper, context tag = nearby_messages [CONTEXT service_id=49 ]
+12-06 12:34:20.430  1401  4410 D BluetoothAdapter: isLeEnabled(): ON
+12-06 12:34:20.437  1015  4150 D BtGatt.GattService: stopScan() - queue size =2
+12-06 12:34:20.439  1015  4150 D ActivityAttributionService: notifyActivityAttributionInfo UID=1002 packageName=com.google.android.bluetooth deviceAddress=no_active_device_address
+12-06 12:34:20.439  1015  4150 I bt_btif : packages/modules/Bluetooth/system/btif/src/bluetooth.cc:829 get_profile_interface: get_profile_interface: id = activity_attribution
+12-06 12:34:20.440  1015  1228 D BtGatt.ScanManager: handling stopping scan  [ScanClient scanModeApp 2 scanModeUsed 2 [appScanStats com.google.uid.shared:10131]]
+12-06 12:34:20.440  1015  1228 D BtGatt.ScanManager: stop gattClientScanNative
+12-06 12:34:20.440  1015  1228 I bt_stack: [INFO:le_scanning_manager.cc(168)] Scan in shim layer stopped
+12-06 12:34:20.440  1015  1171 I bluetooth: packages/modules/Bluetooth/system/gd/hci/le_address_manager.cc:193 unregister_client: Client unregistered
+12-06 12:34:20.440  1015  1171 I bluetooth: packages/modules/Bluetooth/system/gd/hci/le_address_manager.cc:197 unregister_client: Cancelled address rotation alarm
+12-06 12:34:20.441  1015  1228 I bt_stack: [INFO:le_scanning_manager.cc(204)] ScanFilterParamSetup in shim layer
+12-06 12:34:20.442  1015  1040 D BtGatt.GattService: unregisterScanner() - scannerId=2
+12-06 12:34:20.449  1015  1040 I bt_stack: [INFO:le_scanning_manager.cc(162)] Unregister in shim layer, scanner_id:2
+12-06 12:34:20.449  1401  4410 I Nearby  : [MBleClient] M hardware scan: 1 clients, scanMode= OPPORTUNISTIC, filters size = 5 [CONTEXT service_id=49 ]
+12-06 12:34:20.449  1015  1188 D BtGatt.GattService: onScanFilterParamsConfigured() - clientIf=2, status=0, action=0, availableSpace=0
+12-06 12:34:20.449  1401  4410 D BluetoothAdapter: isLeEnabled(): ON
+12-06 12:34:20.449  1015  1188 D BtGatt.ScanManager: callback done for scannerId - 2 status - 0
+12-06 12:34:20.450  1015  1228 I bt_stack: [INFO:le_scanning_manager.cc(204)] ScanFilterParamSetup in shim layer
+12-06 12:34:20.450  1015  1188 D BtGatt.GattService: onScanFilterParamsConfigured() - clientIf=2, status=0, action=0, availableSpace=0
+12-06 12:34:20.450  1015  1188 D BtGatt.ScanManager: callback done for scannerId - 2 status - 0
+12-06 12:34:20.450  1015  1228 I bt_stack: [INFO:le_scanning_manager.cc(204)] ScanFilterParamSetup in shim layer
+12-06 12:34:20.450  1015  1188 D BtGatt.GattService: onScanFilterParamsConfigured() - clientIf=2, status=0, action=0, availableSpace=0
+12-06 12:34:20.450  1015  1188 D BtGatt.ScanManager: callback done for scannerId - 2 status - 0
+12-06 12:34:20.451  1015  1228 I bt_stack: [INFO:le_scanning_manager.cc(204)] ScanFilterParamSetup in shim layer
+12-06 12:34:20.451  1015  1188 D BtGatt.GattService: onScanFilterParamsConfigured() - clientIf=2, status=0, action=0, availableSpace=0
+12-06 12:34:20.451  1015  1188 D BtGatt.ScanManager: callback done for scannerId - 2 status - 0
+12-06 12:34:20.452  1015  1228 I bt_stack: [INFO:le_scanning_manager.cc(204)] ScanFilterParamSetup in shim layer
+12-06 12:34:20.452  1015  1188 D BtGatt.GattService: onScanFilterParamsConfigured() - clientIf=2, status=0, action=0, availableSpace=0
+12-06 12:34:20.452  1015  1188 D BtGatt.ScanManager: callback done for scannerId - 2 status - 0
+12-06 12:34:20.452  1015  1228 D BtGatt.ScanManager: configureRegularScanParams() - queue=1
+12-06 12:34:20.452  1015  1228 D BtGatt.ScanManager: configureRegularScanParams() - queue empty, scan stopped
+12-06 12:34:20.454  1015  1040 D BtGatt.GattService: registerScanner() - UUID=8610c60c-a04d-4e8c-9422-617929645eb9
+12-06 12:34:20.454  1015  1040 I bt_stack: [INFO:le_scanning_manager.cc(155)] RegisterScanner in shim layer
+12-06 12:34:20.454  1015  1188 D BtGatt.GattService: onScannerRegistered() - UUID=8610c60c-a04d-4e8c-9422-617929645eb9, scannerId=2, status=0
+12-06 12:34:20.454  1401  2971 D BluetoothLeScanner: onScannerRegistered() - status=0 scannerId=2 mScannerId=0
+12-06 12:34:20.455  1015  1040 D BtGatt.GattService: start scan with filters
+12-06 12:34:20.457  1015  1040 D BtGatt.GattService: enforcePrivilegedPermissionIfNeeded([BluetoothLeScanFilter [mDeviceName=null, mDeviceAddress=null, mUuid=null, mUuidMask=null, mServiceSolicitationUuid=null, mServiceSolicitationUuidMask=null, mServiceDataUuid=null, mServiceData=null, mServiceDataMask=null, mManufacturerId=224, mManufacturerData=[0, 0, 0], mManufacturerDataMask=[0, 0, -1], mAdvertisingDataType=-1, mAdvertisingData=null, mAdvertisingDataMask=null, mTransportBlockFilter=null], BluetoothLeScanFilter [mDeviceName=null, mDeviceAddress=null, mUuid=0000fef3-0000-1000-8000-00805f9b34fb, mUuidMask=null, mServiceSolicitationUuid=null, mServiceSolicitationUuidMask=null, mServiceDataUuid=null, mServiceData=null, mServiceDataMask=null, mManufacturerId=-1, mManufacturerData=null, mManufacturerDataMask=null, mAdvertisingDataType=-1, mAdvertisingData=null, mAdvertisingDataMask=null, mTransportBlockFilter=null], BluetoothLeScanFilter [mDeviceName=null, mDeviceAddress=null, mUuid=0000feaa-0000-1000-8000-00805f9b34fb, mUuidMask=null, mServiceSolicitationUuid=null, mServiceSolicitationUuidMask=null, mServiceDataUuid=null, mServiceData=null, mServiceDataMask=null, mManufacturerId=-1, mManufacturerData=null, mManufacturerDataMask=null, mAdvertisingDataType=-1, mAdvertisingData=null, mAdvertisingDataMask=null, mTransportBlockFilter=null], BluetoothLeScanFilter [mDeviceName=null, mDeviceAddress=null, mUuid=0000fea0-0000-1000-8000-00805f9b34fb, mUuidMask=null, mServiceSolicitationUuid=null, mServiceSolicitationUuidMask=null, mServiceDataUuid=null, mServiceData=null, mServiceDataMask=null, mManufacturerId=-1, mManufacturerData=null, mManufacturerDataMask=null, mAdvertisingDataType=-1, mAdvertisingData=null, mAdvertisingDataMask=null, mTransportBlockFilter=null], BluetoothLeScanFilter [mDeviceName=null, mDeviceAddress=null, mUuid=null, mUuidMask=null, mServiceSolicitationUuid=null, mServiceSolicitationUuidMask=null, mServiceDataUuid=null, mServiceData=null, mServiceDataMask=null, mManufacturerId=76, mManufacturerData=[2, 21], mManufacturerDataMask=[-1, -1], mAdvertisingDataType=-1, mAdvertisingData=null, mAdvertisingDataMask=null, mTransportBlockFilter=null]])
+12-06 12:34:20.458  1015  1040 D BtGatt.ScanManager: startScan()  [ScanClient scanModeApp -1 scanModeUsed -1 [appScanStats com.google.uid.shared:10131]]
+12-06 12:34:20.458  1015  1040 D ActivityAttributionService: notifyActivityAttributionInfo UID=1002 packageName=com.google.android.bluetooth deviceAddress=no_active_device_address
+12-06 12:34:20.458  1015  1040 I bt_btif : packages/modules/Bluetooth/system/btif/src/bluetooth.cc:829 get_profile_interface: get_profile_interface: id = activity_attribution
+12-06 12:34:20.458  1015  1228 D BtGatt.ScanManager: handling starting scan
+12-06 12:34:20.471  4783  4783 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-06 12:34:20.480  4783  4783 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-06 12:34:20.480  4783  4783 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-06 12:34:20.484  4783  4783 W app_process: Unexpected CPU variant for x86: x86_64.
+12-06 12:34:20.484  4783  4783 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-06 12:34:20.505  4783  4783 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-06 12:34:20.509  4783  4783 D UiAutomationConnection: Created on user UserHandle{0}
+12-06 12:34:20.510   519  1453 I ActivityManager: Force stopping com.example.widgethost appid=10193 user=0: start instr
+12-06 12:34:20.537   519  1453 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10193; state: DISABLED
+12-06 12:34:20.538   519  1453 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10193; state: DISABLED
+12-06 12:34:20.539   519  1453 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10193; state: DISABLED
+12-06 12:34:20.539   519  1453 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10193; state: ENABLED
+12-06 12:34:20.539   519   549 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10193; state: ENABLED
+12-06 12:34:20.545   334   334 D Zygote  : Forked child process 4796
+12-06 12:34:20.546   519   549 I ActivityManager: Start proc 4796:com.example.widgethost/u0a193 for added application com.example.widgethost
+12-06 12:34:20.549  4796  4796 I mple.widgethost: Late-enabling -Xcheck:jni
+12-06 12:34:20.559  4796  4796 I mple.widgethost: Using CollectorTypeCC GC.
+12-06 12:34:20.560  4796  4796 W mple.widgethost: Unexpected CPU variant for x86: x86_64.
+12-06 12:34:20.560  4796  4796 W mple.widgethost: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-06 12:34:20.577  1741  1749 I adbd    : jdwp connection from 4796
+12-06 12:34:20.586  4796  4796 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10193; state: ENABLED
+12-06 12:34:20.587  4796  4796 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10193; state: ENABLED
+12-06 12:34:20.592  4796  4796 W ziparchive: Unable to open '/data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/base.dm': No such file or directory
+12-06 12:34:20.592  4796  4796 W ziparchive: Unable to open '/data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/base.dm': No such file or directory
+12-06 12:34:20.618  4796  4796 D nativeloader: Configuring clns-6 for other apk /data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~WJ8zhk9Y9AHGhrsapBv-hg==/com.example.widgethost-s1P3G3peUEpyMU4UnZe1Hg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.example.widgethost
+12-06 12:34:20.626  4796  4796 V GraphicsEnvironment: Currently set values for:
+12-06 12:34:20.626  4796  4796 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-06 12:34:20.626  4796  4796 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-06 12:34:20.626  4796  4796 V GraphicsEnvironment: ANGLE GameManagerService for com.example.widgethost: false
+12-06 12:34:20.626  4796  4796 V GraphicsEnvironment: com.example.widgethost is not listed in per-application setting
+12-06 12:34:20.626  4796  4796 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-06 12:34:20.632   519  2351 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10193. pid: 4796
+12-06 12:34:20.634  4796  4812 I UiAutomation: Initialized for user 0 on display 0
+12-06 12:34:20.636   519  1850 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-06 12:34:20.636   519  1850 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-06 12:34:20.642   519  1850 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-06 12:34:20.643  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-06 12:34:20.643  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:20.643  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:20.643  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:20.643  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:20.643  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:20.643  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:20.643  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:20.643  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:20.644  4796  4813 V UiAutomation: Init UiAutomation@e483ef9[id=2, displayId=0, flags=0]
+12-06 12:34:20.644  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:20.644  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:20.645   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:20.651  3310  3535 I A       : NGA disabled due to not being eligible.
+12-06 12:34:20.652   519   519 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-06 12:34:20.829   519  2351 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-06 12:34:20.829   519  2351 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-06 12:34:20.830  1629  1663 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-06 12:34:20.831  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:20.831  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:20.831  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:20.831  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:20.831   519  1453 I ActivityManager: Force stopping com.example.widgethost appid=10193 user=0: finished inst
+12-06 12:34:20.831  1629  1874 I AiAiEcho: Predicting[0]: 
+12-06 12:34:20.832  1629  1874 I AiAiEcho: EchoTargets: 
+12-06 12:34:20.832  1629  1874 I AiAiEcho: Filtered by AiAi flag check: 
+12-06 12:34:20.832  1629  1874 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-06 12:34:20.832  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-06 12:34:20.832  1629  1874 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-06 12:34:20.834   519  1453 E ActivityManager: Unable to freeze binder for 4796: -11
+12-06 12:34:20.835   828   828 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-06 12:34:21.021     0     0 I binder  : 519:1453 ioctl 400c620e 7d461f1a2930 returned -11
+12-06 12:34:21.022     0     0 I binder  : 519:1453 ioctl 400c620e 7d461f1a2930 returned -11
+12-06 12:34:20.839  4783  4783 I app_process: System.exit called, status: 0
+12-06 12:34:20.839  4783  4783 I AndroidRuntime: VM exiting with result code 0.
+12-06 12:34:20.841  3310  3534 I A       : NGA disabled due to not being eligible.
+12-06 12:34:20.841   519   519 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-06 12:34:20.842   519   537 D DisplayManagerService: Drop pending events for gone uid 10193
+12-06 12:34:20.843   519  1453 I ActivityManager: Killing 4796:com.example.widgethost/u0a193 (adj 0): stop com.example.widgethost due to finished inst
+12-06 12:34:21.039     0     0 I binder  : release 4796:4812 transaction 252775 out, still active
+12-06 12:34:21.040     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-06 12:34:20.852   334   334 I Zygote  : Process 4796 exited due to signal 9 (Killed)
+12-06 12:34:20.884   519  2351 V ActivityManager: Got obituary of 4796:com.example.widgethost
+12-06 12:34:21.070     0     0 I binder  : 1453:519 reply target not found
+12-06 12:34:21.071     0     0 I binder  : 519:1453 transaction reply to 0:0 failed 253159/29189/0, size 4-0 line 3140
+12-06 12:34:21.076     0     0 I logd    : logdr: UID=0 GID=0 PID=4817 n tail=800 logMask=99 pid=0 start=0ns deadline=0ns
+12-06 12:34:20.888  4513  4605 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40

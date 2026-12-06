@@ -88,7 +88,10 @@ enum class S {
     PermFsiWhy,
     PermInstallTitle,
     PermInstallWhy,
-    AppPermsRowSummary
+    AppPermsRowSummary,
+    LocSettingsSection,
+    PermDndWhy,
+    PermLocWhy
 }
 
 object L10n {
