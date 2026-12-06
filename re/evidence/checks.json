@@ -1,0 +1,52 @@
+[
+  {
+    "name": "install app",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "install host",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "day1 early+adhan pair armed 10 min apart",
+    "passed": true,
+    "detail": "(1796550120000, 1796550720000)"
+  },
+  {
+    "name": "day1 early is adhan-10min",
+    "passed": true,
+    "detail": "early=2026-12-06 11:40 adhan=2026-12-06 11:52"
+  },
+  {
+    "name": "day1 no MissingFormatArgumentException crash",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "name": "day1 pre-adhan notification posted",
+    "passed": false,
+    "detail": "notification dump has تقترب: False"
+  },
+  {
+    "name": "day1 early alarm consumed",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "name": "day2 early+adhan pair armed 10 min apart",
+    "passed": true,
+    "detail": "(1796636580000, 1796637180000)"
+  },
+  {
+    "name": "day2 pre-adhan notification posted",
+    "passed": false,
+    "detail": "posted=False alarm_still_armed=False"
+  },
+  {
+    "name": "day2 early alarm consumed",
+    "passed": true,
+    "detail": "armed=False"
+  }
+]
