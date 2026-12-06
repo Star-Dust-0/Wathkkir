@@ -18,6 +18,10 @@ jobs:
           gradle-version: '9.3.1'
       - name: Run unit tests
         run: gradle :wear:testDebugUnitTest -PwithWear --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
+      # Print the per-test result lines so the run itself proves the watch tests executed.
+      - name: Show unit test results
+        if: always()
+        run: find wear/build/test-results -name '*.xml' -exec grep -H '<testsuite ' {} \; || true
       # The wear release build type points at the standard debug keystore (we re-sign with the real
       # release key below), so create it; fresh CI runners have none.
       - name: Create debug keystore
