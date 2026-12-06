@@ -20,7 +20,7 @@ pkg='com.wathakker.app.compare';checks=[]
 for lang,dark,label in [('en','no','Azkar'),('ar','yes','التذكيرات')]:
  adb('shell','am','force-stop',pkg);adb('shell','cmd','uimode','night',dark)
  folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
- xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+ xml=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
  adb('shell',f"echo '{xml}' > {folder}/app_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/app_prefs.xml; chmod 660 {folder}/app_prefs.xml; restorecon -R {folder}")
  adb('shell','am','start','-W','-n',pkg+'/com.example.MainActivity');time.sleep(8)
  assert tap(label);shot(lang+'-home');x=hierarchy();checks.append({'lang':lang,'title_count':x.count('text="'+label+'"')});assert checks[-1]['title_count']>=2

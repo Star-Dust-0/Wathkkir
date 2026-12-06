@@ -52,7 +52,7 @@ adb('shell','cmd','alarm','set-timezone','Africa/Cairo');adb('shell','date','120
 check('app installed','Success' in adb('install','-r','-g','app-debug.apk'))
 check('hierarchy host installed','Success' in adb('install','-r','-g','widgethost.apk'))
 adb('shell','pm','clear',pkg);time.sleep(2)
-seed('<map><string name="language">ar</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>',
+seed('<map><string name="language">ar</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>',
      '<map><float name="latitude" value="30.5877"/><float name="longitude" value="31.5020"/><string name="city_name">الزقازيق، مصر</string><boolean name="use_current_location" value="false"/><int name="calculation_method" value="1"/></map>')
 
 config();shot('tap-1-initial')

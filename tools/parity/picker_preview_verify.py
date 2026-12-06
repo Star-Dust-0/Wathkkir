@@ -14,7 +14,7 @@ def host(mode,kind=None,w=None,h=None,outf=None):
  return adb(*args)
 def prefs(lang):
  folder='/data/data/com.wathakker.app/shared_prefs';adb('shell','mkdir','-p',folder)
- app=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+ app=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
  loc='<map><float name="latitude" value="30.0444"/><float name="longitude" value="31.2357"/><string name="city_name">Cairo</string><string name="city_name_ar">القاهرة</string><boolean name="use_current_location" value="false"/><int name="calculation_method" value="1"/></map>'
  for f,x in [('app_prefs',app),('fajr_prefs',loc)]:adb('shell',f"echo '{x}' > {folder}/{f}.xml; chown $(stat -c %u:%g /data/data/com.wathakker.app) {folder}/{f}.xml; chmod 660 {folder}/{f}.xml; restorecon -R {folder}")
 def uidump():

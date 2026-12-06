@@ -253,7 +253,7 @@ def app_prefs(theme, extra=''):
             '<float name="font_scale" value="1.0"/><string name="theme_mode">%s</string>%s</map>' % (theme, extra))
 
 
-DONE = '<boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/>'
+DONE = '<boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/>'
 CAIRO = ('<map><float name="latitude" value="30.0444"/><float name="longitude" value="31.2357"/><string name="city_name">القاهرة</string>'
          '<string name="city_name_ar">القاهرة</string><boolean name="use_current_location" value="false"/><int name="calculation_method" value="1"/></map>')
 

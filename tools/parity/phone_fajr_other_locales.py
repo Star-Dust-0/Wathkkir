@@ -89,7 +89,7 @@ for name,pkg in [('original','com.wathakker.app'),('comparison','com.wathakker.a
   adb('shell','pm','clear',pkg)
   for perm in ['POST_NOTIFICATIONS','ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION']:adb('shell','pm','grant',pkg,'android.permission.'+perm)
   adb('shell','cmd','uimode','night','yes' if lang=='ur' else 'no');folder=f'/data/data/{pkg}/shared_prefs';adb('shell','mkdir','-p',folder)
-  x=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/></map>'
+  x=f'<map><string name="language">{lang}</string><string name="digits_style">latin</string><string name="app_font">app</string><float name="font_scale" value="1.0"/><boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/><boolean name="perm_dnd_asked" value="true"/></map>'
   adb('shell',f"echo '{x}' > {folder}/app_prefs.xml; chown $(stat -c %u:%g /data/data/{pkg}) {folder}/app_prefs.xml; chmod 660 {folder}/app_prefs.xml; restorecon -R {folder}")
   # Explicit initial fixture only. Delivery itself is real AlarmManager, not broadcast injection.
   value='<map><int name="snooze_count" value="0"/><int name="snooze_minutes" value="1"/><boolean name="is_alarm_enabled" value="true"/><int name="alarm_volume" value="0"/><boolean name="use_current_location" value="false"/></map>'
