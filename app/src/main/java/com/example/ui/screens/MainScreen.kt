@@ -231,6 +231,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         onNavigateToWatch = { navController.navigate("watch_settings") },
                         onNavigateToAdhanSound = { navController.navigate("adhan_sound") },
                         onNavigateToAppPermissions = { navController.navigate("app_permissions") },
+                        onNavigateToIqamaGrace = { navController.navigate("iqama_grace") },
                         onNavigateToNotifMode = { navController.navigate("notif_mode") }
                     )
                 }
@@ -254,6 +255,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 framed("watch_settings") { WatchSettingsScreen { navController.popBackStack() } }
                 framed("adhan_sound") { AdhanSoundScreen { navController.popBackStack() } }
                 framed("app_permissions") { AppPermissionsScreen { navController.popBackStack() } }
+                framed("iqama_grace") { IqamaGraceScreen { navController.popBackStack() } }
                 framed("notif_mode") { NotifModeScreen(viewModel) { navController.popBackStack() } }
                 framed("tasbeeh") { TasbeehScreen(viewModel) { navController.popBackStack() } }
                 framed("prayer_tracker") { PrayerTrackerScreen { navController.popBackStack() } }

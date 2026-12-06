@@ -146,9 +146,9 @@ open class LockWidgets : AppWidgetProvider() {
             if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
             android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
         }
-        @JvmStatic fun updateAll(c: Context) { com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) }
+        @JvmStatic fun updateAll(c: Context) { com.example.lockwidgets.IqamaMinutes.load(c); com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) }
         /** Minute-pulse update: countdown types every tick, static types only when the phase tracker flags a boundary. */
-        @JvmStatic fun updateAllTick(c: Context, full: Boolean) { com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) { val pulseOnly = (t == Day::class.java || t == Tasbih::class.java || t == Hijri::class.java || t == Gregorian::class.java || t == Prayers::class.java); if (pulseOnly && !full) continue; for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) } }
+        @JvmStatic fun updateAllTick(c: Context, full: Boolean) { com.example.lockwidgets.IqamaMinutes.load(c); com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) { val pulseOnly = (t == Day::class.java || t == Tasbih::class.java || t == Hijri::class.java || t == Gregorian::class.java || t == Prayers::class.java); if (pulseOnly && !full) continue; for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) } }
         private var lastDayKey = -1L; private var lastPhase = Int.MIN_VALUE; private var lastIqama = false
         /** True when the day, next-prayer index or iqama state changed since the previous tick (or on first tick after process start). */
         @Synchronized private fun phaseChanged(c: Context): Boolean {

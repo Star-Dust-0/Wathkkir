@@ -28,10 +28,10 @@ object PrayerAlertScheduler {
     // Early reminder: an ADDITIONAL alarm before the adhan; the adhan-time alarm always fires.
     const val KIND_EARLY = 3
 
-    private val IQAMA_OFFSETS = IntArray(6) { com.example.lockwidgets.PrayerPhase.iqamaMinutes(it) } // Shuruq has no iqama
-
     fun scheduleAll(context: Context) {
         PrayerAlertStore.migrate(context)
+        // 4.0: the iqama gap is a per-prayer setting, so refresh it before scheduling.
+        com.example.lockwidgets.IqamaMinutes.load(context)
         val prefs = FajrPreferences(context)
         val method = CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId)
         val now = System.currentTimeMillis()
@@ -77,18 +77,19 @@ object PrayerAlertScheduler {
         // Iqama and DND-off anchor to TODAY's adhan while that iqama is still ahead, so
         // rescheduling right after the adhan fires does not cancel today's iqama reminder
         // or leave DND on until tomorrow.
-        val iqamaBase = if (todayAdhan + IQAMA_OFFSETS[prayer] * 60000L > now) todayAdhan else adhanTrigger
-        val iqamaAt = iqamaBase + IQAMA_OFFSETS[prayer] * 60000L
+        val iqamaGapMs = com.example.lockwidgets.PrayerPhase.iqamaMinutes(prayer) * 60000L
+        val iqamaBase = if (todayAdhan + iqamaGapMs > now) todayAdhan else adhanTrigger
+        val iqamaAt = iqamaBase + iqamaGapMs
         // Friday has no iqama: no iqama reminder for Jumu'a (3.3.3 behavior).
         val iqamaFriday = Calendar.getInstance().apply { timeInMillis = iqamaAt }
             .get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && prayer == 2
-        if (PrayerAlertStore.iqamaReminder(context, prayer) && IQAMA_OFFSETS[prayer] > 0 && !iqamaFriday) {
+        if (PrayerAlertStore.iqamaReminder(context, prayer) && iqamaGapMs > 0 && !iqamaFriday) {
             if (iqamaAt > now) {
                 setExact(context, am, iqamaAt, pending(context, prayer, KIND_IQAMA))
             }
         }
         // Auto-DND: receiver enables DND when the adhan fires; this alarm restores it at iqama.
-        if (PrayerAlertStore.autoDnd(context, prayer) && IQAMA_OFFSETS[prayer] > 0 && iqamaAt > now) {
+        if (PrayerAlertStore.autoDnd(context, prayer) && iqamaGapMs > 0 && iqamaAt > now) {
             setExact(context, am, iqamaAt, pending(context, prayer, KIND_DND_OFF))
         }
     }

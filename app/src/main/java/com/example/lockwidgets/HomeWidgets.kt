@@ -126,6 +126,7 @@ object HomeWidgets {
     @JvmStatic @Synchronized fun updateAll(c: Context, pulseOnly: Boolean) { updateAll(c, pulseOnly, null) }
     /** [onlyKind] renders a single Home widget family (e.g. from that provider's onUpdate); null renders all. */
     @JvmStatic @Synchronized fun updateAll(c: Context, pulseOnly: Boolean, onlyKind: String?) {
+        IqamaMinutes.load(c)
         com.example.utils.Digits.refresh(c)
         // The shared pulse/boundary re-arm runs even when the state snapshot fails, so a transient
         // error can never leave the widgets without their next scheduled update.

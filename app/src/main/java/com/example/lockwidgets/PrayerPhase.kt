@@ -12,20 +12,21 @@ class PrayerPhase private constructor(
         if (iqama) iqamaFor(code, names[targetIndex]) else names[targetIndex]
 
     companion object {
-        private val MINUTES = intArrayOf(25, 0, 20, 20, 10, 20)
-
+        /** 4.0 (his decision): a per-prayer setting, 0 = no iqama for that prayer. */
         @JvmStatic
-        fun iqamaMinutes(prayer: Int): Int = MINUTES[prayer]
+        fun iqamaMinutes(prayer: Int): Int = IqamaMinutes.get(prayer)
 
         @JvmStatic
         fun window(today: LongArray, yesterday: LongArray?, now: Long, friday: Boolean): LongArray? {
             for (i in 5 downTo 0) {
-                val end = today[i] + MINUTES[i] * 60000L
-                if (MINUTES[i] > 0 && !(friday && i == 2) && today[i] <= now && now < end)
+                val gap = iqamaMinutes(i) * 60000L
+                val end = today[i] + gap
+                if (gap > 0 && !(friday && i == 2) && today[i] <= now && now < end)
                     return longArrayOf(i.toLong(), today[i], end)
             }
-            if (yesterday != null && yesterday[5] <= now && now < yesterday[5] + MINUTES[5] * 60000L)
-                return longArrayOf(5, yesterday[5], yesterday[5] + MINUTES[5] * 60000L)
+            val lastGap = iqamaMinutes(5) * 60000L
+            if (yesterday != null && lastGap > 0 && yesterday[5] <= now && now < yesterday[5] + lastGap)
+                return longArrayOf(5, yesterday[5], yesterday[5] + lastGap)
             return null
         }
 
