@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -323,6 +324,8 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                             else L10n.t(S.PrayerSoundToneChip),
                             color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                             modifier = Modifier
+                                // A long device ringtone title must not squeeze the row title.
+                                .widthIn(max = 150.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(cs.primary.copy(alpha = 0.12f))
                                 .plainClickable {
