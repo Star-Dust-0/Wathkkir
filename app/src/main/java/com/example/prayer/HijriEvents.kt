@@ -134,8 +134,8 @@ class EventReminderReceiver : BroadcastReceiver() {
             (System.currentTimeMillis() % 100000).toInt(),
             NotificationCompat.Builder(context, chId)
                 .setSmallIcon(com.example.R.drawable.ic_stat_prayer)
-                .setContentTitle(context.getString(context.applicationInfo.labelRes))
-                .setContentText(name)
+                .setContentTitle(com.example.ui.i18n.L10n.rtl(context.getString(context.applicationInfo.labelRes)))
+                .setContentText(com.example.ui.i18n.L10n.rtl(name))
                 .setAutoCancel(true)
                 .build()
         )

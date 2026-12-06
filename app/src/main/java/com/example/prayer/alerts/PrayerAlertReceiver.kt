@@ -96,8 +96,8 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         // returns null on Android 8+, so it never rendered anything.
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle(prayerName)
-            .setContentText(text)
+            .setContentTitle(L10n.rtl(prayerName))
+            .setContentText(L10n.rtl(text))
             .setPriority(if (isIqama) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(openIntent)
@@ -124,7 +124,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                     .putExtra("NOTIFICATION_ID", 400 + prayer + kind * 10),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            if (com.example.utils.PrayerTrackerStore.trackerIndexOfAlert(prayer) >= 0) builder.addAction(0, L10n.t(S.PrayerDone), doneIntent)
+            if (com.example.utils.PrayerTrackerStore.trackerIndexOfAlert(prayer) >= 0) builder.addAction(0, L10n.rtl(L10n.t(S.PrayerDone)), doneIntent)
         }
         if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.fullScreen(context, prayer)) {
             val fsIntent = PendingIntent.getActivity(

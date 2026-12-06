@@ -114,6 +114,17 @@ object L10n {
         _lang.value = lang
     }
 
+    /**
+     * 4.0.1 (his report): with the app in Arabic on an English phone, the notification text laid out
+     * left-to-right («إقامة المغرب الآن» came out wrong). Arabic notification text is isolated with
+     * RLE...PDF, so the paragraph direction follows the APP language and never the device language.
+     */
+    fun rtl(text: CharSequence): CharSequence {
+        if (_lang.value != Lang.AR) return text
+        val s = text.toString()
+        return if (s.startsWith("\u202B") && s.endsWith("\u202C")) s else "\u202B" + s + "\u202C"
+    }
+
     fun t(key: S): String {
         val l = _lang.value
         if (l == Lang.AR) return AR[key] ?: key.name
