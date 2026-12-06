@@ -69,8 +69,8 @@ class FajrAlarmReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(context, FAJR_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle(L10n.t(S.FajrPrayer))
-            .setContentText(L10n.t(S.FajrNow))
+            .setContentTitle(L10n.rtl(L10n.t(S.FajrPrayer)))
+            .setContentText(L10n.rtl(L10n.t(S.FajrNow)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(fullScreenPendingIntent, true)

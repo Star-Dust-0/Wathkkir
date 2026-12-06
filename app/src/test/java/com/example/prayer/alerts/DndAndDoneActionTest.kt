@@ -59,7 +59,8 @@ class DndAndDoneActionTest {
     fun iqamaBellOffersTheDoneActionAndMarksThePrayer() {
         fire(4, PrayerAlertScheduler.KIND_IQAMA)
         val iqama = posted(PrayerAlertReceiver.IQAMA_CHANNEL)
-        val done = iqama.actions?.firstOrNull { it.title?.toString() == "تم أداء الصلاة" }
+        val doneLabel = com.example.ui.i18n.L10n.rtl("تم أداء الصلاة").toString()
+        val done = iqama.actions?.firstOrNull { it.title?.toString() == doneLabel }
         assertNotNull(
             "the iqama bell must offer «تم أداء الصلاة»; actions = " +
                 iqama.actions?.map { it.title?.toString() },

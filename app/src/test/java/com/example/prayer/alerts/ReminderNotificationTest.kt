@@ -85,7 +85,10 @@ class ReminderNotificationTest {
         fire(4, PrayerAlertScheduler.KIND_EARLY, at)
         val reminder = posted(PrayerAlertReceiver.EARLY_CHANNEL)
         val text = reminder.extras.getString(Notification.EXTRA_TEXT)
-        assertEquals("اقتربت صلاة المغرب", text)
+        // Arabic app text is isolated for RTL (his report: it laid out left-to-right on an
+        // English phone), so the notification carries RLE...PDF around it.
+        assertEquals(com.example.ui.i18n.L10n.rtl("اقتربت صلاة المغرب").toString(), text)
+        assertTrue("the reminder text must be RTL-isolated", text!!.startsWith("\u202B") && text.endsWith("\u202C"))
         assertFalse("the frozen minutes must be gone", text!!.contains("بعد"))
         assertFalse("no digit belongs in the reminder text", Regex("\\d").containsMatchIn(text))
         // The countdown is the notification's own chronometer: it counts down to the adhan and ticks
