@@ -44,10 +44,10 @@ contain failed checks.
 Publishing means a GitHub release plus merging the version branch into `main`. Both need the
 owner's go-ahead.
 
-4.0 is published as tag `v4.0`, release title **Whats new is Version 4.0**, dated 2026-12-06, with
-the signed `Wathkkir-phone-4.0.apk` and `Wathkkir-watch-1.3.0.apk` attached. The release body starts with the Arabic section
-«ما الجديد في الإصدار 4.0» and then the English section «Whats new is Version 4.0», both carrying
-the same points in the same order (below).
+4.0 is published as tag `release-06.12.2026`, release title **Release 06.12.2026**, dated
+2026-12-06, with the signed `Wathkkir-phone-4.0.apk` and `Wathkkir-watch-1.3.0.apk` attached.
+The release body starts with the Arabic section «ما الجديد في الإصدار 4.0» and then the English
+section «Whats new is Version 4.0», both carrying the same points in the same order (below).
 
 ## Changelog published with 4.0
 
