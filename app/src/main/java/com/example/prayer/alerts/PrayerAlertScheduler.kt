@@ -28,6 +28,9 @@ object PrayerAlertScheduler {
     // Early reminder: an ADDITIONAL alarm before the adhan; the adhan-time alarm always fires.
     const val KIND_EARLY = 3
 
+    /** 4.0.1: app notices (not prayers) - notification tone, never the adhan recording. */
+    const val NOTICE_CHANNEL = "app_notices_channel"
+
     fun scheduleAll(context: Context) {
         PrayerAlertStore.migrate(context)
         // 4.0: the iqama gap is a per-prayer setting, so refresh it before scheduling.
@@ -121,11 +124,13 @@ object PrayerAlertScheduler {
             if (Build.VERSION.SDK_INT < 31) return
             com.example.ui.i18n.L10n.init(context)
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            // 4.0.1 (his report): this notice used the ADHAN channel, so a settings reminder rang the
+            // adhan recording. App notices get their own channel with the notification tone.
             val channelId = if (Build.VERSION.SDK_INT >= 26) {
                 val channel = android.app.NotificationChannel(
-                    PrayerAlertReceiver.ALERT_CHANNEL,
-                    com.example.ui.i18n.L10n.t(com.example.ui.i18n.S.AdhanReminder),
-                    android.app.NotificationManager.IMPORTANCE_HIGH
+                    NOTICE_CHANNEL,
+                    com.example.ui.i18n.L10n.t(com.example.ui.i18n.S.NotifReminder),
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT
                 )
                 com.example.utils.NotifPrefs.configureChannel(context, nm, channel)
             } else PrayerAlertReceiver.ALERT_CHANNEL
