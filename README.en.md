@@ -74,6 +74,11 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 - **"Choose country and city"**: the row now opens the city list as it should.
 - **"Auto silent during prayer"**: now works after fixing the access permission, explains the reason before asking, and is requested on first launch.
 
+### Watch app 1.3.0
+
+- **Iqama gap follows the phone**: the watch countdown now uses the same per-prayer iqama gap set in the phone app; the values arrive with the location sync over the Data Layer.
+- **Safe defaults**: when the values are not there yet (an older phone or a first sync), the watch keeps working with 25/20/20/10/20 instead of losing the countdown.
+
 ## 🆕 New in 3.8
 
 ### New features

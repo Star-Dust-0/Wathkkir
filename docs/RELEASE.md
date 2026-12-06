@@ -45,7 +45,7 @@ Publishing means a GitHub release plus merging the version branch into `main`. B
 owner's go-ahead.
 
 4.0 is published as tag `v4.0`, release title **Whats new is Version 4.0**, dated 2026-12-06, with
-the signed `Wathkkir-phone-4.0.apk` attached. The release body starts with the Arabic section
+the signed `Wathkkir-phone-4.0.apk` and `Wathkkir-watch-1.3.0.apk` attached. The release body starts with the Arabic section
 «ما الجديد في الإصدار 4.0» and then the English section «Whats new is Version 4.0», both carrying
 the same points in the same order (below).
 
@@ -90,3 +90,33 @@ the same points in the same order (below).
 - **Pre-adhan reminder**: it could fail to arrive. The cause is fixed; it now arrives on the same day and on later days after rescheduling.
 - **"Choose country and city"**: the row now opens the city list as it should.
 - **"Auto silent during prayer"**: now works after fixing the access permission, explains the reason before asking, and is requested on first launch.
+
+## The watch app
+
+The watch app is a second module (`:wear`) and ships as its own APK on the same release. It is
+built by **Build signed watch release** (`release-watch.yml`), which runs the watch unit tests,
+builds `:wear:assembleRelease -PwithWear`, signs it with the same `MORPHE` certificate and uploads
+the `signed-watch-release` artifact as `Wathkkir-watch-<version>.apk`. It is never built from the
+phone workflow.
+
+The phone and the watch talk over the Wear OS Data Layer, path `/wathakker/location`, with the
+keys `lat`, `lon`, `city`, `h24`, `lang`, `ts` and, since 4.0, `iqama` (the per-prayer iqama gap as
+`"25,0,20,20,10,20"`, Fajr to Isha, `0` meaning no iqama). The extra key is additive: an older
+watch ignores it, and a watch that does not receive it falls back to the same defaults
+(25/20/20/10/20) instead of losing the countdown. `IqamaSync.parse` is the pure part and is covered
+by `IqamaSyncTest` in `:wear:testDebugUnitTest`.
+
+### Watch app 1.3.0
+
+**New**
+
+- **Iqama gap follows the phone**: the watch countdown now uses the same per-prayer iqama gap set in the phone app; the values arrive with the location sync over the Data Layer.
+
+**Improvements**
+
+- **Safe defaults**: when the values are not there yet (an older phone or a first sync), the watch keeps working with 25/20/20/10/20 instead of losing the countdown.
+
+### تطبيق الساعة 1.3.0
+
+- **مهلة الإقامة تتبع الموبايل**: عدّاد الإقامة على الساعة أصبح يستخدم نفس مهلة الإقامة المضبوطة لكل صلاة في الموبايل، والقيم تصل مع مزامنة الموقع عبر الـData Layer.
+- **قيم افتراضية آمنة**: إذا لم تصل القيم (موبايل بإصدار أقدم أو أول مزامنة) تعمل الساعة بالقيم 25/20/20/10/20 بدل أن يتعطل العدّاد.
