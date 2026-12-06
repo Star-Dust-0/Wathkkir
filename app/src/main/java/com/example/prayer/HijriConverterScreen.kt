@@ -194,7 +194,7 @@ private fun MonthField(
                             )
                         },
                         trailingIcon = if (sel) {
-                            { Icon(Icons.Outlined.Check, contentDescription = null, tint = blue) }
+                            { Icon(Icons.Outlined.Check, contentDescription = null, tint = com.example.ui.theme.OneUIActiveGreen) }
                         } else null,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 4.dp),
                         onClick = { onPick(i + 1); open = false }
