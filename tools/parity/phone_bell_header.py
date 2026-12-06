@@ -97,5 +97,5 @@ if b:
     shot('sheet')
     tt = [t for t, d, _ in nodes()]
     check('sheet opened on a prayer', any(t in ('الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء') for t in tt), tt[:14])
-    check('the at-adhan row is still there', any('عند الأذان' in t for t in tt), [t for t in tt if t][:14])
+    check('the at-adhan row is still there', any('إشعار صوت الأذان' in t for t in tt), [t for t in tt if t][:14])
 print('done', flush=True)
