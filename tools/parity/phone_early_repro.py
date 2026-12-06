@@ -114,7 +114,8 @@ check('day1 early+adhan pair armed 10 min apart', p1 is not None, str(p1))
 if p1:
     e1, a1 = p1
     check('day1 early is adhan-10min', abs(e1 - (a1 - 600000)) < 61000,
-          'early=%s adhan=%s' % (set_clock(e1 - 90000), set_clock(a1)))
+          'early=%s adhan=%s' % (e1, a1))
+    set_clock(e1 - 90000)
     time.sleep(100)
     crash = adb('shell', 'logcat', '-d', '-b', 'crash', '-t', '200')
     (out / 'day1-crash.txt').write_text(crash)
