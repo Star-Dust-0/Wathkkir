@@ -7,3 +7,7 @@ build/
 
 __pycache__/
 *.pyc
+
+# parity evidence (fetched run artifacts, never commit)
+z*.zip
+z[0-9]*/

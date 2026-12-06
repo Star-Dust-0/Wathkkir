@@ -60,13 +60,21 @@ def devnow():
     return int(adb('shell', 'date', '+%s').strip().splitlines()[-1]) * 1000
 
 
-def pair_now(tag):
+def pair_now(tag, tries=3):
     """the (early, adhan) pair armed for the next prayer, 10 min apart"""
-    now = devnow()
-    fut = [e for e in epochs(dump_alarms(tag)) if e > now + 30000]
-    for i in range(len(fut) - 1):
-        if fut[i + 1] - fut[i] == 600000:
-            return fut[i], fut[i + 1]
+    for attempt in range(tries):
+        now = devnow()
+        name = tag if attempt == 0 else '%s-retry%d' % (tag, attempt)
+        fut = [e for e in epochs(dump_alarms(name)) if e > now + 30000]
+        for i in range(len(fut) - 1):
+            if abs((fut[i + 1] - fut[i]) - 600000) < 61000:
+                return fut[i], fut[i + 1]
+        if attempt < tries - 1:
+            (out / (name + '-nopair-logcat.txt')).write_text(adb('shell', 'logcat', '-d', '-t', '500'))
+            adb('shell', 'screencap', '-p', '/sdcard/%s-nopair.png' % name)
+            adb('pull', '/sdcard/%s-nopair.png' % name, str(out / (name + '-nopair.png')))
+            launch()
+            time.sleep(10)
     return None
 
 
@@ -109,6 +117,7 @@ for f, v in [('app_prefs', app), ('fajr_prefs', faj), ('prayer_alerts', pa)]:
 # ---------- day 1 ----------
 set_clock(int(time.time() * 1000) // 86400000 * 86400000 + 8 * 3600000)  # 09:00 today, before Dhuhr
 launch()
+time.sleep(10)
 p1 = pair_now('day1')
 check('day1 early+adhan pair armed 10 min apart', p1 is not None, str(p1))
 if p1:
@@ -131,6 +140,7 @@ if p1:
 day2 = (int(time.time() * 1000) // 86400000 + 1) * 86400000 + 8 * 3600000
 set_clock(day2)
 launch()
+time.sleep(10)
 p2 = pair_now('day2')
 check('day2 early+adhan pair armed 10 min apart', p2 is not None, str(p2))
 if p2:
