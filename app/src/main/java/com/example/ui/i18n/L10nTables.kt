@@ -410,6 +410,9 @@ internal val AR = mapOf(
     S.PermInstallTitle to "تثبيت التحديثات",
     S.PermInstallWhy to "لتثبيت نسخ وذكّر الجديدة من داخل التطبيق",
     S.AppPermsRowSummary to "عرض حالة كل إذن وفتح شاشته",
+    S.LocSettingsSection to "الموقع والمواقيت",
+    S.PermDndWhy to "لتحويل الهاتف إلى صامت من الأذان حتى الإقامة",
+    S.PermLocWhy to "لحساب المواقيت حسب مدينتك، ويمكنك إدخالها يدويًا",
 )
 
 internal val EN = mapOf(
@@ -817,6 +820,9 @@ internal val EN = mapOf(
     S.PermInstallTitle to "Install updates",
     S.PermInstallWhy to "To install new Wathkkir versions from inside the app",
     S.AppPermsRowSummary to "See each permission and open its screen",
+    S.LocSettingsSection to "Location and times",
+    S.PermDndWhy to "To silence the phone from adhan to iqama",
+    S.PermLocWhy to "To calculate times for your city; you can enter it by hand",
 )
 
 internal val FR = mapOf(
