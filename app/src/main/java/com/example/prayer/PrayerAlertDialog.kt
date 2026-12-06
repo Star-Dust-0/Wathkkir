@@ -116,6 +116,7 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
 
     OneUIDialog(
         title = prayerName,
+        titleIcon = Icons.Outlined.Notifications,
         onDismiss = {
             // Cancel: discard everything changed in this dialog
             PrayerAlertStore.restore(context, prayer, snapshot)
@@ -134,8 +135,6 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.Notifications, null, tint = cs.primary)
-                    Spacer(Modifier.width(10.dp))
                     Column {
                         Text(L10n.t(S.AtAdhanRow), color = cs.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Text(L10n.t(S.AtAdhanRowSub), modifier = Modifier.padding(top = 2.dp), color = cs.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
