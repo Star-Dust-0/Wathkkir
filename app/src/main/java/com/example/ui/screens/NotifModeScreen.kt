@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.ui.i18n.L10n
 import com.example.ui.i18n.S
+import com.example.ui.oneui.OneUIRadio
 import com.example.ui.oneui.OneUICard
 import com.example.ui.oneui.OneUIDivider
 import com.example.ui.oneui.OneUIRow
@@ -56,7 +57,7 @@ fun NotifModeScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                RadioButton(selected = alertMode == mode, onClick = null)
+                                OneUIRadio(selected = alertMode == mode, onClick = null)
                                 Icon(
                                     icon,
                                     contentDescription = null,
