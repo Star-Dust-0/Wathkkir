@@ -49,7 +49,7 @@ fun FontPickerDialog(selected: FontChoice, onSelect: (FontChoice) -> Unit, onDis
                     style = MaterialTheme.typography.bodyLarge.copy(fontFamily = fontFamilyFor(choice))
                 )
                 if (choice == pending) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = com.example.ui.theme.OneUIActiveGreen)
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -84,7 +84,7 @@ fun ThemePickerDialog(selected: String, onSelect: (String) -> Unit, onDismiss: (
                     style = MaterialTheme.typography.bodyLarge
                 )
                 if (key == pending) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = com.example.ui.theme.OneUIActiveGreen)
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -115,7 +115,7 @@ fun FontSizeDialog(selected: Float, onSelect: (Float) -> Unit, onDismiss: () -> 
                     style = MaterialTheme.typography.bodyLarge
                 )
                 if (kotlin.math.abs(step - pending) < 0.01f) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = com.example.ui.theme.OneUIActiveGreen)
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
