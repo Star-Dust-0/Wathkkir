@@ -241,6 +241,9 @@ class PrayerAlertReceiver : BroadcastReceiver() {
          * app turned DND on, so [restoreDnd] can put the user's own mode back instead of blindly
          * forcing INTERRUPTION_FILTER_ALL over whatever the phone had before.
          */
+        /** Kept for callers that do not know the off moment (0 = no deadline stored). */
+        @JvmStatic internal fun enableDnd(context: Context) = enableDnd(context, 0L)
+
         @JvmStatic internal fun enableDnd(context: Context, offAt: Long) {
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
