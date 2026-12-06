@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(state)
         ThemeSettings.init(this)
         com.example.utils.Digits.init(this)
+        com.example.lockwidgets.IqamaMinutes.load(this)
         com.example.utils.UpdateChecker.init(this)
         com.example.utils.UpdateChecker.autoCheck(this)
         WidgetUpdater.updateAll(this)
