@@ -1,4 +1,4 @@
-/* Wathkkir landing — language switch, gallery, lightbox, reveal */
+/* Wathkkir landing — language switch, theme switch, feature stage, gallery, lightbox, reveal */
 (function () {
   'use strict';
 
@@ -10,7 +10,7 @@
     'nav.faq': 'FAQ',
     'nav.download': 'Download',
 
-    'hero.eyebrow': 'Open-source Android app',
+    'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.0.1',
     'hero.title': 'Wathkkir',
     'hero.tag': 'Your prayers and your remembrance, through your day and your night.',
     'hero.sub': 'Accurate prayer times for where you are, adhan and iqama alerts for each prayer on its own, a Qibla compass, and an adhkar library with a prayer tracker. Fully Arabic-first, in eleven languages.',
@@ -20,7 +20,6 @@
     'hero.chip2': 'Phone and watch',
     'hero.chip3': '11 languages',
     'hero.chip4': 'Full RTL',
-    'hero.badge': 'Version 4.0.1',
     'alt.hero': 'The prayer times screen in Wathkkir',
 
     'stat1': 'certified calculation methods',
@@ -39,7 +38,7 @@
 
     'feat.eyebrow': 'Features',
     'feat.title': 'Every tool your day needs',
-    'feat.sub': 'Every feature shown with its real screen from the app, not a mock-up.',
+    'feat.sub': 'Select any feature to preview its real screen straight from the app, not a mock-up.',
 
     'f1.t': 'Prayer times, calculated precisely',
     'f1.d': 'Eight certified calculation methods: Egyptian General Authority, Umm al-Qura, Muslim World League, ISNA, University of Karachi, Kuwait, Qatar, Dubai. Choose the Asr juristic method (Shafi\u2019i or Hanafi), high-latitude rules, and adjust any prayer by minutes.',
@@ -160,8 +159,21 @@
   var arText = new Map();
   var numOrig = new Map();
   var current = 'ar';
+  var activeFeatureIndex = 0;
 
-  function init() {
+  function toLatin(s) {
+    return s.replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); });
+  }
+  function toArabic(s) {
+    return s.replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+  }
+  function pad2(n) {
+    var s = n < 10 ? '0' + n : String(n);
+    return current === 'en' ? s : toArabic(s);
+  }
+
+  /* Language */
+  function initLang() {
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       arText.set(el, el.textContent);
     });
@@ -181,13 +193,6 @@
     });
   }
 
-  function toLatin(s) {
-    return s.replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); });
-  }
-  function toArabic(s) {
-    return s.replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
-  }
-
   function setLang(lang, initial) {
     current = lang;
     var en = lang === 'en';
@@ -205,9 +210,9 @@
       var spec = el.getAttribute('data-i18n-attr');
       var idx = spec.indexOf(':');
       var attr = spec.slice(0, idx), key = spec.slice(idx + 1);
+      if (!el.dataset['orig' + attr]) el.dataset['orig' + attr] = el.getAttribute(attr) || '';
       if (en && EN[key]) el.setAttribute(attr, EN[key]);
-      else if (el.dataset['orig' + attr]) el.setAttribute(attr, el.dataset['orig' + attr]);
-      else el.dataset['orig' + attr] = el.getAttribute(attr) || '';
+      else el.setAttribute(attr, el.dataset['orig' + attr]);
     });
 
     document.querySelectorAll('.num').forEach(function (el) {
@@ -216,8 +221,26 @@
       el.textContent = en ? toLatin(orig) : orig;
     });
 
+    updateStageCounter();
+    var stageImg = document.getElementById('stageImg');
+    if (stageImg && stageItems[activeFeatureIndex]) {
+      var h3 = stageItems[activeFeatureIndex].querySelector('h3');
+      if (h3) stageImg.alt = h3.textContent;
+    }
+
+    var themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) {
+      var tLabel = en ? 'Toggle theme' : 'تبديل المظهر';
+      themeBtn.setAttribute('aria-label', tLabel);
+      themeBtn.setAttribute('title', tLabel);
+    }
+    var stagePrev = document.getElementById('stagePrev');
+    var stageNext = document.getElementById('stageNext');
+    if (stagePrev) stagePrev.setAttribute('aria-label', en ? 'Previous feature' : 'الميزة السابقة');
+    if (stageNext) stageNext.setAttribute('aria-label', en ? 'Next feature' : 'الميزة التالية');
+
     document.title = en
-      ? 'Wathkkir — Prayer times and adhkar'
+      ? 'Wathkkir \u2014 Prayer times and adhkar'
       : 'وذكّر — مواقيت الصلاة والأذكار';
 
     var desc = document.querySelector('meta[name="description"]');
@@ -244,7 +267,111 @@
     if (lb && lb.open) lb.close();
   }
 
-  /* gallery filter */
+  /* Theme (Dark Sanctuary / Warm Alabaster) */
+  function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem('wathkkir-theme'); } catch (e) {}
+    applyTheme(saved === 'light' ? 'light' : 'dark');
+
+    var btn = document.getElementById('themeBtn');
+    if (btn) btn.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      try { localStorage.setItem('wathkkir-theme', next); } catch (e) {}
+    });
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    var sun = document.getElementById('themeIconSun');
+    var moon = document.getElementById('themeIconMoon');
+    if (sun && moon) {
+      sun.hidden = theme === 'light';
+      moon.hidden = theme !== 'light';
+    }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F5F0' : '#090C0E');
+  }
+
+  /* Mobile Nav */
+  function initMobileNav() {
+    var btn = document.getElementById('menuBtn');
+    var drawer = document.getElementById('mobileNav');
+    if (!btn || !drawer) return;
+
+    function close() {
+      drawer.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      var open = drawer.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    drawer.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', close);
+    });
+  }
+
+  /* Interactive Feature Stage */
+  var stageItems = [];
+  function updateStageCounter() {
+    var counter = document.getElementById('stageCounter');
+    if (counter && stageItems.length) {
+      counter.textContent = pad2(activeFeatureIndex + 1) + ' / ' + pad2(stageItems.length);
+    }
+  }
+
+  function initFeatureStage() {
+    stageItems = Array.prototype.slice.call(document.querySelectorAll('#featureNav .feat-item'));
+    var stageImg = document.getElementById('stageImg');
+    var prevBtn = document.getElementById('stagePrev');
+    var nextBtn = document.getElementById('stageNext');
+    if (!stageItems.length || !stageImg) return;
+
+    var swapTimer = null;
+
+    function activate(idx) {
+      idx = (idx + stageItems.length) % stageItems.length;
+      activeFeatureIndex = idx;
+
+      stageItems.forEach(function (item, i) {
+        var on = i === idx;
+        item.classList.toggle('is-active', on);
+        item.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+
+      var active = stageItems[idx];
+      var src = active.getAttribute('data-shot');
+      var titleEl = active.querySelector('h3');
+
+      if (src && stageImg.getAttribute('src') !== src) {
+        clearTimeout(swapTimer);
+        stageImg.classList.add('is-swapping');
+        swapTimer = setTimeout(function () {
+          stageImg.src = src;
+          stageImg.alt = titleEl ? titleEl.textContent : '';
+          stageImg.classList.remove('is-swapping');
+        }, 140);
+      }
+
+      updateStageCounter();
+    }
+
+    stageItems.forEach(function (item, i) {
+      item.addEventListener('click', function () {
+        activate(i);
+      });
+    });
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { activate(activeFeatureIndex - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { activate(activeFeatureIndex + 1); });
+
+    updateStageCounter();
+  }
+
+  /* Gallery Filter */
   function initGallery() {
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
     var shots = Array.prototype.slice.call(document.querySelectorAll('.shot'));
@@ -264,33 +391,57 @@
     });
   }
 
-  /* lightbox */
+  /* Pro Lightbox with Prev / Next & Keyboard Support */
   function initLightbox() {
     var dlg = document.getElementById('lightbox');
     var img = document.getElementById('lbImg');
     var cap = document.getElementById('lbCap');
     var close = document.getElementById('lbClose');
+    var prev = document.getElementById('lbPrev');
+    var next = document.getElementById('lbNext');
     if (!dlg || !img) return;
+
+    var visibleShots = [];
+    var currentIndex = 0;
+
+    function showAt(idx) {
+      if (!visibleShots.length) return;
+      currentIndex = (idx + visibleShots.length) % visibleShots.length;
+      var shot = visibleShots[currentIndex];
+      var src = shot.getAttribute('data-full');
+      var label = shot.querySelector('span');
+      img.src = src;
+      img.alt = label ? label.textContent : '';
+      img.classList.toggle('is-watch', shot.getAttribute('data-cat') === 'watch');
+      cap.textContent = label ? label.textContent : '';
+    }
 
     document.querySelectorAll('.shot').forEach(function (shot) {
       shot.addEventListener('click', function () {
-        var src = shot.getAttribute('data-full');
-        var label = shot.querySelector('span');
-        img.src = src;
-        img.alt = label ? label.textContent : '';
-        cap.textContent = label ? label.textContent : '';
+        visibleShots = Array.prototype.slice.call(document.querySelectorAll('.shot:not(.hide)'));
+        var idx = visibleShots.indexOf(shot);
+        showAt(idx >= 0 ? idx : 0);
         if (typeof dlg.showModal === 'function') dlg.showModal();
         else dlg.setAttribute('open', '');
       });
     });
 
+    if (prev) prev.addEventListener('click', function () { showAt(currentIndex - 1); });
+    if (next) next.addEventListener('click', function () { showAt(currentIndex + 1); });
     if (close) close.addEventListener('click', function () { dlg.close(); });
+
     dlg.addEventListener('click', function (e) {
       if (e.target === dlg) dlg.close();
     });
+
+    document.addEventListener('keydown', function (e) {
+      if (!dlg.open) return;
+      if (e.key === 'ArrowRight') showAt(current === 'ar' ? currentIndex - 1 : currentIndex + 1);
+      else if (e.key === 'ArrowLeft') showAt(current === 'ar' ? currentIndex + 1 : currentIndex - 1);
+    });
   }
 
-  /* reveal on scroll (rect-based, no observer timing) */
+  /* Reveal on Scroll */
   var revealEls = [];
   function checkReveal() {
     var vh = window.innerHeight || 800;
@@ -311,7 +462,7 @@
     setTimeout(checkReveal, 300);
   }
 
-  /* scroll chrome */
+  /* Scroll Chrome */
   function initScroll() {
     var bar = document.getElementById('progress');
     var nav = document.getElementById('nav');
@@ -320,22 +471,26 @@
       var max = h.scrollHeight - h.clientHeight;
       var pct = max > 0 ? (h.scrollTop / max) * 100 : 0;
       if (bar) bar.style.width = pct.toFixed(2) + '%';
-      if (nav) nav.classList.toggle('solid', h.scrollTop > 12);
+      if (nav) nav.classList.toggle('solid', h.scrollTop > 16);
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+  }
+
+  function boot() {
+    initTheme();
+    initLang();
+    initMobileNav();
+    initFeatureStage();
+    initGallery();
+    initLightbox();
+    initReveal();
+    initScroll();
   }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {
     boot();
-  }
-  function boot() {
-    init();
-    initGallery();
-    initLightbox();
-    initReveal();
-    initScroll();
   }
 })();
