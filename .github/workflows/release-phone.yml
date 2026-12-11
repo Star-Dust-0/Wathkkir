@@ -1,6 +1,11 @@
 name: Build signed phone release
 on:
   workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: 'Optional existing GitHub release tag to upload the signed APK to'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -37,7 +42,12 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Run unit tests
-        run: gradle :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
+        run: |
+          set -o pipefail
+          if ! gradle :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true" 2>&1 | tee /tmp/phone-test.log; then
+            grep -E "^e: |FAILED|Exception|AssertionError" /tmp/phone-test.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
       - name: Build unsigned release APK
         run: gradle :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
       # Signing uses explicit secrets. Preferred new names are WATHKKIR_*; the legacy
@@ -75,3 +85,11 @@ jobs:
           name: signed-phone-release
           path: Wathkkir-phone-*.apk
           retention-days: 7
+      - name: Upload signed APK to GitHub release
+        if: ${{ inputs.publish_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_TAG: ${{ inputs.publish_tag }}
+        run: |
+          set -e
+          gh release upload "$PUBLISH_TAG" Wathkkir-phone-*.apk --clobber

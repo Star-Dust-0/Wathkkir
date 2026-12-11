@@ -198,10 +198,11 @@ class LocationManagerHelper(private val context: Context) {
         val active: android.location.LocationListener = object : android.location.LocationListener {
             override fun onLocationChanged(location: Location) {
                 Log.i("LocationHelper", "fix received from ${location.provider} acc=${accuracy(location)}")
-                if (LocationPolicy.isAcceptable(location.latitude, location.longitude, accuracy(location))) {
+                if (LocationPolicy.isAcceptable(ageMs(location), location.hasAccuracy(), location.accuracy)) {
                     finish(location)
                 } else {
-                    if (bestFallback == null || accuracy(location) < accuracy(bestFallback!!)) {
+                    val prev = bestFallback
+                    if (prev == null || (location.hasAccuracy() && (!prev.hasAccuracy() || location.accuracy < prev.accuracy))) {
                         bestFallback = location
                     }
                 }
