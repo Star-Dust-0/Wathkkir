@@ -1,8 +1,13 @@
 name: Build signed watch release
 on:
   workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: 'Optional existing GitHub release tag to upload the signed APK to'
+        required: false
+        default: ''
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -62,3 +67,11 @@ jobs:
           name: signed-watch-release
           path: Wathkkir-watch-*.apk
           retention-days: 7
+      - name: Upload signed APK to GitHub release
+        if: ${{ inputs.publish_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_TAG: ${{ inputs.publish_tag }}
+        run: |
+          set -e
+          gh release upload "$PUBLISH_TAG" Wathkkir-watch-*.apk --clobber
