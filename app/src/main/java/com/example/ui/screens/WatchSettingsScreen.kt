@@ -102,10 +102,10 @@ fun WatchSettingsScreen(onBack: () -> Unit) {
                     onClick = {
                         if (!syncing) {
                             syncing = true; failed = false
-                            WearSync.push(ctx, force = true) { ok ->
+                            WearSync.push(ctx, force = true, onDone = { ok ->
                                 syncing = false; failed = !ok; last = WearSync.lastSyncMillis(ctx)
                                 WearSync.connectedWatches(ctx) { watches = it }
-                            }
+                            })
                         }
                     }
                 )
