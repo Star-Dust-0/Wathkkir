@@ -190,8 +190,12 @@ object NotifPrefs {
             val n = NotificationChannel(id, ch.name, ch.importance)
             n.description = ch.description
             n.setShowBadge(ch.canShowBadge())
-            // Vibration-only: no sound at all, so the alert is felt and never heard.
-            if (tone.isNotEmpty() && !vibOnly) {
+            // 4.1.0: Vibration-only and silent channels MUST explicitly clear sound with
+            // setSound(null, null), otherwise Android assigns DEFAULT_NOTIFICATION_URI.
+            val silentMode = vibOnly || (!vib && tone.isEmpty())
+            if (silentMode) {
+                n.setSound(null, null)
+            } else if (tone.isNotEmpty()) {
                 n.setSound(
                     Uri.parse(tone),
                     android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()
@@ -199,16 +203,16 @@ object NotifPrefs {
             }
             n.enableVibration(vib || vibOnly)
             nm.createNotificationChannel(n)
-            android.util.Log.i("NotifPrefs", "created channel $id vib=$vib vibOnly=$vibOnly tone=$tone")
+            android.util.Log.i("NotifPrefs", "created channel $id vib=$vib vibOnly=$vibOnly tone=$tone silent=$silentMode")
         }
         // 4.0.1 (his report): with DND on, the iqama bell never appeared. bypassDnd is one of the
         // channel fields Android still lets us change after creation, so an existing channel is
         // updated in place instead of being left silent behind the filter.
-        if (bypassDnd) {
-            val existing = nm.getNotificationChannel(id)
-            if (existing != null && !existing.canBypassDnd() && NotificationAccess.granted(c)) {
+        val existing = nm.getNotificationChannel(id)
+        if (existing != null && existing.canBypassDnd() != bypassDnd) {
+            if (!bypassDnd || NotificationAccess.granted(c)) {
                 try {
-                    existing.setBypassDnd(true)
+                    existing.setBypassDnd(bypassDnd)
                     nm.createNotificationChannel(existing)
                 } catch (t: Throwable) {
                     android.util.Log.w("NotifPrefs", "bypassDnd failed for $id", t)

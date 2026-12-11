@@ -46,8 +46,23 @@ object Prayer {
         )
     }
 
+    @Volatile private var hijriOffsetDays = 0
+
+    private fun parseAdj(raw: String?): IntArray? {
+        if (raw.isNullOrBlank()) return null
+        val parts = raw.split(",")
+        if (parts.size != 6) return null
+        return IntArray(6) { i -> parts[i].trim().toIntOrNull() ?: 0 }
+    }
+
     private fun day(c: Context, offsetDays: Int, now: Long): List<Slot> {
         val (lat, lon) = coords(c)
+        val p = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
+        val method = CalculationMethod.fromId(p.getInt("calc_method", CalculationMethod.EGYPTIAN.id))
+        val asrFactor = if (p.getInt("asr_juristic", 0) == 1) 2 else 1
+        val highLatRule = p.getInt("high_lat_rule", 0)
+        val adj = parseAdj(p.getString("adj", null))
+        hijriOffsetDays = p.getInt("hijri_offset", 0)
         val cal = Calendar.getInstance(TimeZone.getDefault())
         cal.timeInMillis = now
         cal.add(Calendar.DAY_OF_YEAR, offsetDays)
@@ -56,7 +71,7 @@ object Prayer {
         cal.set(Calendar.MINUTE, 0)
         cal.set(Calendar.SECOND, 0)
         cal.set(Calendar.MILLISECOND, 0)
-        val d = PrayerTimesCalculator.calculateAll(cal, lat, lon, CalculationMethod.EGYPTIAN)
+        val d = PrayerTimesCalculator.calculateAll(cal, lat, lon, method, asrFactor, highLatRule, adj)
         val t = longArrayOf(d.fajr, d.sunrise, d.dhuhr, d.asr, d.maghrib, d.isha)
         // Jumuah: on Friday the Dhuhr slot is displayed as الجمعة / Jumuah (no iqama, matches the phone app).
         val ns = if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY)
@@ -96,7 +111,9 @@ object Prayer {
     @Volatile var h24 = false
 
     fun compute(c: Context, now: Long = System.currentTimeMillis()): PrayerState {
-        h24 = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).getBoolean("h24", false)
+        val sp = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
+        h24 = sp.getBoolean("h24", false)
+        hijriOffsetDays = sp.getInt("hijri_offset", 0)
         Loc.refresh(c)
         val y = day(c, -1, now); val t = day(c, 0, now); val n = day(c, 1, now)
         val all = y + t + n
@@ -153,11 +170,13 @@ object Prayer {
     fun weekday(ms: Long): String { val c = Calendar.getInstance(); c.timeInMillis = ms; return (if (Loc.en) weekdaysEn[c.get(Calendar.DAY_OF_WEEK) - 1].take(3) else weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]) }
     fun gregDate(ms: Long): String { val c = Calendar.getInstance(); c.timeInMillis = ms; return "${c.get(Calendar.DAY_OF_MONTH)} ${if (Loc.en) gregMonthsEn[c.get(Calendar.MONTH)].take(3) else gregMonths[c.get(Calendar.MONTH)]}" }
     fun hijri(ms: Long): String {
-        val h = java.time.chrono.HijrahDate.from(java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()))
+        val h = hijriDate(ms)
         return "${h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)} ${(if (Loc.en) hijriMonthsEn else hijriMonths)[h.get(java.time.temporal.ChronoField.MONTH_OF_YEAR) - 1]}"
     }
 
-    private fun hijriDate(ms: Long) = java.time.chrono.HijrahDate.from(java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()))
+    private fun hijriDate(ms: Long) = java.time.chrono.HijrahDate.from(
+        java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate().plusDays(hijriOffsetDays.toLong())
+    )
     fun hijriDay(ms: Long): String = hijriDate(ms).get(java.time.temporal.ChronoField.DAY_OF_MONTH).toString()
     fun hijriMonth(ms: Long): String = (if (Loc.en) hijriMonthsEn else hijriMonths)[hijriDate(ms).get(java.time.temporal.ChronoField.MONTH_OF_YEAR) - 1]
 
