@@ -100,11 +100,12 @@ fun WatchSettingsScreen(onBack: () -> Unit) {
                     },
                     leading = { OneUIIconBadge(Icons.Outlined.Sync) },
                     onClick = {
-                        if (syncing) return@OneUIRow
-                        syncing = true; failed = false
-                        WearSync.push(ctx, force = true) { ok ->
-                            syncing = false; failed = !ok; last = WearSync.lastSyncMillis(ctx)
-                            WearSync.connectedWatches(ctx) { watches = it }
+                        if (!syncing) {
+                            syncing = true; failed = false
+                            WearSync.push(ctx, force = true) { ok ->
+                                syncing = false; failed = !ok; last = WearSync.lastSyncMillis(ctx)
+                                WearSync.connectedWatches(ctx) { watches = it }
+                            }
                         }
                     }
                 )

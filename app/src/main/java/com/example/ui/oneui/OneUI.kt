@@ -952,7 +952,7 @@ fun OneUIDrawer(
     else FrostSpec(Color(0xFFF3F3F4), 0.90f, Color.Black.copy(alpha = 0.05f))
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var backProgress by remember { mutableFloatStateOf(0f) }
+    var backProgress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     androidx.activity.compose.PredictiveBackHandler(enabled = open) { flow ->
         try {
             flow.collect { event -> backProgress = event.progress.coerceIn(0f, 1f) }
