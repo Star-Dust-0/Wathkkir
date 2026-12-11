@@ -124,12 +124,14 @@ fun MainScreen(viewModel: MainViewModel) {
     val hisnViewModel: HisnViewModel = viewModel()
     var showAddDialog by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(false) }
-    val pagerState = rememberPagerState(initialPage = HomeWidgets.initialPage()) { oneUITabs.size }
+    val tabs = remember(L10n.lang) { oneUITabs }
+    val drawerItems = remember(L10n.lang) { oneUIDrawerItems }
+    val pagerState = rememberPagerState(initialPage = HomeWidgets.initialPage()) { tabs.size }
     val scope = rememberCoroutineScope()
     val backEntry by navController.currentBackStackEntryAsState()
     val route = backEntry?.destination?.route
     val isTab = route == "tabs"
-    val currentTabRoute = oneUITabs[pagerState.currentPage.coerceIn(0, oneUITabs.size - 1)].route
+    val currentTabRoute = tabs[pagerState.currentPage.coerceIn(0, tabs.size - 1)].route
 
     CompositionLocalProvider(LocalHazeState provides hazeState) {
         Box(Modifier.fillMaxSize()) {
@@ -179,7 +181,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 composable("tabs") {
                     val tabsContent: @Composable () -> Unit = {
                         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-                            when (oneUITabs[page].route) {
+                            when (tabs[page].route) {
                                 "calendar" -> if (com.example.ui.oneui.isTwoPane()) HijriCalendarScreen { drawerOpen = true } else com.example.ui.oneui.WideContentFrame { HijriCalendarScreen { drawerOpen = true } }
                                 "prayer" -> PrayerTimesScreen(onQibla = { navController.navigate("qibla") }, onMenu = { drawerOpen = true }, onLocation = { navController.navigate("location_calc") })
                                 "hisn" -> if (com.example.ui.oneui.isTwoPane()) HisnTwoPane(
@@ -268,11 +270,11 @@ fun MainScreen(viewModel: MainViewModel) {
             val skyFrost = if (isTab && currentTabRoute == "prayer") PrayerSkyGlass.spec.value else null
             if (isTab) {
                 OneUIBottomBar(
-                    tabs = oneUITabs,
+                    tabs = tabs,
                     selectedRoute = currentTabRoute,
                     frost = skyFrost,
                     onSelect = { tab ->
-                        val i = oneUITabs.indexOf(tab)
+                        val i = tabs.indexOfFirst { it.route == tab.route }
                         if (i >= 0) scope.launch {
                             // Animating across several pages composes every heavy screen in between
                             // mid-animation (the visible stutter). Animate only adjacent hops.
@@ -286,7 +288,7 @@ fun MainScreen(viewModel: MainViewModel) {
             OneUIDrawer(
                 open = drawerOpen,
                 currentRoute = if (isTab) currentTabRoute else (route ?: ""),
-                items = oneUIDrawerItems,
+                items = drawerItems,
                 onSelect = {
                     drawerOpen = false
                     if (route != it) navController.navigate(it) { launchSingleTop = true }

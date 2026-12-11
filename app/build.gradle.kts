@@ -12,8 +12,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 23
     targetSdk = 36
-    versionCode = 93
-    versionName = "4.1.0"
+    versionCode = 94
+    versionName = "4.1.1"
   }
 
   signingConfigs {
@@ -30,7 +30,8 @@ android {
   buildTypes {
     release {
       isMinifyEnabled = true
-      isShrinkResources = true
+      // Do NOT enable isShrinkResources: HomeWidgets/LockWidgets/WidgetPreviews load layouts
+      // dynamically via resources.getIdentifier(...), which resource shrinking strips.
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
