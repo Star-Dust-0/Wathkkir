@@ -37,7 +37,7 @@ class AlarmScheduler(private val context: Context) {
                 set(Calendar.MINUTE, minute)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
-                if (before(Calendar.getInstance())) add(Calendar.DAY_OF_YEAR, 1)
+                if (timeInMillis <= System.currentTimeMillis() + 2_000L) add(Calendar.DAY_OF_YEAR, 1)
             }
             try {
                 setAlarm(manager, calendar.timeInMillis, pendingIntent)
@@ -54,7 +54,7 @@ class AlarmScheduler(private val context: Context) {
 
     fun scheduleSnooze(id: Int, title: String, content: String, minutes: Int = 10) {
         val manager = alarmManager ?: return
-        val triggerAtMillis = System.currentTimeMillis() + minutes * 60 * 1000
+        val triggerAtMillis = System.currentTimeMillis() + minutes * 60_000L
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra("DHIKR_ID", id)
             putExtra("DHIKR_TITLE", title)
@@ -74,7 +74,8 @@ class AlarmScheduler(private val context: Context) {
 
     fun cancel(dhikr: Dhikr) {
         val manager = alarmManager ?: return
-        for (index in 0 until MAX_TIMES_PER_DHIKR) {
+        val maxIdx = maxOf(MAX_TIMES_PER_DHIKR, dhikr.reminderTimes.size)
+        for (index in 0 until maxIdx) {
             val intent = Intent(context, AlarmReceiver::class.java)
             val pendingIntent = PendingIntent.getBroadcast(
                 context, dhikr.id * 100 + index, intent,
@@ -84,6 +85,14 @@ class AlarmScheduler(private val context: Context) {
                 manager.cancel(pendingIntent)
                 pendingIntent.cancel()
             }
+        }
+        val snoozePi = PendingIntent.getBroadcast(
+            context, dhikr.id * 100 + 99, Intent(context, AlarmReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (snoozePi != null) {
+            manager.cancel(snoozePi)
+            snoozePi.cancel()
         }
     }
 

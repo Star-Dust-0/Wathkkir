@@ -190,6 +190,7 @@ class FajrAlarmActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             val km = getSystemService("keyguard") as KeyguardManager
             km.requestDismissKeyguard(this, null)
         } else {
@@ -223,11 +224,12 @@ class FajrAlarmActivity : ComponentActivity() {
     }
 
     private fun startAlarmEffects(prefs: FajrPreferences) {
+        var mp: MediaPlayer? = null
         try {
             val uri = RingtoneHelper(this).getValidRingtoneUri(prefs)
             val volume = prefs.alarmVolume / 100.0f
-            val mp = MediaPlayer()
-            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(4).setContentType(2).build())
+            mp = MediaPlayer()
+            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             mp.setDataSource(this, uri)
             mp.isLooping = true
             mp.setVolume(volume, volume)
@@ -235,6 +237,7 @@ class FajrAlarmActivity : ComponentActivity() {
             mp.start()
             mediaPlayer = mp
         } catch (e: Exception) {
+            try { mp?.release() } catch (_: Throwable) {}
             android.util.Log.w("FajrAlarmActivity", "operation failed", e)
         }
         if (prefs.isVibrationEnabled) {
@@ -258,7 +261,8 @@ class FajrAlarmActivity : ComponentActivity() {
         }
         val r = Runnable { handleAutoStop() }
         autoStopRunnable = r
-        handler.postDelayed(r, 60000L)
+        val maxMs = prefs.maxDurationMinutes.coerceIn(1, 30) * 60_000L
+        handler.postDelayed(r, maxMs)
     }
 
     private fun handleAutoStop() {
@@ -270,8 +274,9 @@ class FajrAlarmActivity : ComponentActivity() {
         stopAndFinish()
     }
 
-    private fun stopAndFinish() {
+    private fun releaseEffects() {
         autoStopRunnable?.let { handler.removeCallbacks(it) }
+        autoStopRunnable = null
         try {
             mediaPlayer?.let {
                 if (it.isPlaying) it.stop()
@@ -287,11 +292,21 @@ class FajrAlarmActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.util.Log.w("FajrAlarmActivity", "operation failed", e)
         }
+    }
+
+    private fun stopAndFinish() {
+        releaseEffects()
+        try {
+            (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager)
+                .cancel(FajrAlarmScheduler.ALARM_REQUEST_CODE)
+        } catch (e: Exception) {
+            android.util.Log.w("FajrAlarmActivity", "cancel notification failed", e)
+        }
         finish()
     }
 
     override fun onDestroy() {
-        stopAndFinish()
+        releaseEffects()
         super.onDestroy()
     }
 }

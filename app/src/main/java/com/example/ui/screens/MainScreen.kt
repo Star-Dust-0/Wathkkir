@@ -77,7 +77,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.CubicBezierEasing
 
-val oneUITabs: List<BottomTab> = listOf(
+val oneUITabs: List<BottomTab> get() = listOf(
     BottomTab("prayer", L10n.t(S.PrayerTab)) { c ->
         Icon(Icons.Outlined.Mosque, null, Modifier.size(24.dp), tint = c)
     },
@@ -92,7 +92,7 @@ val oneUITabs: List<BottomTab> = listOf(
     }
 )
 
-val oneUIDrawerItems: List<OneUIDrawerItem> = listOf(
+val oneUIDrawerItems: List<OneUIDrawerItem> get() = listOf(
     OneUIDrawerItem("favorites", L10n.t(S.Favorites), Icons.Outlined.Star, Color(4293243989L)),
     OneUIDrawerItem("reminders", L10n.t(S.Reminders), Icons.Outlined.Notifications, Color(4293243989L)),
     OneUIDrawerItem("statistics", L10n.t(S.Stats), Icons.Outlined.BarChart, Color(4283289796L)),

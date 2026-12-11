@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="com.samsung.systemui.permission.FACE_WIDGET" />
+    <queries>
+        <package android:name="com.hihonor.systemmanager" />
+        <package android:name="com.huawei.systemmanager" />
+    </queries>
     <application android:theme="@style/Theme.MyApplication" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="true" android:supportsRtl="true" android:fullBackupContent="@xml/backup_rules" android:roundIcon="@mipmap/ic_launcher_round" android:dataExtractionRules="@xml/data_extraction_rules" android:enableOnBackInvokedCallback="true">
         <activity android:theme="@style/Theme.MyApplication" android:label="@string/app_name" android:name="com.example.MainActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
@@ -122,6 +126,7 @@
         </receiver>
         <receiver android:name="com.example.fajr.alarm.FajrAlarmReceiver" android:exported="false" />
         <activity android:theme="@style/Theme.MyApplication" android:name="com.example.fajr.ui.FajrAlarmActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:showWhenLocked="true" android:turnScreenOn="true" />
+        <activity android:theme="@style/Theme.MyApplication" android:name="com.example.prayer.PrayerAlertActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:showWhenLocked="true" android:turnScreenOn="true" />
         <receiver android:name="com.example.alarm.AlarmReceiver" android:exported="false" />
         <receiver android:name="com.example.prayer.alerts.PrayerAlertReceiver" android:exported="false" />
         <receiver android:name="com.example.prayer.alerts.ExactAlarmPermissionReceiver" android:exported="true">
@@ -145,6 +150,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
             </intent-filter>
         </receiver>
         <receiver android:label="اليوم - قفل" android:name="com.example.lockwidgets.LockWidgets$Day" android:exported="true">

@@ -19,10 +19,11 @@ object WearSync {
     /** Time of the last successful hand-off to the Data Layer on this phone; 0 if never. */
     fun lastSyncMillis(c: Context): Long = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("last_sync", 0L)
 
-    fun push(context: Context, onDone: ((Boolean) -> Unit)? = null) {
+    fun push(context: Context, onDone: ((Boolean) -> Unit)? = null, force: Boolean = false) {
         try {
             val app = context.applicationContext
             val p = FajrPreferences(app)
+            val fp = app.getSharedPreferences("fajr_prefs", Context.MODE_PRIVATE)
             val lat = p.latitude
             val lon = p.longitude
             val city = p.cityName
@@ -32,11 +33,17 @@ object WearSync {
             // same gap the phone shows. An older watch simply ignores the extra key.
             IqamaMinutes.load(app)
             val iqama = (0..5).joinToString(",") { IqamaMinutes.get(it).toString() }
-            // Skip the urgent Data Layer hand-off when nothing changed; the payload used to carry an
-            // ever-changing timestamp, which forced an urgent sync on every app open.
-            val signature = "$lat|$lon|$city|$h24|$lang|$iqama"
+            // 4.1.0 / Watch 2.0.0: sync calculation method, juristic Asr, high-lat rule,
+            // per-prayer minute adjustments, and Hijri offset so watch times match the phone.
+            val calcMethod = p.calculationMethodId
+            val asrJuristic = fp.getInt("asr_juristic", 0)
+            val highLatRule = fp.getInt("high_lat_rule", 0)
+            val adj = arrayOf("adj_fajr", "adj_shuruq", "adj_dhuhr", "adj_asr", "adj_maghrib", "adj_isha")
+                .joinToString(",") { fp.getInt(it, 0).toString() }
+            val hijriOff = fp.getInt("hijri_offset", 0)
+            val signature = "$lat|$lon|$city|$h24|$lang|$iqama|$calcMethod|$asrJuristic|$highLatRule|$adj|$hijriOff"
             val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (prefs.getString("last_sig", null) == signature) {
+            if (!force && prefs.getString("last_sig", null) == signature) {
                 onDone?.invoke(true)
                 return
             }
@@ -47,6 +54,11 @@ object WearSync {
             req.dataMap.putBoolean("h24", h24)
             req.dataMap.putString("lang", lang)
             req.dataMap.putString("iqama", iqama)
+            req.dataMap.putInt("calc_method", calcMethod)
+            req.dataMap.putInt("asr_juristic", asrJuristic)
+            req.dataMap.putInt("high_lat_rule", highLatRule)
+            req.dataMap.putString("adj", adj)
+            req.dataMap.putInt("hijri_offset", hijriOff)
             req.dataMap.putLong("ts", System.currentTimeMillis())
             Wearable.getDataClient(app).putDataItem(req.asPutDataRequest().setUrgent())
                 .addOnSuccessListener {

@@ -115,12 +115,23 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
     // Friday has no iqama: the option stays hidden for Jumu'a (3.3.3 behavior).
     val friday = remember { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY }
 
+    // 4.1.0: Re-check DND permission immediately when returning from System Settings.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     OneUIDialog(
         title = prayerName,
         titleIcon = Icons.Outlined.Notifications,
         onDismiss = {
-            // Cancel: discard everything changed in this dialog
+            // Cancel: discard everything changed in this dialog and restore channels.
             PrayerAlertStore.restore(context, prayer, snapshot)
+            com.example.prayer.alerts.PrayerAlertReceiver.refreshChannels(context)
             PrayerAlertScheduler.scheduleAll(context)
             onDismiss()
         },

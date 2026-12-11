@@ -112,8 +112,23 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
     var accuracy by remember { mutableIntStateOf(-1) }
     var hasSensor by remember { mutableStateOf(true) }
     var buzzed by remember { mutableStateOf(false) }
+    var isResumed by remember { mutableStateOf(true) }
 
-    DisposableEffect(Unit) {
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> isResumed = true
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> isResumed = false
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    DisposableEffect(isResumed) {
+        if (!isResumed) return@DisposableEffect onDispose {}
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val rv = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -124,6 +139,7 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
         var geom: FloatArray? = null
         val listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
+                if (e.accuracy > 0 && accuracy != e.accuracy) accuracy = e.accuracy
                 var have = false
                 if (e.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
                     SensorManager.getRotationMatrixFromVector(rotMatrix, e.values)
@@ -163,13 +179,15 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
             val a = sm.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
             val b = sm.registerListener(listener, mag, SensorManager.SENSOR_DELAY_GAME)
             registered = a && b
+            if (!registered) sm.unregisterListener(listener)
         }
         if (!registered) hasSensor = false
         onDispose { sm.unregisterListener(listener) }
     }
 
-    // Frame-synced smoothing: display-rate interpolation, wrap-safe at 0/360.
-    LaunchedEffect(Unit) {
+    // Frame-synced smoothing: pauses automatically when app is backgrounded.
+    LaunchedEffect(isResumed) {
+        if (!isResumed) return@LaunchedEffect
         var lastNs = 0L
         while (true) {
             withFrameNanos { ns ->
@@ -188,7 +206,8 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                     }
                     val ri = displayDeg.roundToInt().mod(360)
                     if (ri != headingInt) headingInt = ri
-                    val al = abs(circularDelta(displayDeg, qibla)) < 3f && accuracy > 1
+                    val accOk = accuracy == -1 || accuracy > 1
+                    val al = abs(circularDelta(displayDeg, qibla)) < 3f && accOk
                     if (al != aligned) aligned = al
                 } else {
                     lastNs = ns
@@ -199,10 +218,12 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
 
     LaunchedEffect(aligned) {
         if (aligned && !buzzed) {
-            try {
-                val v = context.getSystemService(Vibrator::class.java)
-                v?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
-            } catch (t: Throwable) { android.util.Log.w("QiblaScreen", "operation failed", t) }
+            if (com.example.utils.AppHaptics.enabled) {
+                try {
+                    val v = context.getSystemService(Vibrator::class.java)
+                    v?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+                } catch (t: Throwable) { android.util.Log.w("QiblaScreen", "operation failed", t) }
+            }
             buzzed = true
         } else if (!aligned) {
             buzzed = false

@@ -111,13 +111,16 @@ open class PrayerTileService : TileService() {
     }
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
-        WFonts.load(this)
         val s = Prayer.compute(this)
         val iq = Prayer.iqamaNow(this)
+        val native = requestParams.deviceConfiguration.rendererSchemaVersion.let { it.major > 1 || (it.major == 1 && it.minor >= 200) }
+        val freshnessMs = if (native) {
+            ((iq?.at ?: s.next.at) - s.now + 2_000L).coerceAtLeast(60_000L)
+        } else 60_000L
         val tile = TileBuilders.Tile.Builder()
             .setResourcesVersion("1")
-            .setFreshnessIntervalMillis(60_000)
-            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(s, iq, requestParams.deviceConfiguration.rendererSchemaVersion.let { it.major > 1 || (it.major == 1 && it.minor >= 200) })))
+            .setFreshnessIntervalMillis(freshnessMs)
+            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(s, iq, native)))
             .build()
         return Futures.immediateFuture(tile)
     }

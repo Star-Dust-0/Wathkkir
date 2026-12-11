@@ -71,6 +71,7 @@ object Adhan {
     }
 
     fun fire(c: Context, id: Int, at: Long) {
+        Loc.refresh(c)
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel(CHANNEL, T("تنبيه الأذان", "Adhan alert"), NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true); vibrationPattern = longArrayOf(0, 400, 200, 400); setSound(null, null)
@@ -87,7 +88,6 @@ object Adhan {
         nm.notify(7000 + id, b.build())
         c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putLong("adhan_last_fire", System.currentTimeMillis()).apply()
         if (fullScreen(c)) { try { c.startActivity(i) } catch (_: Throwable) {} }
-        (c.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400), -1))
     }
 }
 
@@ -111,6 +111,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         android.util.Log.i("WathakkerCd", "bootreceiver action=" + i.action)
         requestAllComplications(c)
+        try { androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
         Adhan.schedule(c)
     }
 }
@@ -120,6 +121,7 @@ class AdhanActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true); setTurnScreenOn(true)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        Loc.refresh(this)
         Settings.load(this)
         val id = intent.getIntExtra("id", 0).coerceIn(0, 5)
         val at = intent.getLongExtra("at", System.currentTimeMillis())
@@ -130,7 +132,7 @@ class AdhanActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 fun AdhanScreen(id: Int, at: Long, close: () -> Unit) {
     LaunchedEffect(Unit) { delay(Adhan.SHOW_SECONDS * 1000L); close() }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (Loc.en) LayoutDirection.Ltr else LayoutDirection.Rtl) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).clickable { close() }) {
             val w = maxWidth.value
             val t = WTheme.cur

@@ -34,7 +34,9 @@ class MainActivity : ComponentActivity() {
         // A widget tap that targets a specific tab starts the activity fresh, without saved state.
         val state = if (HomeWidgets.handleIntent(intent)) null else savedInstanceState
         super.onCreate(state)
+        com.example.ui.i18n.L10n.init(this)
         ThemeSettings.init(this)
+        com.example.FontScaleSettings.init(this)
         com.example.utils.Digits.init(this)
         com.example.lockwidgets.IqamaMinutes.load(this)
         com.example.utils.UpdateChecker.init(this)
@@ -49,9 +51,13 @@ class MainActivity : ComponentActivity() {
             val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
             var onb by remember { mutableStateOf(com.example.ui.Onboarding.isPending(this@MainActivity)) }
             LaunchedEffect(Unit) {
-                if (Build.VERSION.SDK_INT >= 33 && !onb) {
+                if (Build.VERSION.SDK_INT >= 33 && !onb &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        this@MainActivity, android.Manifest.permission.POST_NOTIFICATIONS
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
                     try {
-                        launcher.launch("android.permission.POST_NOTIFICATIONS")
+                        launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     } catch (e: Exception) {
                         android.util.Log.w("MainActivity", "startup task failed", e)
                     }

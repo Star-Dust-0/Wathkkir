@@ -3,7 +3,7 @@
     android:description="@string/lock_widget_description"
     android:minWidth="40dp"
     android:minHeight="40dp"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="0"
     android:initialLayout="@layout/lock_widget_image"
     android:previewImage="@drawable/lock_preview_gregorian_date_capsule"
     android:resizeMode="none"
