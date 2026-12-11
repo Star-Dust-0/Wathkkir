@@ -156,4 +156,25 @@ class DndAndDoneActionTest {
             NotificationManager.INTERRUPTION_FILTER_ALL, nm().currentInterruptionFilter
         )
     }
+
+    @Test
+    fun duplicateEnableDndDoesNotOverwriteOriginalFilter() {
+        nm().setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+        val offAt = System.currentTimeMillis() + 600_000L
+        PrayerAlertReceiver.enableDnd(app, offAt, 4)
+        // Second call while already in PRIORITY must keep KEY_DND_PREV == ALL.
+        PrayerAlertReceiver.enableDnd(app, offAt + 60_000L, 4)
+        PrayerAlertReceiver.restoreDnd(app)
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, nm().currentInterruptionFilter)
+    }
+
+    @Test
+    fun silentAndVibrateOnlyChannelsExplicitlyClearSound() {
+        val ch = android.app.NotificationChannel("test_silent_410", "Silent", NotificationManager.IMPORTANCE_HIGH)
+        val vibId = com.example.utils.NotifPrefs.configureChannel(app, nm(), ch, "", vib = true, vibOnly = true)
+        assertEquals("vibrate-only channel must have null sound", null, nm().getNotificationChannel(vibId)?.sound)
+
+        val silId = com.example.utils.NotifPrefs.configureChannel(app, nm(), ch, "", vib = false, vibOnly = false)
+        assertEquals("silent channel must have null sound", null, nm().getNotificationChannel(silId)?.sound)
+    }
 }

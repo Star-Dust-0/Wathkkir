@@ -19,6 +19,7 @@
 
 - [Overview](#-overview)
 - [Key features](#-key-features)
+- [New in 4.1.0 & Watch 2.0.0](#-new-in-410--watch-200)
 - [New in 4.0](#-new-in-40)
 - [New in 3.8](#-new-in-38)
 - [New in 3.7](#-new-in-37)
@@ -53,6 +54,31 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 | **Widgets** | live previews in the picker on Android 15+. |
 | **Onboarding and icon** | New onboarding, new icon, and the name Wathkkir (وذكّر) in every language. |
 | **Time wheels** | the selected value sits inside the selection band, and AM/PM is a plain two-item wheel with no looping. |
+
+## 🆕 New in 4.1.0 & Watch 2.0.0
+
+### Critical Prayer Alerts & Auto-DND Fixes
+
+- **Reliable Auto-DND restoration**: fixed a scheduling bug where `KIND_DND_OFF` was cancelled and pushed to tomorrow whenever the Iqama notification fired, when Iqama gap was `0`, or when Isha crossed midnight. Also preserves the user's original DND filter across duplicate calls, commits DND state synchronously, checks policy access before clearing state, refreshes DND permission on resume in the prayer alert dialog, and restores owned DND immediately when disabling Auto-DND or tapping "Prayed".
+- **True Silent & Vibrate-Only channels**: explicitly calls `setSound(null, null)` on silent and vibrate-only notification channels so Android no longer plays the default notification sound.
+- **Full-screen prayer alerts & Fajr alarm**: registered `PrayerAlertActivity` in `AndroidManifest.xml`, eliminated double audio on Fajr alarm, honored `maxDurationMinutes`, kept screen awake on API 27+, fixed MediaPlayer leak, and cancelled the Fajr notification on dismiss.
+- **Hardened boot & exact-alarm recovery**: reschedules Hijri events and dhikr reminders on boot/date-change/exact-alarm permission changes, adds a 2s jitter buffer against duplicate triggers, and catches background coroutine errors.
+
+### Battery, Widgets & Qibla Improvements
+
+- **Major widget battery savings**: stops strict `setExactAndAllowWhileIdle` per-minute wakeups while the screen is off, replaces the 1-slot `timesCached` with a 3-day cache, caches LockWidget typefaces, caches `wallblur` fallback on Android 13+, sets `updatePeriodMillis="0"` on lock widgets, gates Samsung FaceWidget updates to Samsung devices, and fixes Lock-screen Tasbeeh tap-to-increment.
+- **Qibla compass**: pauses 50Hz sensors and frame loop on `ON_PAUSE`, fixes green alignment indicator on `TYPE_ROTATION_VECTOR` devices, cleans up partial sensor registration, and respects `AppHaptics.enabled`.
+- **Smarter GPS fix**: fixes race condition with `AtomicBoolean`, aborts immediately if no provider registers, and avoids prematurely cancelling GPS on a coarse network fix.
+
+### Native Android, Predictive Back & UX
+
+- **Predictive Back Animations**: added interactive `PredictiveBackHandler` to `OneUIDrawer` and `Onboarding`, and preserved native predictive back-to-home when editing existing widgets in `WidgetConfigActivity`.
+- **Live language & UI polish**: bottom tabs, drawer items, and widget config options now update immediately on language change; fixed `TasbeehScreen` back button & accessibility, `PrayerTrackerScreen` future-prayers-of-today marking, `OneUIMenuItem` icons & destructive styling, navigation bar contrast, `OneUIBottomBar` blur downsampling, and `isShrinkResources = true` for smaller release APKs.
+
+### Watch App 2.0.0 (Wear OS)
+
+- **Full prayer calculation sync**: the watch now syncs calculation method, Asr juristic choice, high-latitude rule, per-prayer minute adjustments, and Hijri offset from the phone, with a forced manual "Sync now" and automatic Tile refresh.
+- **Watch battery optimizations**: removed 5-minute complication polling (`UPDATE_PERIOD_SECONDS = 0`) in favor of exact boundary alarms (including `NextTimeComplication`), optimized `PrayerTileService` freshness for Wear OS 4+ `DynamicInstant`, fixed cold-wake Adhan notification locale, and eliminated double vibration.
 
 ## 🆕 New in 4.0
 

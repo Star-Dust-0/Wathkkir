@@ -37,6 +37,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,7 +87,7 @@ fun TasbeehContent(
     val finalProgress = progress
     val track = cs.surfaceVariant
 
-    OneUIScreen(title = L10n.t(S.TasbeehTab), subtitle = L10n.tasbeehCount(count), onMenu = onMenu) {
+    OneUIScreen(title = L10n.t(S.TasbeehTab), subtitle = L10n.tasbeehCount(count), onBack = onMenu) {
         item(key = "ring") {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -94,8 +98,14 @@ fun TasbeehContent(
                         .size(268.dp)
                         .clip(CircleShape)
                         .background(cs.surface)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                            if (false) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        .semantics {
+                            role = androidx.compose.ui.semantics.Role.Button
+                            contentDescription = L10n.t(S.TasbeehTab)
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
                             onTap()
                         },
                     contentAlignment = Alignment.Center

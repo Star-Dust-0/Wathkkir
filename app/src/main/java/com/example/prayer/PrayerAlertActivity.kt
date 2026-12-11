@@ -77,6 +77,7 @@ class PrayerAlertActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             (getSystemService(KEYGUARD_SERVICE) as KeyguardManager).requestDismissKeyguard(this, null)
         } else {
             @Suppress("DEPRECATION")
@@ -87,12 +88,14 @@ class PrayerAlertActivity : ComponentActivity() {
             0 -> S.PrayerFajr; 1 -> S.PrayerShuruq; 2 -> S.PrayerDhuhr
             3 -> S.PrayerAsr; 4 -> S.PrayerMaghrib; else -> S.PrayerIsha
         }
-        val prayerName = L10n.t(nameKey)
+        val isFridayDhuhr = prayer == 2 && java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY
+        val prayerName = if (isFridayDhuhr) L10n.t(S.PrayerJumuah) else L10n.t(nameKey)
+        val subtitle = if (prayer == 1) L10n.t(S.ShuruqNow) else L10n.t(S.PrayerNowFmt).format(prayerName)
         startAlertEffects()
         setContent {
             MyApplicationTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides if (L10n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                    PrayerAlertScreen(prayerName = prayerName, onDismiss = { stopAndFinish() })
+                    PrayerAlertScreen(prayerName = prayerName, subtitle = subtitle, onDismiss = { stopAndFinish() })
                 }
             }
         }
@@ -100,22 +103,27 @@ class PrayerAlertActivity : ComponentActivity() {
 
     private fun startAlertEffects() {
         val prefs = FajrPreferences(this)
-        try {
-            val tone = if (prayer in 0..5) PrayerAlertStore.effectiveTone(this, prayer) else ""
-            val uri = if (tone.isBlank()) RingtoneHelper(this).getValidRingtoneUri(prefs) else android.net.Uri.parse(tone)
-            val volume = prefs.alarmVolume / 100.0f
-            val mp = MediaPlayer()
-            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            mp.setDataSource(this, uri)
-            mp.isLooping = true
-            mp.setVolume(volume, volume)
-            mp.prepare()
-            mp.start()
-            mediaPlayer = mp
-        } catch (e: Exception) {
-            android.util.Log.w("PrayerAlertActivity", "operation failed", e)
+        val silent = prayer in 0..5 && PrayerAlertStore.alertSilent(this, prayer)
+        if (!silent) {
+            var mp: MediaPlayer? = null
+            try {
+                val tone = if (prayer in 0..5) PrayerAlertStore.alertTone(this, prayer) else ""
+                val uri = if (tone.isBlank()) RingtoneHelper(this).getValidRingtoneUri(prefs) else android.net.Uri.parse(tone)
+                val volume = prefs.alarmVolume / 100.0f
+                mp = MediaPlayer()
+                mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                mp.setDataSource(this, uri)
+                mp.isLooping = true
+                mp.setVolume(volume, volume)
+                mp.prepare()
+                mp.start()
+                mediaPlayer = mp
+            } catch (e: Exception) {
+                try { mp?.release() } catch (_: Throwable) {}
+                android.util.Log.w("PrayerAlertActivity", "operation failed", e)
+            }
         }
-        val vibrate = if (prayer in 0..5) PrayerAlertStore.effectiveVibration(this, prayer) else prefs.isVibrationEnabled
+        val vibrate = if (prayer in 0..5) PrayerAlertStore.alertVibrate(this, prayer) else prefs.isVibrationEnabled
         if (vibrate) {
             try {
                 vibrator = if (Build.VERSION.SDK_INT >= 31) {
@@ -137,16 +145,12 @@ class PrayerAlertActivity : ComponentActivity() {
         }
         val r = Runnable { stopAndFinish() }
         autoStop = r
-        handler.postDelayed(r, prefs.maxDurationMinutes * 60000L)
+        handler.postDelayed(r, prefs.maxDurationMinutes.coerceIn(1, 30) * 60000L)
     }
 
-    private fun stopAndFinish() {
+    private fun releaseEffects() {
         autoStop?.let { handler.removeCallbacks(it) }
-        if (prayer in 0..5) {
-            try {
-                (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(400 + prayer)
-            } catch (e: Exception) { android.util.Log.w("PrayerAlertActivity", "operation failed", e) }
-        }
+        autoStop = null
         try {
             mediaPlayer?.let {
                 if (it.isPlaying) it.stop()
@@ -162,17 +166,26 @@ class PrayerAlertActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.util.Log.w("PrayerAlertActivity", "operation failed", e)
         }
+    }
+
+    private fun stopAndFinish() {
+        releaseEffects()
+        if (prayer in 0..5) {
+            try {
+                (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(400 + prayer)
+            } catch (e: Exception) { android.util.Log.w("PrayerAlertActivity", "operation failed", e) }
+        }
         finish()
     }
 
     override fun onDestroy() {
-        stopAndFinish()
+        releaseEffects()
         super.onDestroy()
     }
 }
 
 @Composable
-fun PrayerAlertScreen(prayerName: String, onDismiss: () -> Unit) {
+fun PrayerAlertScreen(prayerName: String, subtitle: String = L10n.t(S.PrayerNowFmt).format(prayerName), onDismiss: () -> Unit) {
     var currentTimeStr by remember { mutableStateOf("") }
     var currentDateStr by remember { mutableStateOf("") }
 
@@ -215,7 +228,7 @@ fun PrayerAlertScreen(prayerName: String, onDismiss: () -> Unit) {
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(prayerName, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(L10n.t(S.PrayerNowFmt).format(prayerName), color = Color(0xFF94A3B8), fontSize = 18.sp)
+                    Text(subtitle, color = Color(0xFF94A3B8), fontSize = 18.sp)
                     Spacer(modifier = Modifier.height(32.dp))
                     Text(currentTimeStr, color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
                     Text(currentDateStr, color = Color(0xFFCBD5E1), fontSize = 16.sp)

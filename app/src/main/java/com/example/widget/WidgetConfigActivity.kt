@@ -48,8 +48,8 @@ import com.example.ui.i18n.L10n
 import com.example.ui.i18n.S
 
 
-/** Progress-bar colour choices: key stored in preferences, Arabic label, swatch colour. */
-private val options: List<Pair<String, Pair<String, Color>>> = listOf(
+/** Progress-bar colour choices: key stored in preferences, localized label, swatch colour. */
+private val options: List<Pair<String, Pair<String, Color>>> get() = listOf(
     "auto" to (L10n.t(S.Auto) to Color(0xFFA6A6A6)),
     "amber" to (L10n.t(S.ColorAmber) to Color(0xFFE5B455)),
     "blue" to (L10n.t(S.ColorBlue) to Color(0xFF3E91FF)),
@@ -57,7 +57,7 @@ private val options: List<Pair<String, Pair<String, Color>>> = listOf(
     "purple" to (L10n.t(S.ColorPurple) to Color(0xFF9747FF))
 )
 
-private val bgOptions: List<Pair<String, Pair<String, Color>>> = listOf(
+private val bgOptions: List<Pair<String, Pair<String, Color>>> get() = listOf(
     "auto" to (L10n.t(S.Auto) to Color(0xFF171719)),
     "black" to (L10n.t(S.ColorBlack) to Color(0xFF000000)),
     "gray" to (L10n.t(S.ColorGray) to Color(0xFF2B2B2B)),
@@ -70,7 +70,7 @@ private val bgOptions: List<Pair<String, Pair<String, Color>>> = listOf(
 
 // Decorated OneUI widget accent choices (3.3.3): default yellow plus the watch app palette.
 // Keys are the theme index as a string so ColorSection can be reused unchanged.
-private val accentOptions: List<Pair<String, Pair<String, Color>>> = listOf(
+private val accentOptions: List<Pair<String, Pair<String, Color>>> get() = listOf(
     "0" to (L10n.t(S.ColorYellow) to Color(0xFFFFD85C)),
     "1" to (L10n.t(S.ColorTurquoise) to Color(0xFF44CCC0)),
     "2" to (L10n.t(S.ColorBlue) to Color(0xFF3E9FFE)),
@@ -269,16 +269,17 @@ class WidgetConfigActivity : ComponentActivity() {
             ?: sp.getString("widget_bar_color", "auto") ?: "auto").let { v -> if (options.any { o -> o.first == v }) v else "auto" }
         val curBg = (sp.getString(keyFor("widget_bg_color"), null)
             ?: sp.getString("widget_bg_color", "auto") ?: "auto").let { v -> if (bgOptions.any { o -> o.first == v }) v else "auto" }
-        // Back on a NEW widget still adds it with its default values; on an existing one it only discards.
-        val isNew = appWidgetId > 0 && !sp.contains(keyFor("widget_bar_color")) && !sp.contains(keyFor("widget_bg_color"))
-        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+        // Back on a NEW widget still adds it with its default values; on an existing one it only discards
+        // (enabled = isNew preserves native Android 14+ predictive back-to-home when editing existing widgets).
+        val isNew = appWidgetId > 0 &&
+            !sp.contains(keyFor("widget_bar_color")) &&
+            !sp.contains(keyFor("widget_bg_color")) &&
+            !sp.contains(keyFor("widget_tap"))
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(isNew) {
             override fun handleOnBackPressed() {
                 android.util.Log.i("WidgetConfig", "back isNew=" + isNew + " id=" + appWidgetId)
-                if (isNew) {
-                    WidgetUpdater.updateAll(this@WidgetConfigActivity)
-                    com.example.lockwidgets.HomeWidgets.updateAll(this@WidgetConfigActivity)
-                    setResult(RESULT_OK, Intent().putExtra("appWidgetId", appWidgetId))
-                }
+                WidgetUpdater.updateAll(this@WidgetConfigActivity)
+                setResult(RESULT_OK, Intent().putExtra("appWidgetId", appWidgetId))
                 finish()
             }
         })
@@ -298,7 +299,6 @@ class WidgetConfigActivity : ComponentActivity() {
                         if (!tapOnly) ed.putString(keyFor("widget_bar_color"), bar).putString(keyFor("widget_bg_color"), bg).putInt(keyFor("widget_pattern"), pat).putInt(keyFor("widget_oneui_color"), accent)
                         ed.putString(keyFor("widget_tap"), tap).apply()
                         WidgetUpdater.updateAll(this@WidgetConfigActivity)
-                        com.example.lockwidgets.HomeWidgets.updateAll(this@WidgetConfigActivity)
                         setResult(RESULT_OK, Intent().putExtra("appWidgetId", appWidgetId))
                         finish()
                     }

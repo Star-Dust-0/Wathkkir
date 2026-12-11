@@ -747,8 +747,10 @@ fun OneUIMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable Col
 
 @Composable
 fun OneUIMenuItem(text: String, onClick: () -> Unit, icon: ImageVector? = null, destructive: Boolean = false) {
+    val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     DropdownMenuItem(
-        text = { Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, maxLines = 1) },
+        text = { Text(text, color = tint, fontSize = 17.sp, maxLines = 1) },
+        leadingIcon = if (icon != null) { { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) } } else null,
         onClick = onClick,
         modifier = Modifier.heightIn(min = 48.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 4.dp)
@@ -813,7 +815,7 @@ fun OneUIBottomBar(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .padding(bottom = navInset + 12.dp)
-            .then(if (frost != null) Modifier.oneUIFrosted(RoundedCornerShape(32.dp), frost, 28) else Modifier.oneUIGlass(RoundedCornerShape(32.dp), cs.surfaceContainerHigh, 0.85f, 28))
+            .then(if (frost != null) Modifier.oneUIFrosted(RoundedCornerShape(32.dp), frost, 28, downsampleBlur = true) else Modifier.oneUIGlass(RoundedCornerShape(32.dp), cs.surfaceContainerHigh, 0.85f, 28))
             .height(64.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -949,12 +951,23 @@ fun OneUIDrawer(
     val drawerFrost = if (drawerDark) FrostSpec(Color(0xFF2E2E2E), 0.90f, Color.White.copy(alpha = 0.06f))
     else FrostSpec(Color(0xFFF3F3F4), 0.90f, Color.Black.copy(alpha = 0.05f))
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var backProgress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    androidx.activity.compose.PredictiveBackHandler(enabled = open) { flow ->
+        try {
+            flow.collect { event -> backProgress = event.progress.coerceIn(0f, 1f) }
+            backProgress = 0f
+            onDismiss()
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            backProgress = 0f
+        }
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(visible = open, enter = fadeIn(tween(240)), exit = fadeOut(tween(200))) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.45f * (1f - backProgress * 0.6f)))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -962,7 +975,6 @@ fun OneUIDrawer(
                     )
             )
         }
-        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         // Panel is CenterStart: left edge in LTR, right edge in RTL. Slides in from its own
         // edge like the original drawer (slide 280ms + fade 220ms in, slide 240ms + fade 180ms out).
         val fromEdge: (Int) -> Int = { full -> if (isRtl) full else -full }
@@ -974,6 +986,11 @@ fun OneUIDrawer(
         ) {
             Column(
                 modifier = Modifier
+                    .graphicsLayer {
+                        val dir = if (isRtl) 1f else -1f
+                        translationX = dir * backProgress * size.width * 0.35f
+                        alpha = 1f - backProgress * 0.25f
+                    }
                     .padding(start = 11.dp, top = statusTop + 14.dp, bottom = 40.dp)
                     .layout { measurable, constraints ->
                         val w = minOf((constraints.maxWidth * 0.78f).toInt(), DrawerMaxWidth.roundToPx())

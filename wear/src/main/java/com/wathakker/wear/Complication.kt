@@ -160,7 +160,7 @@ open class PrayerComplicationService : SuspendingComplicationDataSourceService()
             cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0)
             scheduleBoundary(cal.timeInMillis)
         }
-        if (kind == 0 || kind == 8) {
+        if (kind == 0 || kind == 4 || kind == 8) {
             scheduleBoundary(iq?.at ?: s.next.at)
             cancelLegacyMinutePulse()
         }
