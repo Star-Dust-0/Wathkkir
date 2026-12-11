@@ -127,7 +127,7 @@ object Onboarding {
         androidx.activity.compose.PredictiveBackHandler(enabled = page > P_LANG) { flow ->
             try {
                 flow.collect { }
-                val prev = if (page == P_CALC) P_LOC else (page - 1).coerceAtLeast(P_LANG)
+                val prev = if (page == P_CALC) P_METHOD else (page - 1).coerceAtLeast(P_LANG)
                 go(prev)
             } catch (_: kotlinx.coroutines.CancellationException) {}
         }

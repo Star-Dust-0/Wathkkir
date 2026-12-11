@@ -19,7 +19,7 @@ object WearSync {
     /** Time of the last successful hand-off to the Data Layer on this phone; 0 if never. */
     fun lastSyncMillis(c: Context): Long = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("last_sync", 0L)
 
-    fun push(context: Context, force: Boolean = false, onDone: ((Boolean) -> Unit)? = null) {
+    fun push(context: Context, onDone: ((Boolean) -> Unit)? = null, force: Boolean = false) {
         try {
             val app = context.applicationContext
             val p = FajrPreferences(app)
