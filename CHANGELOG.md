@@ -1,5 +1,17 @@
 # Changelog — سجل التغييرات
 
+## [Phone 4.1.1 / Watch 2.0.0] — 2026-12-11 (Hotfix)
+
+### إصلاح عاجل في 4.1.1
+- **إصلاح أزرار الشريط السفلي (Bottom Bar)**: إصلاح مقارنة التبويب المحدد عبر `route` وتثبيت قائمة التبويبات حسب اللغة (`remember(L10n.lang)`).
+- **إصلاح الويدجيتس بالكامل**: تعطيل `isShrinkResources` الذي كان يحذف تخطيطات الويدجيتس المحمَّلة ديناميكيًا عبر `resources.getIdentifier(...)`.
+
+### Hotfix in 4.1.1
+- **Bottom bar navigation fix**: match tapped tab by `route` instead of `indexOf(tab)` on freshly allocated lambda instances, and memoize tab/drawer lists by `L10n.lang`.
+- **Widgets fix**: disabled `isShrinkResources` which stripped dynamically-loaded widget layouts resolved via `resources.getIdentifier(...)`.
+
+---
+
 ## [Phone 4.1.0 / Watch 2.0.0] — 2026-12-11
 
 ### ما الجديد في الإصدار 4.1.0 (الهاتف) و 2.0.0 (الساعة)
