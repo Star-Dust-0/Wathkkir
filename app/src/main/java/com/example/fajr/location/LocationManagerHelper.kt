@@ -186,11 +186,11 @@ class LocationManagerHelper(private val context: Context) {
             cont.resumeWith(Result.success(null)); return@suspendCancellableCoroutine
         }
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        var done = false
+        val done = java.util.concurrent.atomic.AtomicBoolean(false)
         var listener: android.location.LocationListener? = null
+        var bestFallback: Location? = null
         fun finish(loc: Location?) {
-            if (done) return
-            done = true
+            if (!done.compareAndSet(false, true)) return
             handler.removeCallbacksAndMessages(null) // local Handler: only this fix's timeout
             listener?.let { l -> try { lm.removeUpdates(l) } catch (t: Throwable) { Log.w("LocationHelper", "removeUpdates failed", t) } }
             if (cont.isActive) cont.resumeWith(Result.success(loc))
@@ -198,7 +198,13 @@ class LocationManagerHelper(private val context: Context) {
         val active: android.location.LocationListener = object : android.location.LocationListener {
             override fun onLocationChanged(location: Location) {
                 Log.i("LocationHelper", "fix received from ${location.provider} acc=${accuracy(location)}")
-                finish(location)
+                if (LocationPolicy.isAcceptable(location.latitude, location.longitude, accuracy(location))) {
+                    finish(location)
+                } else {
+                    if (bestFallback == null || accuracy(location) < accuracy(bestFallback!!)) {
+                        bestFallback = location
+                    }
+                }
             }
             @Deprecated("Deprecated in Java")
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -206,13 +212,11 @@ class LocationManagerHelper(private val context: Context) {
             override fun onProviderDisabled(provider: String) {}
         }
         listener = active
-        handler.postDelayed({
-            Log.w("LocationHelper", "fix timed out after ${FIX_TIMEOUT_MS}ms; providers=$providers")
-            finish(null)
-        }, FIX_TIMEOUT_MS)
+        var registeredCount = 0
         for (p in providers) {
             try {
                 lm.requestLocationUpdates(p, 0L, 0f, active, android.os.Looper.getMainLooper())
+                registeredCount++
                 Log.i("LocationHelper", "listening for a fix from $p")
             } catch (e: SecurityException) {
                 Log.w("LocationHelper", "location denied for $p", e)
@@ -220,6 +224,15 @@ class LocationManagerHelper(private val context: Context) {
                 Log.w("LocationHelper", "location request failed for $p", t)
             }
         }
+        if (registeredCount == 0) {
+            Log.w("LocationHelper", "no provider registered successfully; aborting immediately")
+            finish(null)
+            return@suspendCancellableCoroutine
+        }
+        handler.postDelayed({
+            Log.w("LocationHelper", "fix timed out after ${FIX_TIMEOUT_MS}ms; providers=$providers")
+            finish(bestFallback)
+        }, FIX_TIMEOUT_MS)
         cont.invokeOnCancellation { finish(null) }
     }
 

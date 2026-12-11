@@ -55,39 +55,45 @@ class FajrAlarmReceiver : BroadcastReceiver() {
         )
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(
-                FAJR_CHANNEL, L10n.t(S.FajrAlarm), NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = L10n.t(S.NotifChannelFajr)
-                setBypassDnd(true)
-                enableVibration(true)
-                setShowBadge(true)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val notification = NotificationCompat.Builder(context, FAJR_CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle(L10n.rtl(L10n.t(S.FajrPrayer)))
-            .setContentText(L10n.rtl(L10n.t(S.FajrNow)))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setFullScreenIntent(fullScreenPendingIntent, true)
-            .setAutoCancel(true)
-            .build()
-        notificationManager.notify(FajrAlarmScheduler.ALARM_REQUEST_CODE, notification)
-
         try {
-            context.startActivity(alarmIntent)
-        } catch (e: Exception) {
-            Log.w(TAG, "could not launch FajrAlarmActivity", e)
+            if (Build.VERSION.SDK_INT >= 26) {
+                val channel = NotificationChannel(
+                    FAJR_CHANNEL, L10n.t(S.FajrAlarm), NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = L10n.t(S.NotifChannelFajr)
+                    setBypassDnd(true)
+                    setSound(null, null)
+                    enableVibration(false)
+                    setShowBadge(true)
+                }
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val notification = NotificationCompat.Builder(context, FAJR_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_prayer)
+                .setContentTitle(L10n.rtl(L10n.t(S.FajrPrayer)))
+                .setContentText(L10n.rtl(L10n.t(S.FajrNow)))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setFullScreenIntent(fullScreenPendingIntent, true)
+                .setAutoCancel(true)
+                .build()
+            notificationManager.notify(FajrAlarmScheduler.ALARM_REQUEST_CODE, notification)
+
+            try {
+                context.startActivity(alarmIntent)
+            } catch (e: Exception) {
+                Log.w(TAG, "could not launch FajrAlarmActivity", e)
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "posting Fajr alarm notification failed", t)
+        } finally {
+            FajrAlarmScheduler(context).scheduleNextFajrAlarm()
         }
-        FajrAlarmScheduler(context).scheduleNextFajrAlarm()
     }
 
     private companion object {
         const val TAG = "FajrAlarmReceiver"
-        const val FAJR_CHANNEL = "fajr_alarm_channel"
+        const val FAJR_CHANNEL = "fajr_alarm_silent_channel"
     }
 }

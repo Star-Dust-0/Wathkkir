@@ -21,13 +21,18 @@ class NotificationActionReceiver : BroadcastReceiver() {
    if(prayer in 0..4) PrayerTrackerStore.setDone(context,date,prayer,true)
    // 3.7.1: once the prayer is marked, its other bell notifications (adhan, iqama, early) have nothing left to say.
    val bell = intArrayOf(0,2,3,4,5).getOrNull(prayer)
-   if(bell != null) { val nm = context.getSystemService(NotificationManager::class.java); for(k in intArrayOf(0,1,3)) nm?.cancel(400 + bell + k*10) }
+   if(bell != null) {
+    val nm = context.getSystemService(NotificationManager::class.java)
+    for(k in intArrayOf(0,1,3)) nm?.cancel(400 + bell + k*10)
+    com.example.prayer.alerts.PrayerAlertReceiver.restoreDndIfOwnedBy(context, bell)
+   }
    return
   }
   if(id == -1) return
   when(intent.action) {
    ACTION_MARK_AS_READ -> { val pending=goAsync(); CoroutineScope(Dispatchers.IO).launch {
     try { val db=AppDatabase.getDatabase(context); DhikrRepository(db.dhikrDao(),db.tagDao(),db.historyDao()).markAsRead(id) }
+    catch (t: Throwable) { android.util.Log.w("NotificationAction", "markAsRead failed", t) }
     finally {pending.finish()}
    } }
    ACTION_SNOOZE -> AlarmScheduler(context).scheduleSnooze(id,intent.getStringExtra("DHIKR_TITLE") ?: "ذكر",intent.getStringExtra("DHIKR_CONTENT") ?: "",10)

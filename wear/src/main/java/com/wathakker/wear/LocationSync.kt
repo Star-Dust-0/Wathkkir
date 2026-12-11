@@ -8,18 +8,55 @@ import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 
 object LocationSync {
-    fun save(c: Context, lat: Double, lon: Double, city: String?, h24: Boolean = false, lang: String? = null, iqama: String? = null) {
-        if (lang != null) { c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putString("phone_lang", lang).apply(); Loc.refresh(c) }
+    fun save(
+        c: Context,
+        lat: Double,
+        lon: Double,
+        city: String?,
+        h24: Boolean = false,
+        lang: String? = null,
+        iqama: String? = null,
+        calcMethod: Int? = null,
+        asrJuristic: Int? = null,
+        highLatRule: Int? = null,
+        adj: String? = null,
+        hijriOffset: Int? = null
+    ) {
+        val sp = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
+        if (lang != null) { sp.edit().putString("phone_lang", lang).apply(); Loc.refresh(c) }
         // 4.0: the phone sends its per-prayer iqama gap with the location; null keeps the last one.
         IqamaSync.store(c, iqama)
-        c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit()
+        val ed = sp.edit()
             .putLong("lat", java.lang.Double.doubleToLongBits(lat))
             .putLong("lon", java.lang.Double.doubleToLongBits(lon))
             .putString("city", city ?: "")
             .putBoolean("h24", h24)
-            .apply()
+        if (calcMethod != null) ed.putInt("calc_method", calcMethod)
+        if (asrJuristic != null) ed.putInt("asr_juristic", asrJuristic)
+        if (highLatRule != null) ed.putInt("high_lat_rule", highLatRule)
+        if (adj != null) ed.putString("adj", adj)
+        if (hijriOffset != null) ed.putInt("hijri_offset", hijriOffset)
+        ed.apply()
         try { Adhan.schedule(c) } catch (_: Throwable) {}
         try { requestAllComplications(c) } catch (_: Throwable) {}
+        try { androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
+    }
+
+    private fun saveFromMap(c: Context, m: com.google.android.gms.wearable.DataMap) {
+        save(
+            c = c,
+            lat = m.getDouble("lat"),
+            lon = m.getDouble("lon"),
+            city = m.getString("city"),
+            h24 = m.getBoolean("h24", false),
+            lang = m.getString("lang"),
+            iqama = m.getString("iqama"),
+            calcMethod = if (m.containsKey("calc_method")) m.getInt("calc_method") else null,
+            asrJuristic = if (m.containsKey("asr_juristic")) m.getInt("asr_juristic") else null,
+            highLatRule = if (m.containsKey("high_lat_rule")) m.getInt("high_lat_rule") else null,
+            adj = if (m.containsKey("adj")) m.getString("adj") else null,
+            hijriOffset = if (m.containsKey("hijri_offset")) m.getInt("hijri_offset") else null
+        )
     }
 
     /** Reads the last item the phone sent (also works if the phone synced while the watch app was closed). */
@@ -29,8 +66,7 @@ object LocationSync {
                 try {
                     for (item in items) {
                         if (item.uri.path == "/wathakker/location") {
-                            val m = DataMapItem.fromDataItem(item).dataMap
-                            save(c, m.getDouble("lat"), m.getDouble("lon"), m.getString("city"), m.getBoolean("h24", false), m.getString("lang"), m.getString("iqama"))
+                            saveFromMap(c, DataMapItem.fromDataItem(item).dataMap)
                         }
                     }
                 } finally { items.release() }
@@ -44,7 +80,20 @@ class LocationListener : WearableListenerService() {
         for (e in events) {
             if (e.type == DataEvent.TYPE_CHANGED && e.dataItem.uri.path == "/wathakker/location") {
                 val m = DataMapItem.fromDataItem(e.dataItem).dataMap
-                LocationSync.save(this, m.getDouble("lat"), m.getDouble("lon"), m.getString("city"), m.getBoolean("h24", false), m.getString("lang"), m.getString("iqama"))
+                LocationSync.save(
+                    c = this,
+                    lat = m.getDouble("lat"),
+                    lon = m.getDouble("lon"),
+                    city = m.getString("city"),
+                    h24 = m.getBoolean("h24", false),
+                    lang = m.getString("lang"),
+                    iqama = m.getString("iqama"),
+                    calcMethod = if (m.containsKey("calc_method")) m.getInt("calc_method") else null,
+                    asrJuristic = if (m.containsKey("asr_juristic")) m.getInt("asr_juristic") else null,
+                    highLatRule = if (m.containsKey("high_lat_rule")) m.getInt("high_lat_rule") else null,
+                    adj = if (m.containsKey("adj")) m.getString("adj") else null,
+                    hijriOffset = if (m.containsKey("hijri_offset")) m.getInt("hijri_offset") else null
+                )
             }
         }
     }

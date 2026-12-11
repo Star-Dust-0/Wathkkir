@@ -83,7 +83,7 @@ fun TasbeehContent(
     val finalProgress = progress
     val track = cs.surfaceVariant
 
-    OneUIScreen(title = L10n.t(S.TasbeehTab), subtitle = L10n.tasbeehCount(count), onMenu = onMenu) {
+    OneUIScreen(title = L10n.t(S.TasbeehTab), subtitle = L10n.tasbeehCount(count), onBack = onMenu) {
         item(key = "ring") {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -94,8 +94,12 @@ fun TasbeehContent(
                         .size(268.dp)
                         .clip(CircleShape)
                         .background(cs.surface)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                            if (false) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = androidx.compose.ui.semantics.Role.Button,
+                            onClickLabel = L10n.t(S.TasbeehTab)
+                        ) {
                             onTap()
                         },
                     contentAlignment = Alignment.Center

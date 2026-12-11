@@ -29,18 +29,19 @@ class AlarmReceiver : BroadcastReceiver() {
         fun action(name: String, code: Int) = PendingIntent.getBroadcast(context,code,
             Intent(context,NotificationActionReceiver::class.java).setAction(name).putExtra("DHIKR_ID",id)
                 .putExtra("DHIKR_TITLE",title).putExtra("DHIKR_CONTENT",content).putExtra("NOTIFICATION_ID",id),flags)
+        val rtlContent = L10n.rtl(content)
         val notification = NotificationCompat.Builder(context,NotifPrefs.channelId(context,"dhikr_channel"))
-            .setContentTitle(com.example.ui.i18n.L10n.rtl(title)).setContentText(com.example.ui.i18n.L10n.rtl(content)).setSmallIcon(R.drawable.ic_stat_prayer)
-            .setLargeIcon(BitmapFactory.decodeResource(context.resources,R.mipmap.ic_launcher))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(content)).setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentTitle(L10n.rtl(title)).setContentText(rtlContent).setSmallIcon(R.drawable.ic_stat_prayer)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(rtlContent)).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(context,id*10+1,launch,flags))
             .addAction(0,L10n.rtl(L10n.t(S.NotifReadDone)),action(NotificationActionReceiver.ACTION_MARK_AS_READ,id*10+2))
             .addAction(0,L10n.rtl(L10n.t(S.NotifRemindLater)),action(NotificationActionReceiver.ACTION_SNOOZE,id*10+3)).build()
-        nm?.notify(id,notification)
+        try { nm?.notify(id,notification) } catch (t: Throwable) { android.util.Log.w("AlarmReceiver", "notify failed", t) }
         if (!intent.getBooleanExtra("IS_SNOOZE",false)) {
             val pending = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try { AppDatabase.getDatabase(context).dhikrDao().getDhikrById(id)?.let { if(it.isEnabled) AlarmScheduler(context).schedule(it) } }
+                catch (t: Throwable) { android.util.Log.w("AlarmReceiver", "reschedule failed", t) }
                 finally { pending.finish() }
             }
         }

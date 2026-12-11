@@ -395,17 +395,25 @@ object HomeWidgets {
                 } else why += "getDrawable=null;"
             } catch (t: Throwable) { why += "getDrawable:$t"; full = null }
             if (full == null) try {
-                val pfd = wm.getWallpaperFile(android.app.WallpaperManager.FLAG_SYSTEM)
-                if (pfd != null) {
+                wm.getWallpaperFile(android.app.WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
                     val o = android.graphics.BitmapFactory.Options(); o.inSampleSize = 8
-                    val b = android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor, null, o); pfd.close()
-                    if (b != null) { val sw = 48; val sh = Math.max(1, 48 * b.height / b.width); full = Bitmap.createScaledBitmap(b, sw, sh, true) } else why += "decode=null;"
-                } else why += "file=null;"
+                    val b = android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor, null, o)
+                    if (b != null) {
+                        val sw = 48; val sh = Math.max(1, 48 * b.height / b.width)
+                        full = Bitmap.createScaledBitmap(b, sw, sh, true)
+                        if (full !== b) b.recycle()
+                    } else why += "decode=null;"
+                } ?: run { why += "file=null;" }
             } catch (t: Throwable) { why += "getWallpaperFile:$t" }
             if (full != null) { small = full; fromImage = true }
         }
         // 2) no wallpaper access (Android 13+ without storage permission): paint soft blobs from the wallpaper's own colours
-        if (small == null && real) { android.util.Log.i("WallBlur", "real image unavailable: $why"); return wallBlur(c, false) }
+        if (small == null && real) {
+            android.util.Log.i("WallBlur", "real image unavailable: $why")
+            val mesh = wallBlur(c, false)
+            if (mesh != null) { wpReal = mesh; wpRealId = id }
+            return mesh
+        }
         if (small == null) {
             try {
                 var c1 = 0xFF5B6FA6.toInt(); var c2 = 0xFF8E6BB0.toInt(); var c3 = 0xFF4FA0C0.toInt()

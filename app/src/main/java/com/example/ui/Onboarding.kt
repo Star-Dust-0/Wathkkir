@@ -124,6 +124,13 @@ object Onboarding {
         val prayerIdx = intArrayOf(0, 2, 3, 4, 5)
 
         fun go(p: Int) { page = p; sp.edit().putInt("onb_page", p).apply() }
+        androidx.activity.compose.PredictiveBackHandler(enabled = page > P_LANG) { flow ->
+            try {
+                flow.collect { }
+                val prev = if (page == P_CALC) P_LOC else (page - 1).coerceAtLeast(P_LANG)
+                go(prev)
+            } catch (_: kotlinx.coroutines.CancellationException) {}
+        }
         val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
             sp.edit().putBoolean(KEY_DONE, true).apply()
             onFinished()
@@ -132,8 +139,9 @@ object Onboarding {
             for (i in prayerIdx.indices) PrayerAlertStore.setEnabled(ctx, prayerIdx[i], alerts[i])
             com.example.utils.NotifPrefs.setAlertMode(ctx, reminder)
             try { PrayerAlertScheduler.scheduleAll(ctx) } catch (t: Throwable) { android.util.Log.w("Onboarding", "operation failed", t) }
-            // the location step was handled here, so the old flow starts at the files step
-            sp.edit().putInt("perm_stage", 2).apply()
+            // 4.1.0: perm_stage = 3 skips the duplicate Location prompt in PermissionFlow
+            // because the user already picked GPS or a manual city during Onboarding.
+            sp.edit().putInt("perm_stage", 3).apply()
             if (Build.VERSION.SDK_INT >= 33) {
                 try { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (_: Throwable) {
                     sp.edit().putBoolean(KEY_DONE, true).apply(); onFinished()
