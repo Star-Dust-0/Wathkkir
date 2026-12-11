@@ -63,7 +63,11 @@ open class LockWidgets : AppWidgetProvider() {
         if (action(c, "TICK") == a || action(c, "BOUNDARY") == a) {
             android.util.Log.i("WathakkerLock", (if (action(c, "BOUNDARY") == a) "boundary fire" else "tick fire") + " t=" + System.currentTimeMillis())
             // HomeWidgets.updateAll always re-arms the pulse/boundary itself, so no schedule(c) here.
-            val full = action(c, "BOUNDARY") == a || phaseChanged(c); updateAllTick(c, full); HomeWidgets.updateAll(c, !full); try { com.example.widget.WidgetUpdater.updateFace(c) } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "face widget update failed", t) }; return
+            val full = action(c, "BOUNDARY") == a || phaseChanged(c); updateAllTick(c, full); HomeWidgets.updateAll(c, !full)
+            if (android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                try { com.example.widget.WidgetUpdater.updateFace(c) } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "face widget update failed", t) }
+            }
+            return
         }
         if (Intent.ACTION_BOOT_COMPLETED == a || Intent.ACTION_TIME_CHANGED == a || Intent.ACTION_TIMEZONE_CHANGED == a || Intent.ACTION_DATE_CHANGED == a || Intent.ACTION_MY_PACKAGE_REPLACED == a) {
             // WidgetUpdater.updateAll = HomeWidgets.updateAll + face push, and it re-arms the schedule.
@@ -88,7 +92,12 @@ open class LockWidgets : AppWidgetProvider() {
         private fun watchLanguage(c: Context) {
             if (languageListener == null) {
                 val app = c.applicationContext
-                languageListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if ("language" == key) updateAll(app) else if ("digits_style" == key) { updateAll(app); HomeWidgets.updateAll(app) } }
+                languageListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                    if ("language" == key || "digits_style" == key) {
+                        updateAll(app)
+                        HomeWidgets.updateAll(app)
+                    }
+                }
                 app.getSharedPreferences("app_prefs", 0).registerOnSharedPreferenceChangeListener(languageListener)
             }
         }
@@ -124,27 +133,23 @@ open class LockWidgets : AppWidgetProvider() {
                     day.add(Calendar.DATE, 1)
                 }
             } catch (e: Exception) { android.util.Log.w("WathakkerLock", "Boundary scheduling fallback", e) }
-            // Two independent alarms, re-evaluated at every schedule() call:
-            // - pulse: non-wakeup minute alarm. Minute digits are only visible while a host is showing
-            //   them, so while the device sleeps this defers and fires at the next wake.
-            // - boundary: wakeup alarm at the next prayer/iqama instant, armed HERE rather than promoted
-            //   by a later pulse delivery - a deferred non-wakeup pulse can never be the mechanism that
-            //   was supposed to keep the rollover on time. Same PI identity each call, so no accumulation.
-            // If target computation failed the old boundary PI stays pending; it fires one harmless
-            // extra update and the next successful schedule() replaces it.
-            // Regression diagnostics (within the staleness-fix scope): record which alarm branch actually
-            // armed - exact vs the silent inexact SecurityException fallback - plus the exact-alarm access
-            // state, so a stale device can be told apart from logcat: canExact=false or *Exact=false means
-            // the OS denied exact alarms; otherwise deferral happened at delivery time (sleep/batching).
             val canExact = android.os.Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()
             var pulseExact = true; var boundExact = true
-            // Per-minute pulse only while a countdown/progress widget exists; date/tasbih/schedule
-            // widgets change at midnight and prayer boundaries, which the boundary alarm covers.
+            // 4.1.0 battery optimization: while the screen is off, use normal non-wakeup RTC (batched
+            // in Doze) instead of setExactAndAllowWhileIdle so the CPU isn't woken every minute with
+            // an invisible home screen. Boundary alarms stay RTC_WAKEUP exact for prayer rollovers.
+            val interactive = try { (c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false } catch (_: Throwable) { true }
             val pulseOn = dynamicActive(c)
-            if (pulseOn) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) } }
-            else a.cancel(pulse(c))
+            if (pulseOn) {
+                if (interactive) {
+                    try { a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) }
+                } else {
+                    pulseExact = false
+                    a.set(AlarmManager.RTC, minute, pulse(c))
+                }
+            } else a.cancel(pulse(c))
             if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
-            android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
+            android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn interactive=$interactive canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
         }
         @JvmStatic fun updateAll(c: Context) { com.example.lockwidgets.IqamaMinutes.load(c); com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) }
         /** Minute-pulse update: countdown types every tick, static types only when the phase tracker flags a boundary. */
@@ -162,7 +167,9 @@ open class LockWidgets : AppWidgetProvider() {
                 lastDayKey = dayKey; lastPhase = next; lastIqama = iqama; return changed
             } catch (e: Exception) { android.util.Log.w("WathakkerLock", "phase tracking failed - full update", e); return true }
         }
-        private var tcDay = -1L; private var tcLat = Double.NaN; private var tcLng = Double.NaN; private var tcMethod = -1; private var tcSig = Int.MIN_VALUE; private var tcVal: LongArray? = null
+        // 4.1.0: 3-day cache (yesterday/today/tomorrow) avoids 100% cache thrashing on every tick.
+        private var tcLat = Double.NaN; private var tcLng = Double.NaN; private var tcMethod = -1; private var tcSig = Int.MIN_VALUE
+        private val tcDays = LinkedHashMap<Long, LongArray>(4, 0.75f, true)
         /** Every calculation input beyond date/location/method: Asr juristic factor, high-latitude
          *  rule, the six per-prayer minute adjustments and the default time zone. A change to any of
          *  them must invalidate the cache or widgets keep showing times computed with old settings. */
@@ -182,9 +189,15 @@ open class LockWidgets : AppWidgetProvider() {
             val method = prefs.calculationMethodId
             val sig = settingsSig(c)
             val key = day.get(Calendar.YEAR) * 1000L + day.get(Calendar.DAY_OF_YEAR)
-            val cached = tcVal
-            if (cached != null && key == tcDay && lat == tcLat && lng == tcLng && method == tcMethod && sig == tcSig) return cached.clone()
-            val r = times(c, day); tcDay = key; tcLat = lat; tcLng = lng; tcMethod = method; tcSig = sig; tcVal = r; return r.clone()
+            if (lat != tcLat || lng != tcLng || method != tcMethod || sig != tcSig) {
+                tcDays.clear(); tcLat = lat; tcLng = lng; tcMethod = method; tcSig = sig
+            }
+            val cached = tcDays[key]
+            if (cached != null) return cached.clone()
+            val r = times(c, day)
+            if (tcDays.size >= 4) tcDays.entries.iterator().let { if (it.hasNext()) { it.next(); it.remove() } }
+            tcDays[key] = r
+            return r.clone()
         }
         private fun update(c: Context, m: AppWidgetManager, id: Int, type: Class<*>) {
             com.example.utils.Digits.refresh(c)
@@ -193,7 +206,14 @@ open class LockWidgets : AppWidgetProvider() {
             HomeWidgets.ovBegin(); val bmp = renderSize(c, type, id, tiny)
             v.setImageViewBitmap(res(c, "id", "lock_widget_art"), bmp); HomeWidgets.ovApply(c, v, bmp.width, bmp.height)
             v.setInt(res(c, "id", "lock_widget_art"), "setLayoutDirection", if (rtl(c)) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
-            v.setOnClickPendingIntent(res(c, "id", "lock_widget_art"), null)
+            val tapPi = if (type == Tasbih::class.java) {
+                PendingIntent.getBroadcast(
+                    c, 710000 + id,
+                    Intent(c, Tasbih::class.java).setAction(action(c, "TAP")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            } else null
+            v.setOnClickPendingIntent(res(c, "id", "lock_widget_art"), tapPi)
             m.updateAppWidget(id, v)
         }
         /** Call the app's own calculator/preferences so all widgets agree with its prayer screen. */
@@ -204,7 +224,10 @@ open class LockWidgets : AppWidgetProvider() {
         }
         private fun time(value: Long, l: Locale): String = HomeWidgets.tm(value, l.language)
         private fun number(n: Long, l: Locale): String { val f = NumberFormat.getIntegerInstance(l); f.isGroupingUsed = false; return f.format(n) }
-        private fun font(c: Context, file: String): Typeface = Typeface.createFromAsset(c.assets, "lockfonts/$file.ttf")
+        private val fontCache = HashMap<String, Typeface>()
+        @Synchronized private fun cachedFont(c: Context, assetPath: String): Typeface =
+            fontCache.getOrPut(assetPath) { Typeface.createFromAsset(c.assets, assetPath) }
+        private fun font(c: Context, file: String): Typeface = cachedFont(c, "lockfonts/$file.ttf")
         private fun night(c: Context): Boolean = (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         private fun ink(c: Context): Int = if (night(c)) Color.WHITE else 0xFF1C1C1E.toInt()
         private fun inkSoft(c: Context): Int = if (night(c)) 0xE6FFFFFF.toInt() else 0xE61C1C1E.toInt()
@@ -232,10 +255,10 @@ open class LockWidgets : AppWidgetProvider() {
         @JvmStatic fun renderSize(c: Context, type: Class<*>, id: Int, tiny: Boolean): Bitmap {
             val d = c.resources.displayMetrics.density; val wd = if (tiny) 54 else 123; val hd = 54
             val bmp = Bitmap.createBitmap((wd * d).toInt(), (hd * d).toInt(), Bitmap.Config.ARGB_8888); val cv = Canvas(bmp); val w = bmp.width; val h = bmp.height; val l = locale(c); val INK = ink(c); val SOFT = inkSoft(c); val TRACK = track(c); val ar = arabic(c); val rtl = rtl(c); val code = lang(c); val sysM = Typeface.create("sans-serif-medium", Typeface.NORMAL); val sysB = Typeface.create("sans-serif", Typeface.BOLD); com.example.ui.i18n.L10n.init(c)
-            val amiri = font(c, "amiri_bold"); val medium = Typeface.createFromAsset(c.assets, "lockpersonal/expoarabic_medium.ttf"); val bold = Typeface.createFromAsset(c.assets, "lockpersonal/expoarabic_semibold.ttf"); val pad = (if (tiny) 6 else 12) * d
+            val amiri = font(c, "amiri_bold"); val medium = cachedFont(c, "lockpersonal/expoarabic_medium.ttf"); val bold = cachedFont(c, "lockpersonal/expoarabic_semibold.ttf"); val pad = (if (tiny) 6 else 12) * d
             if (type == Day::class.java) {
                 if (ar) {
-                    try { val art = BitmapFactory.decodeStream(c.assets.open("lockpersonal/day_" + Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + ".png")); val ratio = Math.min((w - 2 * pad) / art.width, 34 * d / art.height); val aw = art.width * ratio; val ah = art.height * ratio; val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); ink.colorFilter = PorterDuffColorFilter(INK, PorterDuff.Mode.SRC_IN); cv.drawBitmap(art, null, RectF((w - aw) / 2, (h - ah) / 2, (w + aw) / 2, (h + ah) / 2), ink) } catch (ex: Exception) { throw RuntimeException(ex) }
+                    try { c.assets.open("lockpersonal/day_" + Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + ".png").use { stream -> val art = BitmapFactory.decodeStream(stream); if (art != null) { val ratio = Math.min((w - 2 * pad) / art.width, 34 * d / art.height); val aw = art.width * ratio; val ah = art.height * ratio; val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); ink.colorFilter = PorterDuffColorFilter(INK, PorterDuff.Mode.SRC_IN); cv.drawBitmap(art, null, RectF((w - aw) / 2, (h - ah) / 2, (w + aw) / 2, (h + ah) / 2), ink); art.recycle() } } } catch (ex: Exception) { android.util.Log.w("WathakkerLock", "day asset decode failed", ex) }
                 } else { val name = SimpleDateFormat("EEEE", l).format(Date()); centered(cv, name, w / 2f, h / 2f, paint(if (rtl) amiri else sysB, 29f, d, INK), w - 2 * pad) }
             }
             else if (type == Gregorian::class.java) { val now = Date(); val date = SimpleDateFormat(if (tiny) "M/yyyy" else "MMMM", l).format(now); val day = SimpleDateFormat("d", l).format(now); if (tiny) { lines(cv, w, h, d, arrayOf(day, date), floatArrayOf(18f, 9f), arrayOf(if (rtl) bold else sysB, if (rtl) medium else sysM), INK, SOFT) } else { lines(cv, w, h, d, arrayOf("$day $date", SimpleDateFormat("yyyy", l).format(now)), floatArrayOf(18f, 16f), arrayOf(if (rtl) bold else sysB, if (rtl) bold else sysB), INK, SOFT) } }
@@ -244,7 +267,7 @@ open class LockWidgets : AppWidgetProvider() {
                 val month = com.example.prayer.HijriDate.monthName(cal.get(Calendar.MONTH) + 1, code); val day = number(cal.get(Calendar.DAY_OF_MONTH).toLong(), l); val year = number(cal.get(Calendar.YEAR).toLong(), l)
                 if (tiny && ar) {
                     centered(cv, day, w / 2f, 16 * d, paint(bold, 18f, d, INK), w - 2 * pad)
-                    try { val art = BitmapFactory.decodeStream(c.assets.open("lockpersonal/hijri_" + (cal.get(Calendar.MONTH) + 1) + ".png")); val ratio = Math.min((w - 2 * pad) / art.width, 18 * d / art.height); val aw = art.width * ratio; val ah = art.height * ratio; val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); ink.colorFilter = PorterDuffColorFilter(INK, PorterDuff.Mode.SRC_IN); cv.drawBitmap(art, null, RectF((w - aw) / 2, 34 * d - ah / 2, (w + aw) / 2, 34 * d + ah / 2), ink) } catch (ex: Exception) { throw RuntimeException(ex) }
+                    try { c.assets.open("lockpersonal/hijri_" + (cal.get(Calendar.MONTH) + 1) + ".png").use { stream -> val art = BitmapFactory.decodeStream(stream); if (art != null) { val ratio = Math.min((w - 2 * pad) / art.width, 18 * d / art.height); val aw = art.width * ratio; val ah = art.height * ratio; val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); ink.colorFilter = PorterDuffColorFilter(INK, PorterDuff.Mode.SRC_IN); cv.drawBitmap(art, null, RectF((w - aw) / 2, 34 * d - ah / 2, (w + aw) / 2, 34 * d + ah / 2), ink); art.recycle() } } } catch (ex: Exception) { android.util.Log.w("WathakkerLock", "hijri asset decode failed", ex) }
                 } else { lines(cv, w, h, d, if (tiny) arrayOf(day, month) else arrayOf("$day $month", year), if (tiny) floatArrayOf(18f, 10f) else floatArrayOf(17f, 16f), if (tiny) arrayOf(if (rtl) bold else sysB, if (rtl) amiri else sysB) else arrayOf(if (rtl) bold else sysB, if (rtl) bold else sysB), INK, SOFT) }
             }
             else if (type == Tasbih::class.java) { val n = c.getSharedPreferences("lock_tasbih", 0).getInt("count_$id", 0); val dhikr = if (rtl) arrayOf("سُبْحَانَ اللَّه", "الْحَمْدُ لِلَّه", "اللَّهُ أَكْبَر") else arrayOf("SubhanAllah", "Alhamdulillah", "Allahu Akbar"); lines(cv, w, h, d, arrayOf(dhikr[(n / 33) % 3], number((n % 33).toLong(), l) + " / " + number(33, l)), floatArrayOf(17f, 13f), arrayOf(if (rtl) amiri else sysB, if (rtl) medium else sysM), INK, SOFT) }

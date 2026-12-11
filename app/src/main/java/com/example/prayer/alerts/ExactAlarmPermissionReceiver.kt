@@ -21,6 +21,15 @@ class ExactAlarmPermissionReceiver : BroadcastReceiver() {
         try { FajrAlarmScheduler(context).rescheduleIfEnabled() } catch (t: Throwable) {
             Log.w(TAG, "fajr alarm reschedule failed", t)
         }
+        try { com.example.prayer.HijriEvents.scheduleAll(context) } catch (t: Throwable) {
+            Log.w(TAG, "hijri events reschedule failed", t)
+        }
+        try {
+            val pending = goAsync()
+            com.example.receiver.BootRecovery.restore(context, pending)
+        } catch (t: Throwable) {
+            Log.w(TAG, "dhikr reminders reschedule failed", t)
+        }
     }
 
     private companion object {

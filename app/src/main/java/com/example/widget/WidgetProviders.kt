@@ -27,6 +27,8 @@ abstract class BaseWathakkerWidgetProvider : AppWidgetProvider() {
             e.remove("widget_bg_color_$id")
             e.remove("widget_bar_color_$id")
             e.remove("widget_tap_$id")
+            e.remove("widget_pattern_$id")
+            e.remove("widget_oneui_color_$id")
         }
         e.apply()
         // Re-evaluate the shared pulse: LockWidgets.schedule cancels it only when no widget of

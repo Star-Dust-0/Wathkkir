@@ -276,13 +276,26 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
     // A day with all five is green and a day with none is plain, so neither belongs here.
     val amberDays = remember(revision, month.timeInMillis) {
         val daysInMonth = month.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val nowMs = System.currentTimeMillis()
+        val todayMid = midnight(today).timeInMillis
+        val todayTimes = try {
+            val fp = com.example.fajr.data.FajrPreferences(context)
+            val m = com.example.fajr.calculation.CalculationMethod.fromId(fp.calculationMethodId)
+            val r = com.example.fajr.calculation.PrayerAdjustments.calculateAll(context, today, fp.latitude, fp.longitude, m)
+            longArrayOf(r.fajr, r.dhuhr, r.asr, r.maghrib, r.isha)
+        } catch (_: Throwable) { null }
         (daysInMonth downTo 1).mapNotNull { day ->
             val d = (month.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day) }
-            if (midnight(d).timeInMillis > midnight(today).timeInMillis) return@mapNotNull null
-            val missing = (0 until PrayerTrackerStore.PRAYER_COUNT).filterNot {
-                PrayerTrackerStore.isDone(context, PrayerTrackerStore.dateKey(d), it)
+            val dMid = midnight(d).timeInMillis
+            if (dMid > todayMid) return@mapNotNull null
+            val isToday = dMid == todayMid
+            val key = PrayerTrackerStore.dateKey(d)
+            val eligible = (0 until PrayerTrackerStore.PRAYER_COUNT).filter { idx ->
+                !isToday || todayTimes == null || nowMs >= todayTimes[idx]
             }
-            if (missing.isEmpty() || missing.size == PrayerTrackerStore.PRAYER_COUNT) null else day to missing
+            val missing = eligible.filterNot { PrayerTrackerStore.isDone(context, key, it) }
+            val doneCount = (0 until PrayerTrackerStore.PRAYER_COUNT).count { PrayerTrackerStore.isDone(context, key, it) }
+            if (missing.isEmpty() || doneCount == 0) null else day to missing
         }
     }
     var summaryOpen by remember { mutableStateOf(false) }
