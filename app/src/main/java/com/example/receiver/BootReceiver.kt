@@ -21,11 +21,15 @@ class BootReceiver : BroadcastReceiver() {
         try { FajrAlarmScheduler(context).scheduleNextFajrAlarm() } catch (t: Throwable) {
             Log.w(TAG, "fajr alarm reschedule failed", t)
         }
+        try { com.example.prayer.HijriEvents.scheduleAll(context) } catch (t: Throwable) {
+            Log.w(TAG, "hijri events reschedule failed", t)
+        }
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_DATE_CHANGED,
             "android.intent.action.QUICKBOOT_POWERON" -> {
                 val pending = goAsync()
                 BootRecovery.restore(context, pending)
