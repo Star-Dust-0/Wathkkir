@@ -144,8 +144,7 @@ open class LockWidgets : AppWidgetProvider() {
                 if (interactive) {
                     try { a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) }
                 } else {
-                    pulseExact = false
-                    a.set(AlarmManager.RTC, minute, pulse(c))
+                    try { a.setExact(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.set(AlarmManager.RTC, minute, pulse(c)) }
                 }
             } else a.cancel(pulse(c))
             if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
