@@ -102,7 +102,7 @@ object PrayerAlertStore {
         PrayerAlertReceiver.refreshChannels(context)
     }
     fun hasOverride(context: Context, prayer: Int) =
-        soundMode(context, prayer) != SOUND_FOLLOW || toneOverride(context, prayer) != null || vibrationOverride(context, prayer) != null
+        soundMode(context, prayer) != SOUND_FOLLOW || vibrationOverride(context, prayer) != null
     fun clearOverride(context: Context, prayer: Int) {
         p(context).edit().remove("tone_ov_$prayer").remove("tone_ov_title_$prayer").remove("vib_ov_$prayer")
             .remove("sound_mode_$prayer").remove("sound_ov_$prayer").apply()
@@ -161,10 +161,14 @@ object PrayerAlertStore {
         SOUND_CUSTOM -> toneOverride(context, prayer)?.let { if (it == "default") "" else it }
             ?: com.example.utils.NotifPrefs.tone(context)
         SOUND_TONE_VIBRATE -> toneOverride(context, prayer)?.let { if (it == "default") "" else it }
-            ?: com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
-        else -> if (com.example.utils.NotifPrefs.alertMode(context) == com.example.utils.NotifPrefs.MODE_SILENT) SILENT
-        else toneOverride(context, prayer)?.let { if (it == "default") "" else it }
-            ?: com.example.utils.AdhanSounds.toneFor(context) ?: com.example.utils.NotifPrefs.tone(context)
+            ?: com.example.utils.AdhanSounds.toneFor(context).ifEmpty { com.example.utils.NotifPrefs.tone(context) }
+        else -> {
+            val appMode = com.example.utils.NotifPrefs.alertMode(context)
+            if (appMode == com.example.utils.NotifPrefs.MODE_SILENT ||
+                appMode == com.example.utils.NotifPrefs.MODE_VIBRATE_ONLY
+            ) SILENT
+            else com.example.utils.AdhanSounds.toneFor(context).ifEmpty { com.example.utils.NotifPrefs.tone(context) }
+        }
     }
 
     /** No sound, vibration on: this prayer is set to notification only, or it follows a vibration-only app mode. */

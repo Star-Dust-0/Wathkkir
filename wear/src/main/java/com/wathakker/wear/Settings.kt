@@ -38,17 +38,26 @@ object Settings {
         WTheme.idx = p.getInt("theme", 0)
         WFonts.load(c)
     }
+    private fun refreshTile(c: Context) {
+        try { androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
+    }
     fun savePattern(c: Context, v: Int) { starPattern = v; c.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("pat", v).apply() }
-    fun saveTheme(c: Context, v: Int) { WTheme.idx = v; c.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("theme", v).apply() }
+    fun saveTheme(c: Context, v: Int) { WTheme.idx = v; c.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("theme", v).apply(); refreshTile(c) }
     fun themeIdx(c: Context) = c.getSharedPreferences(P, Context.MODE_PRIVATE).getInt("theme", 0)
     /** 0 = sync from the phone, 1 = automatic (GPS on the watch). */
     fun locMode(c: Context) = c.getSharedPreferences(P, Context.MODE_PRIVATE).getInt("locmode", 0)
-    fun saveLocMode(c: Context, v: Int) { c.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("locmode", v).apply(); try { requestAllComplications(c) } catch (_: Throwable) {} }
+    fun saveLocMode(c: Context, v: Int) {
+        c.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("locmode", v).apply()
+        try { Adhan.schedule(c) } catch (_: Throwable) {}
+        try { requestAllComplications(c) } catch (_: Throwable) {}
+        refreshTile(c)
+    }
     fun saveGps(c: Context, lat: Double, lon: Double) {
         c.getSharedPreferences(P, Context.MODE_PRIVATE).edit()
             .putLong("gps_lat", java.lang.Double.doubleToLongBits(lat)).putLong("gps_lon", java.lang.Double.doubleToLongBits(lon)).apply()
         try { Adhan.schedule(c) } catch (_: Throwable) {}
         try { requestAllComplications(c) } catch (_: Throwable) {}
+        refreshTile(c)
     }
 }
 
@@ -60,7 +69,13 @@ object Loc {
         en = when (m) { 1 -> false; 2 -> true; else -> c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).getString("phone_lang", "ar") == "en" }
     }
     fun mode(c: Context) = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).getInt("lang", 0)
-    fun save(c: Context, v: Int) { c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putInt("lang", v).apply(); refresh(c); langTick++; try { requestAllComplications(c) } catch (_: Throwable) {} }
+    fun save(c: Context, v: Int) {
+        c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putInt("lang", v).apply()
+        refresh(c)
+        langTick++
+        try { requestAllComplications(c) } catch (_: Throwable) {}
+        try { androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
+    }
 }
 var langTick by mutableIntStateOf(0)
 fun T(ar: String, en: String) = if (Loc.en) en else ar

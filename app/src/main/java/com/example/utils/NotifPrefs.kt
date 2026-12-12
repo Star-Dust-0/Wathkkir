@@ -150,7 +150,11 @@ object NotifPrefs {
      *  combination gets "<base>_s<hash>". Changing a setting means a different id (fresh channel). */
     @JvmStatic
     fun variantId(base: String, tone: String, vib: Boolean, vibOnly: Boolean = false): String =
-        if (tone.isEmpty() && vib && !vibOnly) base else base + "_s" + Integer.toHexString("$tone|$vib|$vibOnly".hashCode())
+        if (tone.isEmpty() && vib && !vibOnly) base else {
+            val silentMode = vibOnly || (!vib && tone.isEmpty())
+            val key = if (silentMode) "$tone|$vib|$vibOnly|v2" else "$tone|$vib|$vibOnly"
+            base + "_s" + Integer.toHexString(key.hashCode())
+        }
 
     /** The channel id to post to, for the global tone/vibration. */
     @JvmStatic
