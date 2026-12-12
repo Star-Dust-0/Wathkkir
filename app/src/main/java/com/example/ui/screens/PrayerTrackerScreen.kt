@@ -361,10 +361,12 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
                                 // inside it. The open day sits on the calendar's soft accent wash so
                                 // its number stays readable instead of turning white.
                                 val framed = isToday
+                                val isAmber = amberDays.any { it.first == day }
                                 val numColor = when {
                                     future -> cs.onSurface.copy(alpha = 0.3f)
                                     doneCount >= 5 -> OneUIActiveGreen
-                                    doneCount > 0 -> OneUIUpcomingAmber
+                                    doneCount > 0 && isAmber -> OneUIUpcomingAmber
+                                    doneCount > 0 -> OneUIActiveGreen
                                     else -> cs.onSurface
                                 }
                                 Box(

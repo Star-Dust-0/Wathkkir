@@ -1,5 +1,21 @@
 # Changelog — سجل التغييرات
 
+## [Phone 4.1.2 / Watch 2.0.1] — 2026-12-12 (Audit & Hardening)
+
+### إصلاحات دورة التحقق الشاملة (4.1.2 للهاتف و 2.0.1 للساعة)
+- **قنوات الإشعارات الصامتة عند الترقية (`NotifPrefs`)**: إضافة معرّف قناة جديد (`v2`) للقنوات الصامتة والاهتزاز فقط حتى تحصل الأجهزة المرقّاة من 4.0.1 على قنوات صامتة حقيقية وتُحذف القنوات القديمة الصاخبة تلقائيًا.
+- **العشاء بعد منتصف الليل وتداخل DND (`PrayerAlertScheduler` / `PrayerAlertReceiver` / `PrayerAlertStore`)**: منع حذف أذان العشاء الذي يقع بعد منتصف الليل عند `DATE_CHANGED`، وإزالة نافذة الثواني العمياء (`2s`)، ومنع إلغاء DND صلاة أحدث بواسطة منبه صلاة سابقة، واحترام وضع «اهتزاز فقط» في شاشة التنبيه الكامل، وتوجيه النقر على إشعار الفجر والتنبيه الكامل لإعادة فتح شاشة التنبيه مباشرة.
+- **الويدجيتس والواجهة والمزامنة**: استخدام `setExact(RTC)` غير الموقظ عند إطفاء الشاشة لمنع تجمّد العدّاد بعد القفل القصير مع الحفاظ على توفير البطارية، وتحميل `AppHaptics` عند الإقلاع وفي البوصلة، وتوحيد لون اليوم الحالي في تقويم متتبع الصلوات، وحفظ الإعداد الافتراضي للويدجيت عند الرجوع، وإزالة قفزة الحركة عند إغلاق القائمة الجانبية، ودفع التغييرات للساعة فورًا من `FajrViewModel` و`IqamaMinutes`.
+- **تطبيق الساعة 2.0.1**: تحديث التاريخ الهجري في البلاطة (Tile) عند منتصف الليل بالضبط، ومنع تجمّد العدّاد عند `0:00:00`، وتحديث البلاطة فورًا عند تغيير الثيم أو اللغة أو الموقع، وتوحيد حفظ `wear_prefs` ذريًا، وتفعيل نظام 24 ساعة في شاشة الأذان عند الاستيقاظ البارد.
+
+### Comprehensive Verification Hardening (Phone 4.1.2 & Watch 2.0.1)
+- **Upgraded silent/vibrate-only channels**: salted silent channel IDs (`v2`) so upgraded devices get clean null-sound channels and old noisy variants are automatically deleted.
+- **Post-midnight Isha, DND & full-screen alerts**: preserved post-midnight Isha across `DATE_CHANGED`, removed 2s blind cancellation window, guarded `KIND_DND_OFF` by owning prayer, respected `MODE_VIBRATE_ONLY` in `PrayerAlertActivity`, and added `setContentIntent` to reopen full-screen alarm activities.
+- **Widgets, UI & Watch sync**: switched screen-off widget pulse to non-wakeup `setExact(RTC)` to prevent stale countdowns on quick unlock, loaded `AppHaptics` on startup and Qibla, aligned today's cell color in `PrayerTrackerScreen`, persisted default tap on new-widget Back, removed `OneUIDrawer` predictive-back snap-back glitch, and triggered immediate `WearSync.push` on calculation/iqama changes.
+- **Watch 2.0.1**: capped Tile freshness at local midnight for Hijri date rollover, lowered min freshness floor to 2s, refreshed Tile on Watch settings/theme/language changes, made `LocationSync.save` atomic, and loaded `Prayer.h24` in `AdhanActivity`.
+
+---
+
 ## [Phone 4.1.1 / Watch 2.0.0] — 2026-12-11 (Hotfix)
 
 ### إصلاح عاجل في 4.1.1

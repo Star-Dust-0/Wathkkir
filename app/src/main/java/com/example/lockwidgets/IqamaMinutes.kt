@@ -36,5 +36,6 @@ object IqamaMinutes {
         val next = cache.copyOf()
         next[prayer] = v
         cache = next
+        try { com.example.utils.WearSync.push(context) } catch (_: Throwable) {}
     }
 }
