@@ -67,6 +67,7 @@ class FajrAlarmReceiver : BroadcastReceiver() {
                     setShowBadge(true)
                 }
                 notificationManager.createNotificationChannel(channel)
+                notificationManager.deleteNotificationChannel("fajr_alarm_channel")
             }
 
             val notification = NotificationCompat.Builder(context, FAJR_CHANNEL)
@@ -75,6 +76,7 @@ class FajrAlarmReceiver : BroadcastReceiver() {
                 .setContentText(L10n.rtl(L10n.t(S.FajrNow)))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setContentIntent(fullScreenPendingIntent)
                 .setFullScreenIntent(fullScreenPendingIntent, true)
                 .setAutoCancel(true)
                 .build()

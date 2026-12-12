@@ -278,6 +278,7 @@ class WidgetConfigActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(isNew) {
             override fun handleOnBackPressed() {
                 android.util.Log.i("WidgetConfig", "back isNew=" + isNew + " id=" + appWidgetId)
+                sp.edit().putString(keyFor("widget_tap"), "open").apply()
                 WidgetUpdater.updateAll(this@WidgetConfigActivity)
                 setResult(RESULT_OK, Intent().putExtra("appWidgetId", appWidgetId))
                 finish()

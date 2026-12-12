@@ -218,6 +218,7 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
 
     LaunchedEffect(aligned) {
         if (aligned && !buzzed) {
+            com.example.utils.AppHaptics.load(context)
             if (com.example.utils.AppHaptics.enabled) {
                 try {
                     val v = context.getSystemService(Vibrator::class.java)

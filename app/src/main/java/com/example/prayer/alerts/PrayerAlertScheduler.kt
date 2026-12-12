@@ -61,19 +61,20 @@ object PrayerAlertScheduler {
         val times = longArrayOf(today.fajr, today.sunrise, today.dhuhr, today.asr, today.maghrib, today.isha)
         val prevTimes = longArrayOf(yesterday.fajr, yesterday.sunrise, yesterday.dhuhr, yesterday.asr, yesterday.maghrib, yesterday.isha)
         for (i in 0..5) {
-            scheduleOne(context, i, nextOccurrence(context, i, times, now, prefs, method), times[i], prevTimes[i], now)
+            scheduleOne(context, i, nextOccurrence(context, i, prevTimes, times, now, prefs, method), times[i], prevTimes[i], now)
         }
     }
 
     private fun nextOccurrence(
-        context: Context, prayer: Int, times: LongArray, now: Long,
+        context: Context, prayer: Int, prevTimes: LongArray, times: LongArray, now: Long,
         prefs: FajrPreferences, method: CalculationMethod
     ): Long {
         // The base adhan alarm always fires at the true adhan time; the early reminder is a
         // separate second alarm (see scheduleOne), never a replacement.
-        // 4.1.0: 2s grace margin prevents duplicate delivery when AlarmManager wakes 1ms early.
+        // Check yesterday first so a post-midnight Isha (hours >= 24.0) is never wiped out by DATE_CHANGED at 00:00.
+        if (prevTimes[prayer] > now) return prevTimes[prayer]
         var trigger = times[prayer]
-        if (trigger <= now + JITTER_GRACE_MS) {
+        if (trigger <= now) {
             val tomorrow = Calendar.getInstance().apply { add(Calendar.DATE, 1) }
             val t = PrayerAdjustments.calculateAll(context, tomorrow, prefs.latitude, prefs.longitude, method)
             val arr = longArrayOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha)
@@ -103,14 +104,14 @@ object PrayerAlertScheduler {
         setExact(context, am, adhanTrigger, pending(context, prayer, KIND_ADHAN))
         // Additional early reminder: fires IN ADDITION to the adhan-time notification.
         val leadMs = PrayerAlertStore.offsetMinutes(context, prayer) * 60000L
-        if (leadMs > 0 && adhanTrigger - leadMs > now + JITTER_GRACE_MS) {
+        if (leadMs > 0 && adhanTrigger - leadMs > now) {
             setExact(context, am, adhanTrigger - leadMs, pending(context, prayer, KIND_EARLY, adhanTrigger))
         }
         // Iqama anchors to yesterday's (midnight-crossing Isha), today's, or next adhan.
         val iqamaGapMs = com.example.lockwidgets.PrayerPhase.iqamaMinutes(prayer) * 60000L
         val iqamaBase = when {
-            iqamaGapMs > 0 && yesterdayAdhan + iqamaGapMs > now + JITTER_GRACE_MS -> yesterdayAdhan
-            iqamaGapMs > 0 && todayAdhan + iqamaGapMs > now + JITTER_GRACE_MS -> todayAdhan
+            iqamaGapMs > 0 && yesterdayAdhan + iqamaGapMs > now -> yesterdayAdhan
+            iqamaGapMs > 0 && todayAdhan + iqamaGapMs > now -> todayAdhan
             else -> adhanTrigger
         }
         val iqamaAt = iqamaBase + iqamaGapMs
@@ -118,23 +119,21 @@ object PrayerAlertScheduler {
         val iqamaFriday = Calendar.getInstance().apply { timeInMillis = iqamaAt }
             .get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && prayer == 2
         if (PrayerAlertStore.iqamaReminder(context, prayer) && iqamaGapMs > 0 && !iqamaFriday) {
-            if (iqamaAt > now + JITTER_GRACE_MS) {
+            if (iqamaAt > now) {
                 setExact(context, am, iqamaAt, pending(context, prayer, KIND_IQAMA))
             }
         }
-        // 4.1.0: Auto-DND-off anchors directly to dndOffAt(...) > now (checking yesterday for
-        // midnight-crossing Isha, then today, then tomorrow). Previously anchoring to iqamaBase
-        // cancelled today's DND-OFF alarm as soon as the iqama fired (or when iqamaGapMs == 0),
-        // pushing DND-OFF to tomorrow and leaving the phone stuck in DND.
+        // Auto-DND-off anchors directly to dndOffAt(...) > now (checking yesterday for
+        // midnight-crossing Isha, then today, then tomorrow).
         if (PrayerAlertStore.autoDnd(context, prayer)) {
             val prevOff = dndOffAt(context, prayer, yesterdayAdhan)
             val todayOff = dndOffAt(context, prayer, todayAdhan)
             val offAt = when {
-                prevOff > now + JITTER_GRACE_MS -> prevOff
-                todayOff > now + JITTER_GRACE_MS -> todayOff
+                prevOff > now -> prevOff
+                todayOff > now -> todayOff
                 else -> dndOffAt(context, prayer, adhanTrigger)
             }
-            if (offAt > now + JITTER_GRACE_MS) {
+            if (offAt > now) {
                 setExact(context, am, offAt, pending(context, prayer, KIND_DND_OFF))
             }
         } else {
@@ -225,5 +224,4 @@ object PrayerAlertScheduler {
     private const val TAG = "PrayerAlertScheduler"
     private const val PREFS = "prayer_alert_scheduler"
     private const val KEY_EXACT_DENIED_NOTIFIED = "exact_denied_notified_at"
-    private const val JITTER_GRACE_MS = 2_000L
 }
