@@ -953,10 +953,12 @@ fun OneUIDrawer(
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var backProgress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    androidx.compose.runtime.LaunchedEffect(open) {
+        if (open) backProgress = 0f
+    }
     androidx.activity.compose.PredictiveBackHandler(enabled = open) { flow ->
         try {
             flow.collect { event -> backProgress = event.progress.coerceIn(0f, 1f) }
-            backProgress = 0f
             onDismiss()
         } catch (_: kotlinx.coroutines.CancellationException) {
             backProgress = 0f

@@ -123,6 +123,7 @@ class AdhanActivity : ComponentActivity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Loc.refresh(this)
         Settings.load(this)
+        Prayer.h24 = getSharedPreferences("wear_prefs", MODE_PRIVATE).getBoolean("h24", false)
         val id = intent.getIntExtra("id", 0).coerceIn(0, 5)
         val at = intent.getLongExtra("at", System.currentTimeMillis())
         setContent { AdhanScreen(id, at) { finish() } }

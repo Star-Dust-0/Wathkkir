@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         ThemeSettings.init(this)
         com.example.FontScaleSettings.init(this)
         com.example.utils.Digits.init(this)
+        com.example.utils.AppHaptics.load(this)
         com.example.lockwidgets.IqamaMinutes.load(this)
         com.example.utils.UpdateChecker.init(this)
         com.example.utils.UpdateChecker.autoCheck(this)
