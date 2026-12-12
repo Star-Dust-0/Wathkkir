@@ -168,6 +168,7 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
         try { if (prefs.isAlarmEnabled) scheduler.scheduleNextFajrAlarm() } catch (t: Throwable) { android.util.Log.w("FajrViewModel", "fajr reschedule failed", t) }
         try { com.example.widget.WidgetUpdater.updateAll(app) } catch (t: Throwable) { android.util.Log.w("FajrViewModel", "home widget update failed", t) }
         try { com.example.lockwidgets.LockWidgets.updateAll(app) } catch (t: Throwable) { android.util.Log.w("FajrViewModel", "lock widget update failed", t) }
+        try { com.example.utils.WearSync.push(app) } catch (t: Throwable) { android.util.Log.w("FajrViewModel", "wear sync failed", t) }
     }
 
     /** Re-arms the Fajr alarm and prayer bells, e.g. after returning from system exact-alarm settings. */
