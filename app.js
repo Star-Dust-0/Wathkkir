@@ -10,11 +10,11 @@
     'nav.faq': 'FAQ',
     'nav.download': 'Download',
 
-    'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.0.1',
+    'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.1.2',
     'hero.title': 'Wathkkir',
     'hero.tag': 'Your prayers and your remembrance, through your day and your night.',
     'hero.sub': 'Accurate prayer times for where you are, adhan and iqama alerts for each prayer on its own, a Qibla compass, and an adhkar library with a prayer tracker. Fully Arabic-first, in eleven languages.',
-    'hero.cta1': 'Download version 4.0.1',
+    'hero.cta1': 'Download version 4.1.2',
     'hero.cta2': 'Code on GitHub',
     'hero.chip1': 'Open source',
     'hero.chip2': 'Phone and watch',
@@ -125,8 +125,8 @@
     'langs.sub': 'The app is designed right-to-left first, and the direction flips with the language.',
 
     'dl.eyebrow': 'Download',
-    'dl.title': 'Version 4.0.1',
-    'dl.published': 'Published 6 December 2026',
+    'dl.title': 'Version 4.1.2',
+    'dl.published': 'Published 12 December 2026',
     'dl.phone': 'Phone app',
     'dl.phoneSize': '13.7 MB \u00b7 Android',
     'dl.watch': 'Watch app',
@@ -477,9 +477,96 @@
     onScroll();
   }
 
+  function applyReleaseData(data) {
+    if (!data || !data.phone || !data.phone.version) return;
+    var pv = data.phone.version;
+    var pm = data.phone.sizeMb || '13.7';
+    var arValues = {
+      'hero.eyebrow': 'تطبيق أندرويد مفتوح المصدر · الإصدار ' + pv,
+      'hero.cta1': 'حمّل الإصدار ' + pv,
+      'dl.title': 'الإصدار ' + pv,
+      'dl.published': data.publishedAr || '',
+      'dl.phoneSize': pm + ' ميجابايت · أندرويد'
+    };
+    EN['hero.eyebrow'] = 'Open-source Android app \u00b7 Version ' + pv;
+    EN['hero.cta1'] = 'Download version ' + pv;
+    EN['dl.title'] = 'Version ' + pv;
+    if (data.publishedEn) EN['dl.published'] = data.publishedEn;
+    EN['dl.phoneSize'] = pm + ' MB \u00b7 Android';
+
+    if (data.watch && data.watch.sizeMb) {
+      var wm = data.watch.sizeMb;
+      arValues['dl.watchSize'] = wm + ' ميجابايت · Wear OS 3+';
+      arValues['watch.size'] = 'ملف الساعة ' + wm + ' ميجابايت، منفصل عن ملف الهاتف.';
+      EN['dl.watchSize'] = wm + ' MB \u00b7 Wear OS 3+';
+      EN['watch.size'] = 'The watch file is ' + wm + ' MB, separate from the phone file.';
+    }
+
+    Object.keys(arValues).forEach(function (key) {
+      if (!arValues[key]) return;
+      document.querySelectorAll('[data-i18n="' + key + '"]').forEach(function (el) {
+        arText.set(el, arValues[key]);
+        el.textContent = current === 'en' ? EN[key] : arValues[key];
+      });
+    });
+
+    var tagEl = document.getElementById('releaseTag');
+    if (tagEl && data.tag) tagEl.textContent = data.tag;
+    var dlPhone = document.getElementById('dlPhone');
+    if (dlPhone) {
+      if (data.phone.url) dlPhone.href = data.phone.url;
+      var pb = dlPhone.querySelector('b');
+      if (pb && data.phone.name) pb.textContent = data.phone.name;
+    }
+    var dlWatch = document.getElementById('dlWatch');
+    if (dlWatch && data.watch) {
+      if (data.watch.url) dlWatch.href = data.watch.url;
+      var wb = dlWatch.querySelector('b');
+      if (wb && data.watch.name) wb.textContent = data.watch.name;
+    }
+    var relLink = document.getElementById('allReleasesLink');
+    if (relLink && data.releaseUrl) relLink.href = data.releaseUrl;
+  }
+
+  function formatGithubRelease(rel) {
+    if (!rel || !rel.assets) return null;
+    var phone = rel.assets.find(function (a) { return /^Wathkkir-phone-.+\.apk$/.test(a.name); });
+    if (!phone) return null;
+    var watch = rel.assets.find(function (a) { return /^Wathkkir-watch-.+\.apk$/.test(a.name); });
+    var pv = phone.name.replace(/^Wathkkir-phone-/, '').replace(/\.apk$/, '');
+    var dt = new Date(rel.published_at || rel.created_at || Date.now());
+    var arM = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    var enM = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return {
+      tag: rel.tag_name,
+      releaseUrl: rel.html_url,
+      publishedAr: 'نُشر في ' + dt.getUTCDate() + ' ' + arM[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear(),
+      publishedEn: 'Published ' + dt.getUTCDate() + ' ' + enM[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear(),
+      phone: { version: pv, name: phone.name, url: phone.browser_download_url, sizeMb: (phone.size / 1000000).toFixed(1) },
+      watch: watch ? {
+        version: watch.name.replace(/^Wathkkir-watch-/, '').replace(/\.apk$/, ''),
+        name: watch.name, url: watch.browser_download_url, sizeMb: (watch.size / 1000000).toFixed(1)
+      } : null
+    };
+  }
+
+  function syncLatestRelease() {
+    if (typeof fetch !== 'function') return;
+    fetch('release.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(applyReleaseData)
+      .catch(function () {
+        return fetch('https://api.github.com/repos/Star-Dust-0/Wathkkir/releases/latest')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (rel) { var d = formatGithubRelease(rel); if (d) applyReleaseData(d); })
+          .catch(function () {});
+      });
+  }
+
   function boot() {
     initTheme();
     initLang();
+    syncLatestRelease();
     initMobileNav();
     initFeatureStage();
     initGallery();
