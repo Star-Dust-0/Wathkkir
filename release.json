@@ -1,0 +1,21 @@
+{
+  "tag": "release-12.12.2026",
+  "releaseUrl": "https://github.com/Star-Dust-0/Wathkkir/releases/tag/release-12.12.2026",
+  "publishedAt": "2026-12-12T00:22:09Z",
+  "publishedAr": "نُشر في 12 ديسمبر 2026",
+  "publishedEn": "Published 12 December 2026",
+  "phone": {
+    "version": "4.1.2",
+    "name": "Wathkkir-phone-4.1.2.apk",
+    "url": "https://github.com/Star-Dust-0/Wathkkir/releases/download/release-12.12.2026/Wathkkir-phone-4.1.2.apk",
+    "sizeBytes": 13697600,
+    "sizeMb": "13.7"
+  },
+  "watch": {
+    "version": "2.0.1",
+    "name": "Wathkkir-watch-2.0.1.apk",
+    "url": "https://github.com/Star-Dust-0/Wathkkir/releases/download/release-12.12.2026/Wathkkir-watch-2.0.1.apk",
+    "sizeBytes": 4493342,
+    "sizeMb": "4.5"
+  }
+}
