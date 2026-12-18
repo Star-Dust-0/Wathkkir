@@ -1,0 +1,209 @@
+name: Update website on release
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          fetch-depth: 1
+
+      - name: Fetch latest release metadata and update site files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - << 'PY'
+          import json, os, re, subprocess
+          from datetime import datetime
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          raw = subprocess.check_output(
+              ["gh", "api", f"repos/{repo}/releases/latest"],
+              text=True,
+          )
+          rel = json.loads(raw)
+          tag = rel["tag_name"]
+          pub_iso = rel.get("published_at") or rel.get("created_at")
+          dt = datetime.fromisoformat(pub_iso.replace("Z", "+00:00"))
+
+          ar_months = [
+              "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+              "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+          ]
+          en_months = [
+              "January", "February", "March", "April", "May", "June",
+              "July", "August", "September", "October", "November", "December",
+          ]
+          pub_ar = f"نُشر في {dt.day} {ar_months[dt.month - 1]} {dt.year}"
+          pub_en = f"Published {dt.day} {en_months[dt.month - 1]} {dt.year}"
+
+          assets = rel.get("assets", [])
+          phone = next((a for a in assets if re.match(r"Wathkkir-phone-.+\.apk$", a["name"])), None)
+          watch = next((a for a in assets if re.match(r"Wathkkir-watch-.+\.apk$", a["name"])), None)
+          if not phone:
+              raise SystemExit("No Wathkkir-phone-*.apk found in latest release")
+
+          phone_ver = re.search(r"Wathkkir-phone-(.+)\.apk$", phone["name"]).group(1)
+          phone_mb = f"{phone['size'] / 1_000_000:.1f}"
+          watch_ver = re.search(r"Wathkkir-watch-(.+)\.apk$", watch["name"]).group(1) if watch else ""
+          watch_mb = f"{watch['size'] / 1_000_000:.1f}" if watch else ""
+
+          release_json = {
+              "tag": tag,
+              "releaseUrl": rel["html_url"],
+              "publishedAt": pub_iso,
+              "publishedAr": pub_ar,
+              "publishedEn": pub_en,
+              "phone": {
+                  "version": phone_ver,
+                  "name": phone["name"],
+                  "url": phone["browser_download_url"],
+                  "sizeBytes": phone["size"],
+                  "sizeMb": phone_mb,
+              },
+              "watch": {
+                  "version": watch_ver,
+                  "name": watch["name"],
+                  "url": watch["browser_download_url"],
+                  "sizeBytes": watch["size"],
+                  "sizeMb": watch_mb,
+              } if watch else None,
+          }
+          with open("release.json", "w", encoding="utf-8") as f:
+              json.dump(release_json, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+
+          html = re.sub(
+              r'(<p class="eyebrow" data-i18n="hero\.eyebrow">)[^<]+(</p>)',
+              rf'\g<1>تطبيق أندرويد مفتوح المصدر · الإصدار {phone_ver}\g<2>',
+              html,
+          )
+          html = re.sub(
+              r'(<span data-i18n="hero\.cta1">)[^<]+(</span>)',
+              rf'\g<1>حمّل الإصدار {phone_ver}\g<2>',
+              html,
+          )
+          html = re.sub(
+              r'(<h2 data-i18n="dl\.title">)[^<]+(</h2>)',
+              rf'\g<1>الإصدار {phone_ver}\g<2>',
+              html,
+          )
+          html = re.sub(
+              r'(<span data-i18n="dl\.published">)[^<]+(</span>)',
+              rf'\g<1>{pub_ar}\g<2>',
+              html,
+          )
+          html = re.sub(
+              r'(<span id="releaseTag">)[^<]+(</span>)',
+              rf'\g<1>{tag}\g<2>',
+              html,
+          )
+          html = re.sub(
+              r'(<a class="dl-item" id="dlPhone" href=")[^"]+(")',
+              rf'\g<1>{phone["browser_download_url"]}\g<2>',
+              html,
+          )
+          html = re.sub(
+              r'(<a class="dl-item" id="dlPhone"[^>]*>.*?<b>)[^<]+(</b>)',
+              rf'\g<1>{phone["name"]}\g<2>',
+              html,
+              flags=re.S,
+          )
+          html = re.sub(
+              r'(<span class="dl-meta" data-i18n="dl\.phoneSize">)[^<]+(</span>)',
+              rf'\g<1>{phone_mb} ميجابايت · أندرويد\g<2>',
+              html,
+          )
+          if watch:
+              html = re.sub(
+                  r'(<p class="watch-meta" data-i18n="watch\.size">)[^<]+(</p>)',
+                  rf'\g<1>ملف الساعة {watch_mb} ميجابايت، منفصل عن ملف الهاتف.\g<2>',
+                  html,
+              )
+              html = re.sub(
+                  r'(<a class="dl-item" id="dlWatch" href=")[^"]+(")',
+                  rf'\g<1>{watch["browser_download_url"]}\g<2>',
+                  html,
+              )
+              html = re.sub(
+                  r'(<a class="dl-item" id="dlWatch"[^>]*>.*?<b>)[^<]+(</b>)',
+                  rf'\g<1>{watch["name"]}\g<2>',
+                  html,
+                  flags=re.S,
+              )
+              html = re.sub(
+                  r'(<span class="dl-meta" data-i18n="dl\.watchSize">)[^<]+(</span>)',
+                  rf'\g<1>{watch_mb} ميجابايت · Wear OS 3+\g<2>',
+                  html,
+              )
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+
+          with open("app.js", "r", encoding="utf-8") as f:
+              js = f.read()
+
+          js = re.sub(
+              r"('hero\.eyebrow': ')[^']+(')",
+              rf"\g<1>Open-source Android app \\u00b7 Version {phone_ver}\g<2>",
+              js,
+          )
+          js = re.sub(
+              r"('hero\.cta1': ')[^']+(')",
+              rf"\g<1>Download version {phone_ver}\g<2>",
+              js,
+          )
+          js = re.sub(
+              r"('dl\.title': ')[^']+(')",
+              rf"\g<1>Version {phone_ver}\g<2>",
+              js,
+          )
+          js = re.sub(
+              r"('dl\.published': ')[^']+(')",
+              rf"\g<1>{pub_en}\g<2>",
+              js,
+          )
+          js = re.sub(
+              r"('dl\.phoneSize': ')[^']+(')",
+              rf"\g<1>{phone_mb} MB \\u00b7 Android\g<2>",
+              js,
+          )
+          if watch:
+              js = re.sub(
+                  r"('watch\.size': ')[^']+(')",
+                  rf"\g<1>The watch file is {watch_mb} MB, separate from the phone file.\g<2>",
+                  js,
+              )
+              js = re.sub(
+                  r"('dl\.watchSize': ')[^']+(')",
+                  rf"\g<1>{watch_mb} MB \\u00b7 Wear OS 3+\g<2>",
+                  js,
+              )
+          with open("app.js", "w", encoding="utf-8") as f:
+              f.write(js)
+
+          print(f"Updated site to {tag}: phone={phone_ver} ({phone_mb} MB), watch={watch_ver} ({watch_mb} MB)")
+          PY
+
+      - name: Commit and push gh-pages
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Site is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release.json index.html app.js
+          git commit -m "site: sync latest release metadata"
+          git push origin gh-pages
