@@ -482,9 +482,9 @@
     var pv = data.phone.version;
     var pm = data.phone.sizeMb || '13.7';
     var arValues = {
-      'hero.eyebrow': 'تطبيق أندرويد مفتوح المصدر · الإصدار ' + pv,
-      'hero.cta1': 'حمّل الإصدار ' + pv,
-      'dl.title': 'الإصدار ' + pv,
+      'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.1.2' + pv,
+      'hero.cta1': 'Download version 4.1.2' + pv,
+      'dl.title': 'Version 4.1.2' + pv,
       'dl.published': data.publishedAr || '',
       'dl.phoneSize': pm + ' ميجابايت · أندرويد'
     };
