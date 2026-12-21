@@ -41,9 +41,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.ColorScheme
+import androidx.wear.compose.material3.HorizontalPageIndicator
+import androidx.wear.compose.material3.HorizontalPagerScaffold
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.navigation.SwipeDismissableNavHost
+import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,11 +96,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
-import androidx.wear.compose.foundation.BasicSwipeToDismissBox
-import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
-import androidx.wear.compose.foundation.SwipeToDismissValue
-import androidx.wear.compose.foundation.edgeSwipeToDismiss
-import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
@@ -177,7 +180,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalWearFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WearApp(
     startPage: Int,
@@ -211,105 +214,93 @@ fun WearApp(
     }
     val state = remember(now / 20000) { Prayer.compute(ctx, now) }
     val appDir = if (langTick >= 0 && Loc.en) LayoutDirection.Ltr else LayoutDirection.Rtl
-    CompositionLocalProvider(LocalLayoutDirection provides appDir) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-            val w = maxWidth.value
-            val pager = rememberPagerState(initialPage = startPage) { 4 }
-            val act = ctx as? android.app.Activity
-            var settingsSub by remember { mutableIntStateOf(startSub) }
-            LaunchedEffect(intentSeq) {
-                if (intentSeq > 0) {
-                    pager.scrollToPage(startPage.coerceIn(0, 3))
-                    settingsSub = startSub
-                }
-            }
-            val settingsListState = rememberScalingLazyListState(initialCenterItemIndex = 0, initialCenterItemScrollOffset = 0)
-            // Fresh entry to the settings page opens at the top (19:44); returning from a
-            // sub-screen restores the exact position (21:30) because the state survives above
-            // the AnimatedContent that swaps sub-screens.
-            var prevPagerPage by remember { mutableIntStateOf(pager.currentPage) }
-            LaunchedEffect(pager.currentPage) {
-                if (pager.currentPage == 3 && prevPagerPage != 3) settingsListState.scrollToItem(0, 0)
-                prevPagerPage = pager.currentPage
-            }
-            // One swipe-to-dismiss level for the whole navigation hierarchy (like SwipeDismissableNavHost):
-            // on a settings sub-screen the edge swipe dismisses it back to the settings root with the root
-            // visible underneath; on the first pager page it exits the app. On other pages the pager itself
-            // consumes right swipes to page back one page at a time.
-            val subOpen = pager.currentPage == 3 && settingsSub != 0
-            val dismissState = rememberSwipeToDismissBoxState()
-            // True while the sub-screen is closing via the edge swipe-back gesture: the box has already
-            // animated that visually, so the content swap back to the root must be instant (no double).
-            var returnViaSwipe by remember { mutableStateOf(false) }
-            LaunchedEffect(dismissState.currentValue) {
-                if (dismissState.currentValue == SwipeToDismissValue.Dismissed) {
-                    dismissState.snapTo(SwipeToDismissValue.Default)
-                    if (subOpen) { returnViaSwipe = true; settingsSub = 0 } else act?.finish()
-                }
-            }
-            // Constant content (root-cause fix for his 19:44 report): keying the box content per
-            // sub-screen made the box dispose and recreate it, so the enter transition never ran.
-            // Now the box only owns the swipe-back gesture (background = settings root revealed under
-            // the finger) and the forward/return transitions run in the AnimatedContent below.
-            BasicSwipeToDismissBox(
-                state = dismissState,
-                modifier = Modifier.fillMaxSize().edgeSwipeToDismiss(dismissState),
-                userSwipeEnabled = subOpen || pager.currentPage == 0
-            ) { isBackground ->
-                if (isBackground) {
-                    if (subOpen) SettingsContent(0, w, {}, settingsListState) else Box(Modifier.fillMaxSize().background(Color.Black))
-                } else {
-                    // The pager direction is fixed to LTR: the Wear back gesture is always a right swipe (it does not
-                    // mirror in RTL), so the next page must always come from a left swipe, in every language.
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        // While a settings sub-screen is open, the pager must not consume horizontal drags:
-                        // a right swipe then only dismisses the sub-screen back to the settings root.
-                        HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = settingsSub == 0) { page ->
-                            CompositionLocalProvider(LocalLayoutDirection provides appDir) {
-                                when (page) {
-                                    0 -> MainPage(state, now, w)
-                                    1 -> ListPage(state, w)
-                                    2 -> QiblaPage(w, active = pager.currentPage == 2 && isResumed && !isAmbient)
-                                    else -> {
-                                        // One UI Watch navigation: the sub-screen slides in from the right
-                                        // while the root slides out left; returning mirrors it. The
-                                        // swipe-back gesture animates itself, so that path stays instant.
-                                        AnimatedContent(
-                                            targetState = settingsSub,
-                                            transitionSpec = {
-                                                when {
-                                                    returnViaSwipe && targetState == 0 -> EnterTransition.None togetherWith ExitTransition.None
-                                                    targetState != 0 -> (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
-                                                    else -> (slideInHorizontally { -it } + fadeIn()) togetherWith (slideOutHorizontally { it } + fadeOut())
-                                                }
-                                            },
-                                            label = "settingsSub"
-                                        ) { sub ->
-                                            SettingsPage(w, sub, { settingsSub = it }, settingsListState)
+    val colorScheme = remember(WTheme.idx) {
+        ColorScheme(
+            primary = Gold,
+            onPrimary = Color.Black,
+            primaryDim = Gold,
+            secondary = Gold,
+            background = Color.Black,
+            onBackground = Color.White,
+            surfaceContainer = Color(0xFF26262B),
+            surfaceContainerLow = Pill,
+            onSurface = Color.White,
+            onSurfaceVariant = SoftGrey
+        )
+    }
+
+    MaterialTheme(colorScheme = colorScheme) {
+        AppScaffold(timeText = {}) {
+            CompositionLocalProvider(LocalLayoutDirection provides appDir) {
+                BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+                    val w = maxWidth.value
+                    val navController = rememberSwipeDismissableNavController()
+                    val pager = rememberPagerState(initialPage = startPage.coerceIn(0, 3)) { 4 }
+                    val settingsListState = rememberTransformingLazyColumnState()
+
+                    LaunchedEffect(intentSeq) {
+                        if (intentSeq > 0) {
+                            pager.scrollToPage(startPage.coerceIn(0, 3))
+                            if (startPage == 3 && startSub != 0) {
+                                navController.navigate("settings/$startSub") {
+                                    launchSingleTop = true
+                                }
+                            } else if (navController.currentDestination?.route != "pager") {
+                                navController.popBackStack("pager", inclusive = false)
+                            }
+                        }
+                    }
+
+                    var prevPagerPage by remember { mutableIntStateOf(pager.currentPage) }
+                    LaunchedEffect(pager.currentPage) {
+                        if (pager.currentPage == 3 && prevPagerPage != 3) settingsListState.scrollToItem(0)
+                        prevPagerPage = pager.currentPage
+                    }
+
+                    SwipeDismissableNavHost(
+                        navController = navController,
+                        startDestination = "pager"
+                    ) {
+                        composable("pager") {
+                            // Keep pager direction fixed to LTR: Wear back gesture is always a right swipe.
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                HorizontalPagerScaffold(
+                                    pagerState = pager,
+                                    pageIndicator = { HorizontalPageIndicator(pagerState = pager) }
+                                ) {
+                                    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                                        CompositionLocalProvider(LocalLayoutDirection provides appDir) {
+                                            when (page) {
+                                                0 -> MainPage(state, now, w)
+                                                1 -> ListPage(state, w)
+                                                2 -> QiblaPage(w, active = pager.currentPage == 2 && isResumed && !isAmbient)
+                                                else -> SettingsPage(
+                                                    w = w,
+                                                    sub = 0,
+                                                    go = { target ->
+                                                        if (target != 0) navController.navigate("settings/$target")
+                                                    },
+                                                    rootListState = settingsListState
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                }
-            }
-            LaunchedEffect(settingsSub) { returnViaSwipe = false }
-            // Dots mirror the physical page order (page 0 at the left, advancing moves the pill right),
-            // matching the fixed LTR pager direction in every language.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.045f).dp),
-                    horizontalArrangement = Arrangement.spacedBy((w * 0.018f).dp)
-                ) {
-                    // The active pill flows with the swipe (One UI style) instead of jumping page to page.
-                    val pos = pager.currentPage + pager.currentPageOffsetFraction
-                    for (i in 0 until 4) {
-                        val dist = abs(pos - i).coerceIn(0f, 1f)
-                        Box(
-                            Modifier.width(((0.022f + (0.07f - 0.022f) * (1f - dist)) * w).dp).height((w * 0.022f).dp)
-                                .clip(CircleShape).background(lerp(Color(0xFF5A5A5E), Color.White, 1f - dist))
-                        )
+                        composable("settings/{sub}") { entry ->
+                            val sub = entry.arguments?.getString("sub")?.toIntOrNull() ?: 0
+                            CompositionLocalProvider(LocalLayoutDirection provides appDir) {
+                                SettingsPage(
+                                    w = w,
+                                    sub = sub,
+                                    go = { target ->
+                                        if (target == 0) navController.popBackStack()
+                                        else navController.navigate("settings/$target")
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
