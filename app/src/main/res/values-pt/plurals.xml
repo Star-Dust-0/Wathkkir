@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="azkar_count">
+        <item quantity="one">1 dhikr</item>
+        <item quantity="other">%d azkar</item>
+    </plurals>
+    <plurals name="reads_count">
+        <item quantity="one">1 leitura</item>
+        <item quantity="other">%d leituras</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">1 dia</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <plurals name="reminders_count">
+        <item quantity="one">1 lembrete ativo</item>
+        <item quantity="other">%d lembretes ativos</item>
+    </plurals>
+    <plurals name="tags_count">
+        <item quantity="other">%d categorias</item>
+    </plurals>
+    <plurals name="tasbeeh_count">
+        <item quantity="other">%d tasbeeh</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">1 minuto</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+</resources>
