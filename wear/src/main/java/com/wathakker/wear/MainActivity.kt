@@ -166,6 +166,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyIntentExtras(intent: Intent) {
+        if (!BuildConfig.DEBUG) return
         if (intent.hasExtra("pat")) starPattern = intent.getIntExtra("pat", 1)
         if (intent.hasExtra("adhan_test")) Adhan.testIn(this, intent.getIntExtra("adhan_test", 15))
         if (intent.hasExtra("lang")) Loc.save(this, intent.getIntExtra("lang", 0))
