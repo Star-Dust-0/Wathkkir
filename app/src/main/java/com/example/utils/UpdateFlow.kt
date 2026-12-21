@@ -163,23 +163,25 @@ object UpdateFlow {
         }.toSet()
     }
 
-    private fun verifyApkSignature(context: Context, apk: File): Boolean = try {
-        val pm = context.packageManager
-        val flags = if (android.os.Build.VERSION.SDK_INT >= 28) {
-            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION")
-            android.content.pm.PackageManager.GET_SIGNATURES
+    private fun verifyApkSignature(context: Context, apk: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            val flags = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION")
+                android.content.pm.PackageManager.GET_SIGNATURES
+            }
+            val archiveInfo = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return false
+            if (archiveInfo.packageName != context.packageName) return false
+            val installedInfo = pm.getPackageInfo(context.packageName, flags)
+            val archiveSigners = signerDigests(archiveInfo)
+            val installedSigners = signerDigests(installedInfo)
+            archiveSigners.isNotEmpty() && installedSigners.isNotEmpty() && archiveSigners.intersect(installedSigners).isNotEmpty()
+        } catch (t: Throwable) {
+            android.util.Log.w("UpdateFlow", "signature verification failed", t)
+            false
         }
-        val archiveInfo = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return false
-        if (archiveInfo.packageName != context.packageName) return false
-        val installedInfo = pm.getPackageInfo(context.packageName, flags)
-        val archiveSigners = signerDigests(archiveInfo)
-        val installedSigners = signerDigests(installedInfo)
-        archiveSigners.isNotEmpty() && installedSigners.isNotEmpty() && archiveSigners.intersect(installedSigners).isNotEmpty()
-    } catch (t: Throwable) {
-        android.util.Log.w("UpdateFlow", "signature verification failed", t)
-        false
     }
 
     @Volatile private var current: HttpURLConnection? = null
