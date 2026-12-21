@@ -50,6 +50,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,15 +162,17 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
     }
     val today = days.first
     val nightLen = (days.second.fajr - today.maghrib).coerceAtLeast(1L)
-    val dhuhrName = if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) L10n.t(S.PrayerJumuah) else L10n.t(S.PrayerDhuhr)
-    val ordered: List<Triple<String, Long, ImageVector>> = listOf(
-        Triple(L10n.t(S.PrayerFajr), today.fajr, Icons.Outlined.WbTwilight),
-        Triple(L10n.t(S.PrayerShuruq), today.sunrise, Icons.Outlined.WbSunny),
-        Triple(dhuhrName, today.dhuhr, Icons.Outlined.LightMode),
-        Triple(L10n.t(S.PrayerAsr), today.asr, Icons.Outlined.FilterDrama),
-        Triple(L10n.t(S.PrayerMaghrib), today.maghrib, Icons.Outlined.NightsStay),
-        Triple(L10n.t(S.PrayerIsha), today.isha, Icons.Outlined.DarkMode)
-    )
+    val ordered: List<Triple<String, Long, ImageVector>> = remember(days, cal, L10n.lang) {
+        val dhuhr = if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) L10n.t(S.PrayerJumuah) else L10n.t(S.PrayerDhuhr)
+        listOf(
+            Triple(L10n.t(S.PrayerFajr), today.fajr, Icons.Outlined.WbTwilight),
+            Triple(L10n.t(S.PrayerShuruq), today.sunrise, Icons.Outlined.WbSunny),
+            Triple(dhuhr, today.dhuhr, Icons.Outlined.LightMode),
+            Triple(L10n.t(S.PrayerAsr), today.asr, Icons.Outlined.FilterDrama),
+            Triple(L10n.t(S.PrayerMaghrib), today.maghrib, Icons.Outlined.NightsStay),
+            Triple(L10n.t(S.PrayerIsha), today.isha, Icons.Outlined.DarkMode)
+        )
+    }
     val nextPrev by remember(days, L10n.lang) {
         androidx.compose.runtime.derivedStateOf {
             val n = nowState.longValue
@@ -205,42 +208,47 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
     val optionalOn = remember(resumeTick) {
         listOf("imsak", "duha", "midnight", "qiyam").map { PrayerAdjustments.optionalRow(context, it) }
     }
-    val displayRows = mutableListOf<Triple<String, Long, ImageVector>>()
-    val rowBells = mutableListOf<Int?>()
-    if (optionalOn[0]) {
-        displayRows.add(Triple(L10n.t(S.Imsak), today.fajr - 10 * 60000L, Icons.Outlined.Brightness2)); rowBells.add(null)
-    }
-    ordered.forEachIndexed { i, t ->
-        displayRows.add(t); rowBells.add(i)
-        if (i == 1 && optionalOn[1]) {
-            displayRows.add(Triple(L10n.t(S.Duha), today.sunrise + 15 * 60000L, Icons.Outlined.Brightness5)); rowBells.add(null)
+    val orderedRows = remember(days, optionalOn, L10n.lang) {
+        val rows = mutableListOf<Triple<String, Long, ImageVector>>()
+        val bells = mutableListOf<Int?>()
+        if (optionalOn[0]) {
+            rows.add(Triple(L10n.t(S.Imsak), today.fajr - 10 * 60000L, Icons.Outlined.Brightness2)); bells.add(null)
         }
+        ordered.forEachIndexed { i, t ->
+            rows.add(t); bells.add(i)
+            if (i == 1 && optionalOn[1]) {
+                rows.add(Triple(L10n.t(S.Duha), today.sunrise + 15 * 60000L, Icons.Outlined.Brightness5)); bells.add(null)
+            }
+        }
+        if (optionalOn[2]) {
+            rows.add(Triple(L10n.t(S.Midnight), today.maghrib + nightLen / 2, Icons.Outlined.Bedtime)); bells.add(null)
+        }
+        if (optionalOn[3]) {
+            rows.add(Triple(L10n.t(S.Qiyam), today.maghrib + nightLen * 2 / 3, Icons.Outlined.Brightness3)); bells.add(null)
+        }
+        rows to bells
     }
-    if (optionalOn[2]) {
-        displayRows.add(Triple(L10n.t(S.Midnight), today.maghrib + nightLen / 2, Icons.Outlined.Bedtime)); rowBells.add(null)
-    }
-    if (optionalOn[3]) {
-        displayRows.add(Triple(L10n.t(S.Qiyam), today.maghrib + nightLen * 2 / 3, Icons.Outlined.Brightness3)); rowBells.add(null)
-    }
+    val displayRows = orderedRows.first
+    val rowBells = orderedRows.second
 
-    // 3.7.0 (his request): the reminder card on the home screen. It shows the latest prayer
-    // whose time has come today and that is not marked or put away yet. Recomputed on the 1 Hz
-    // tick so it appears right at the prayer time, and on every tracker write or dismissal.
-    var reminderTick by remember { mutableIntStateOf(0) }
+    // 3.7.0 (his request): reminder card recomputed only at minute boundaries, resume, or store revisions (never at 1 Hz).
+    val trackerRev by com.example.utils.PrayerTrackerStore.revision.collectAsStateWithLifecycle()
+    val reminderCardRev by com.example.utils.NotifPrefs.reminderCardRevision.collectAsStateWithLifecycle()
+    val minuteTick by remember { androidx.compose.runtime.derivedStateOf { nowState.longValue / 60_000L } }
     // `ordered` carries the six rows (fajr, sunrise, dhuhr, asr, maghrib, isha) while the tracker
     // counts only the five prayers, so map tracker index -> ordered index instead of reusing it.
-    val trackerRowOf = listOf(0, 2, 3, 4, 5)
-    val reminderPrayer: Int? = remember(days, reminderTick, nowState.longValue) {
+    val trackerRowOf = remember { listOf(0, 2, 3, 4, 5) }
+    val reminderPrayer: Int? = remember(days, minuteTick, trackerRev, reminderCardRev, resumeTick) {
         val appCtx = context.applicationContext
         if (!com.example.utils.NotifPrefs.prayerReminderCard(appCtx)) null
         else {
             val dateKey = com.example.utils.PrayerTrackerStore.todayKey()
             val done = com.example.utils.PrayerTrackerStore.doneSet(appCtx, dateKey)
-            val nowMs = System.currentTimeMillis()
+            val nowMs = minuteTick * 60_000L + 59_999L
             // Only the latest prayer whose time has come: answering it closes the card, so it
             // must not fall back to an earlier unmarked prayer and ask again right away.
             val due = (0 until com.example.utils.PrayerTrackerStore.PRAYER_COUNT)
-                .lastOrNull { ordered[trackerRowOf[it]].second <= nowMs }
+                .lastOrNull { ordered[trackerRowOf[it]].second <= System.currentTimeMillis() && ordered[trackerRowOf[it]].second <= nowMs }
             if (due == null || due in done ||
                 com.example.utils.PrayerTrackerStore.isReminderDismissed(appCtx, dateKey, due)
             ) null else due
@@ -252,13 +260,11 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
         com.example.utils.PrayerTrackerStore.setDone(
             context.applicationContext, com.example.utils.PrayerTrackerStore.todayKey(), p, true
         )
-        reminderTick++
     }
     val onReminderDismiss: (Int) -> Unit = { p ->
         com.example.utils.PrayerTrackerStore.dismissReminder(
             context.applicationContext, com.example.utils.PrayerTrackerStore.todayKey(), p
         )
-        reminderTick++
     }
 
     // Time-of-day sky (v3.2.0): period flips at each prayer-time boundary; the
@@ -270,6 +276,12 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
             DayPeriod.forTime(nowState.longValue, t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha)
         }
     }
+    val nextPrayerTimeFormatted = remember(next.second, L10n.lang) { formatPrayerTime(next.second) }
+    val formattedRows = remember(displayRows, rowBells, targetRow, nextPrev.third, next.second, L10n.lang) {
+        displayRows.mapIndexed { i, (name, time, icon) ->
+            PrayerRowDisplay(name, formatPrayerTime(time), rowBells[i] != null && rowBells[i] == targetRow && (nextPrev.third || time == next.second), icon)
+        }
+    }
 
     PrayerTimesContent(
         period = period,
@@ -279,13 +291,11 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
         gregorianText = gregorian,
         nextPrayerName = next.first,
         isIqama = nextPrev.third,
-        nextPrayerTime = formatPrayerTime(next.second),
+        nextPrayerTime = nextPrayerTimeFormatted,
         prevMillis = prev.second,
         nextMillis = next.second,
         nowState = nowState,
-        rows = displayRows.mapIndexed { i, (name, time, icon) ->
-            PrayerRowDisplay(name, formatPrayerTime(time), rowBells[i] != null && rowBells[i] == targetRow && (nextPrev.third || time == next.second), icon)
-        },
+        rows = formattedRows,
         rowBells = rowBells,
         reminderPrayer = reminderPrayer,
         reminderName = reminderName,
@@ -501,7 +511,7 @@ fun PrayerTimesContent(
                         tint = sc.textSecondary
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(SavedCity(), color = sc.textSecondary, style = MaterialTheme.typography.labelLarge)
+                    Text(city, color = sc.textSecondary, style = MaterialTheme.typography.labelLarge)
                 }
                 // Divider spans the full content width so its ends line up with the icon
                 // circles above/below; the row gets real vertical padding (the circle must not
@@ -522,39 +532,17 @@ fun PrayerTimesContent(
                     )
                 }
                 Spacer(Modifier.height(18.dp))
-                // Reads nowState here, inside this card: the 1 Hz tick recomposes only this block.
-                val now = nowState.value
-                val interval = (nextMillis - prevMillis).coerceAtLeast(1L)
-                val progressNow = ((now - prevMillis).toFloat() / interval.toFloat()).coerceIn(0f, 1f)
-                val countdown = formatCountdown((nextMillis - now).coerceAtLeast(0L), isIqama)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(
-                        countdown,
-                        color = sc.countdown,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.headlineMedium
-                    )
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            nextPrayerName,
-                            color = sc.textPrimary,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(nextPrayerTime, color = sc.textSecondary, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                OneUIProgressBar(
-                    progressNow,
-                    color = if (isIqama) Color(0xFFE5B455) else OneUIActiveGreen,
-                    trackColor = sc.track,
-                    gradient = if (isIqama) listOf(Color(0xFFE5B455), Color(0xFFE5B455)) else listOf(Color(0xFF5BC950), Color(0xFF24C55E))
+                NextPrayerCountdownLeaf(
+                    nowState = nowState,
+                    prevMillis = prevMillis,
+                    nextMillis = nextMillis,
+                    isIqama = isIqama,
+                    nextPrayerName = nextPrayerName,
+                    nextPrayerTime = nextPrayerTime,
+                    countdownColor = sc.countdown,
+                    textPrimary = sc.textPrimary,
+                    textSecondary = sc.textSecondary,
+                    trackColor = sc.track
                 )
             }
         }
@@ -696,4 +684,52 @@ fun PrayerTimesContent(
         }
         }
     }
+}
+
+@Composable
+private fun NextPrayerCountdownLeaf(
+    nowState: androidx.compose.runtime.State<Long>,
+    prevMillis: Long,
+    nextMillis: Long,
+    isIqama: Boolean,
+    nextPrayerName: String,
+    nextPrayerTime: String,
+    countdownColor: Color,
+    textPrimary: Color,
+    textSecondary: Color,
+    trackColor: Color
+) {
+    val now = nowState.value
+    val interval = (nextMillis - prevMillis).coerceAtLeast(1L)
+    val progressNow = ((now - prevMillis).toFloat() / interval.toFloat()).coerceIn(0f, 1f)
+    val countdown = formatCountdown((nextMillis - now).coerceAtLeast(0L), isIqama)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Text(
+            countdown,
+            color = countdownColor,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                nextPrayerName,
+                color = textPrimary,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(nextPrayerTime, color = textSecondary, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+    OneUIProgressBar(
+        progressNow,
+        color = if (isIqama) Color(0xFFE5B455) else OneUIActiveGreen,
+        trackColor = trackColor,
+        gradient = if (isIqama) listOf(Color(0xFFE5B455), Color(0xFFE5B455)) else listOf(Color(0xFF5BC950), Color(0xFF24C55E))
+    )
 }

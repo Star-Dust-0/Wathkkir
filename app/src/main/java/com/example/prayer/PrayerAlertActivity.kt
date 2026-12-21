@@ -195,10 +195,11 @@ fun PrayerAlertScreen(prayerName: String, subtitle: String = L10n.t(S.PrayerNowF
         val amPmSdf = if (L10n.lang.code == "ar") SimpleDateFormat("a", loc) else null
         val dateSdf = SimpleDateFormat("EEEE, d MMMM yyyy", loc)
         while (true) {
-            val now = Date()
-            currentTimeStr = timeSdf.format(now) + " " + (amPmSdf?.format(now) ?: if (java.util.Calendar.getInstance().get(java.util.Calendar.AM_PM) == 0) L10n.t(S.AmMarker) else L10n.t(S.PmMarker))
+            val nowMs = System.currentTimeMillis()
+            val now = Date(nowMs)
+            currentTimeStr = timeSdf.format(now) + " " + (amPmSdf?.format(now) ?: if (java.util.Calendar.getInstance().apply { timeInMillis = nowMs }.get(java.util.Calendar.AM_PM) == 0) L10n.t(S.AmMarker) else L10n.t(S.PmMarker))
             currentDateStr = dateSdf.format(now)
-            delay(1000L)
+            delay((60_000L - (nowMs % 60_000L)).coerceAtLeast(100L))
         }
     }
 

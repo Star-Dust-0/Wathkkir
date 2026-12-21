@@ -95,6 +95,9 @@ object NotifPrefs {
         s.edit().putInt(K_MODE, mode).putBoolean(K_MODE_MIGRATED, true).apply()
     }
 
+    private val _reminderCardRevision = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val reminderCardRevision: kotlinx.coroutines.flow.StateFlow<Int> = _reminderCardRevision
+
     /** 3.7.0 (his call): the prayer-tracker reminder card on the home screen, on by default.
      *  It only shows or hides the card; the notification action keeps marking the prayer
      *  whether it is on or off. */
@@ -104,6 +107,7 @@ object NotifPrefs {
     @JvmStatic
     fun setPrayerReminderCard(c: Context, on: Boolean) {
         sp(c).edit().putBoolean(K_REMINDER_CARD, on).apply()
+        _reminderCardRevision.value = _reminderCardRevision.value + 1
     }
 
     /** "" when the mode keeps notifications silent. */
