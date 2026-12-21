@@ -31,7 +31,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
   if(id == -1) return
   when(intent.action) {
    ACTION_MARK_AS_READ -> { val pending=goAsync(); CoroutineScope(Dispatchers.IO).launch {
-    try { val db=AppDatabase.getDatabase(context); DhikrRepository(db.dhikrDao(),db.tagDao(),db.historyDao()).markAsRead(id) }
+    try { val db=AppDatabase.getDatabase(context); DhikrRepository(db,db.dhikrDao(),db.tagDao(),db.historyDao()).markAsRead(id) }
     catch (t: Throwable) { android.util.Log.w("NotificationAction", "markAsRead failed", t) }
     finally {pending.finish()}
    } }

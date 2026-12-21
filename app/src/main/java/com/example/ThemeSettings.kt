@@ -3,7 +3,7 @@ package com.example
 import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +31,7 @@ object ThemeSettings {
 
     @Composable
     fun isDark(): Boolean {
-        val m by mode.collectAsState()
+        val m by mode.collectAsStateWithLifecycle()
         val system = isSystemInDarkTheme()
         return when (m) {
             DARK -> true

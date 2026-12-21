@@ -215,4 +215,9 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun playRingtonePreview(uri: Uri) { ringtoneHelper.playPreview(uri, _uiState.value.alarmVolume / 100f) }
     fun stopRingtonePreview() { ringtoneHelper.stopPreview() }
+
+    override fun onCleared() {
+        ringtoneHelper.stopPreview()
+        super.onCleared()
+    }
 }
