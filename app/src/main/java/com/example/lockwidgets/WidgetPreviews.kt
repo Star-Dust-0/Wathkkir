@@ -53,7 +53,9 @@ object WidgetPreviews {
 
     private fun pkgVersion(c: Context): Long =
         try {
-            c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
+                c.packageManager.getPackageInfo(c.packageName, 0)
+            )
         } catch (e: Exception) {
             0
         }
@@ -61,6 +63,7 @@ object WidgetPreviews {
     /** Returns how many previews were accepted by the system. */
     @JvmStatic
     fun generate(c: Context): Int {
+        if (android.os.Build.VERSION.SDK_INT < 35) return 0
         com.example.utils.Digits.refresh(c)
         val m = AppWidgetManager.getInstance(c)
         val st = HomeWidgets.state(c)
@@ -118,6 +121,7 @@ object WidgetPreviews {
     }
 
     private fun set(m: AppWidgetManager, c: Context, cls: String, v: RemoteViews): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 35) return false
         val cn = ComponentName(c, cls)
         var cats = 0
         for (i in m.getInstalledProvidersForPackage(c.packageName, null)) {

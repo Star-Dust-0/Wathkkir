@@ -157,7 +157,7 @@ internal object OneUIWidget {
         // remaining line: gray label + bold value (iqama: native ticking countdown replaces the value)
         val mins = Math.max(0, (s.at - s.now) / 60000)
         val prefix = HomeWidgets.remPrefix(s.code, ": ")
-        val value = if (s.iqama) "⁦" + HomeWidgets.mmss(s.at - s.now) + "⁩" else HomeWidgets.durText(mins, s.code)
+        val value = if (s.iqama) HomeWidgets.ltrIsolate(HomeWidgets.mmss(s.at - s.now)) else HomeWidgets.durText(mins, s.code)
         HomeWidgets.ovSemi.set(true)
         remaining(cv, prefix, value, padX, remY, inner, remSz, reg, bold, soft, ink, d)
 
@@ -179,7 +179,7 @@ internal object OneUIWidget {
         cal.timeInMillis = at
         val m = if (cal.get(java.util.Calendar.AM_PM) == 0) "ص" else "م"
         val hm = java.text.SimpleDateFormat("hh:mm", Locale.ENGLISH).format(java.util.Date(at))
-        return "⁦$hm⁩ $m"
+        return "${HomeWidgets.ltrIsolate(hm)} $m"
     }
 
     private fun line(cv: Canvas, s: String, x: Float, cy: Float, w: Float, size: Float, f: Typeface, color: Int, a: Layout.Alignment, d: Float) {

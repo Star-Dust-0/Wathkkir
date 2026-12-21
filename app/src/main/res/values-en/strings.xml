@@ -1,2 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Wathkkir</string></resources>
+<resources>
+    <string name="app_name">Wathkkir</string>
+    <string name="lock_widget_description">Lock screen widget</string>
+    <string name="widget_clock_desc">Prayer countdown between prayers</string>
+    <string name="widget_day_prayer_desc">Day and next prayer</string>
+    <string name="widget_gregorian_desc">Gregorian date</string>
+    <string name="widget_hero_desc">Next prayer countdown</string>
+    <string name="widget_hijri_desc">Hijri date</string>
+    <string name="widget_iqama_desc">Iqama countdown with progress bar</string>
+    <string name="widget_iqama_small_desc">Compact upcoming iqama time</string>
+    <string name="widget_next_prayer_desc">Next prayer with countdown</string>
+    <string name="widget_oneui_desc">Prayer progress and date with ornamental design</string>
+    <string name="widget_pill_desc">Upcoming adhan alert</string>
+    <string name="widget_prayer_bar_desc">Prayer bar with progress</string>
+    <string name="widget_schedule_desc">Prayer times schedule</string>
+    <string name="widget_wide_bar_desc">Wide prayer bar with date</string>
+</resources>
