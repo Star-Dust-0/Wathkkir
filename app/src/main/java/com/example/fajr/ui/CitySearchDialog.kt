@@ -45,17 +45,37 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.fajr.data.CitiesDatabase
 import com.example.fajr.data.CityItem
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.withContext
 
+@OptIn(FlowPreview::class)
 @Composable
 fun CitySearchDialog(onDismiss: () -> Unit, onCitySelected: (CityItem) -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var loaded by remember { mutableStateOf(CitiesDatabase.isLoaded()) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (!loaded) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CitiesDatabase.load(appContext) }; loaded = true }
+    var filteredCities by remember { mutableStateOf(CitiesDatabase.cities) }
+    LaunchedEffect(Unit) {
+        if (!loaded) {
+            withContext(Dispatchers.IO) { CitiesDatabase.load(appContext) }
+            loaded = true
+        }
     }
-    val filteredCities by androidx.compose.runtime.produceState(CitiesDatabase.searchCities(""), searchQuery, loaded) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { CitiesDatabase.searchCities(searchQuery) }
+    LaunchedEffect(loaded) {
+        snapshotFlow { searchQuery }
+            .debounce(150L)
+            .collectLatest { q ->
+                filteredCities = if (q.isBlank()) {
+                    CitiesDatabase.cities
+                } else {
+                    withContext(Dispatchers.IO) { CitiesDatabase.searchCities(q) }
+                }
+            }
     }
     val cs = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
@@ -99,7 +119,7 @@ fun CitySearchDialog(onDismiss: () -> Unit, onCitySelected: (CityItem) -> Unit) 
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(filteredCities, key = { "%s_%s_%.4f_%.4f".format(it.countryNameEn, it.cityNameEn, it.latitude, it.longitude) }) { city ->
+                        items(filteredCities, key = { it.id }) { city ->
                             CityRowItem(city) {
                                 onCitySelected(city)
                                 onDismiss()
