@@ -27,17 +27,10 @@ jobs:
       - name: Show unit test results
         if: always()
         run: find wear/build/test-results -name '*.xml' -exec grep -H '<testsuite ' {} \; || true
-      # The wear release build type points at the standard debug keystore (we re-sign with the real
-      # release key below), so create it; fresh CI runners have none.
-      - name: Create debug keystore
-        run: |
-          mkdir -p ~/.android
-          keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Build release APK
         run: gradle :wear:assembleRelease -PwithWear --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
-      # The wear release build type is wired to the debug key in wear/build.gradle.kts; like the
-      # shipped watch APKs, the release artifact is re-signed here with the real release key so a
-      # watch update installs cleanly over the previous release. Same secrets as release-phone.yml.
+      # :wear:assembleRelease produces an unsigned APK when release signing env vars are unset;
+      # align and sign it here with the real release key so watch updates install cleanly.
       - name: Sign with the release key
         env:
           WATHKKIR_KEYSTORE_BASE64: ${{ secrets.WATHKKIR_KEYSTORE_BASE64 }}
