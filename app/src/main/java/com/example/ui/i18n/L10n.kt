@@ -451,7 +451,9 @@ enum class S(@StringRes val resId: Int) {
     IqamaMore(R.string.s_iqama_more),
     IqamaLess(R.string.s_iqama_less),
     PermDndWhy(R.string.s_perm_dnd_why),
-    PermLocWhy(R.string.s_perm_loc_why)
+    PermLocWhy(R.string.s_perm_loc_why),
+    DynamicColorTitle(R.string.s_dynamic_color_title),
+    DynamicColorSub(R.string.s_dynamic_color_sub)
 }
 
 object L10n {

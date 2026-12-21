@@ -431,4 +431,6 @@
     <string name="s_iqama_less">One minute less</string>
     <string name="s_perm_dnd_why">To silence the phone from adhan to iqama</string>
     <string name="s_perm_loc_why">To calculate times for your city; you can enter it by hand</string>
+    <string name="s_dynamic_color_title">Colores dinámicos</string>
+    <string name="s_dynamic_color_sub">Adaptar los colores al fondo de pantalla (Material You)</string>
 </resources>

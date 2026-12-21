@@ -16,17 +16,28 @@ object ThemeSettings {
 
     private const val PREFS = "app_prefs"
     private const val KEY = "theme_mode"
+    private const val KEY_DYNAMIC = "dynamic_color"
 
     private val _mode = MutableStateFlow(AUTO)
     val mode: StateFlow<String> = _mode
 
+    private val _dynamicColor = MutableStateFlow(false)
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor
+
     fun init(context: Context) {
-        _mode.value = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, AUTO) ?: AUTO
+        val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        _mode.value = sp.getString(KEY, AUTO) ?: AUTO
+        _dynamicColor.value = sp.getBoolean(KEY_DYNAMIC, false)
     }
 
     fun set(context: Context, value: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, value).apply()
         _mode.value = value
+    }
+
+    fun setDynamicColor(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DYNAMIC, enabled).apply()
+        _dynamicColor.value = enabled
     }
 
     @Composable

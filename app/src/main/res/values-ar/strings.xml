@@ -431,4 +431,6 @@
     <string name="s_iqama_less">دقيقة أقل</string>
     <string name="s_perm_dnd_why">لتحويل الهاتف إلى صامت من الأذان حتى الإقامة</string>
     <string name="s_perm_loc_why">لحساب المواقيت حسب مدينتك، ويمكنك إدخالها يدويًا</string>
+    <string name="s_dynamic_color_title">ألوان النظام الديناميكية</string>
+    <string name="s_dynamic_color_sub">مواءمة ألوان التطبيق مع خلفية الجهاز (Material You)</string>
 </resources>
