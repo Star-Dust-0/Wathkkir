@@ -34,8 +34,6 @@
             </intent-filter>
         </service>
 
-        <activity android:name=".PreviewActivity" android:exported="false" android:taskAffinity="" />
-
         <activity
             android:name=".CirclesActivity"
             android:exported="true"

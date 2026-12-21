@@ -1,6 +1,7 @@
 package com.wathakker.wear
 
 import android.content.Context
+import android.net.Uri
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
@@ -23,10 +24,26 @@ object LocationSync {
         hijriOffset: Int? = null
     ) {
         val sp = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
+        val latBits = java.lang.Double.doubleToLongBits(lat)
+        val lonBits = java.lang.Double.doubleToLongBits(lon)
+        val newCity = city ?: ""
+        val changed =
+            !sp.contains("lat") || sp.getLong("lat", 0L) != latBits ||
+            !sp.contains("lon") || sp.getLong("lon", 0L) != lonBits ||
+            sp.getString("city", "") != newCity ||
+            sp.getBoolean("h24", false) != h24 ||
+            (lang != null && sp.getString("phone_lang", null) != lang) ||
+            (!iqama.isNullOrBlank() && sp.getString(IqamaSync.KEY, null) != iqama) ||
+            (calcMethod != null && (!sp.contains("calc_method") || sp.getInt("calc_method", -1) != calcMethod)) ||
+            (asrJuristic != null && (!sp.contains("asr_juristic") || sp.getInt("asr_juristic", -1) != asrJuristic)) ||
+            (highLatRule != null && (!sp.contains("high_lat_rule") || sp.getInt("high_lat_rule", -1) != highLatRule)) ||
+            (adj != null && sp.getString("adj", null) != adj) ||
+            (hijriOffset != null && (!sp.contains("hijri_offset") || sp.getInt("hijri_offset", Int.MIN_VALUE) != hijriOffset))
+        if (!changed) return
         val ed = sp.edit()
-            .putLong("lat", java.lang.Double.doubleToLongBits(lat))
-            .putLong("lon", java.lang.Double.doubleToLongBits(lon))
-            .putString("city", city ?: "")
+            .putLong("lat", latBits)
+            .putLong("lon", lonBits)
+            .putString("city", newCity)
             .putBoolean("h24", h24)
         if (lang != null) ed.putString("phone_lang", lang)
         if (!iqama.isNullOrBlank()) ed.putString(IqamaSync.KEY, iqama)
@@ -62,7 +79,7 @@ object LocationSync {
     /** Reads the last item the phone sent (also works if the phone synced while the watch app was closed). */
     fun refresh(c: Context) {
         try {
-            Wearable.getDataClient(c).dataItems.addOnSuccessListener { items ->
+            Wearable.getDataClient(c).getDataItems(Uri.parse("wear://*/wathakker/location")).addOnSuccessListener { items ->
                 try {
                     for (item in items) {
                         if (item.uri.path == "/wathakker/location") {
