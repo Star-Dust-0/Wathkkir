@@ -147,7 +147,14 @@ fun PatternSection(selected: Int, onPick: (Int) -> Unit) {
                     contentAlignment = Alignment.Center
                 ) {
                     if (id == 0) Text(L10n.t(S.NoPattern), color = cs.onSurfaceVariant, fontSize = 12.sp)
-                    else androidx.compose.foundation.Image(remember(id, night) { com.example.lockwidgets.WidgetPatterns.thumb(id, 168, night).asImageBitmap() }, null, Modifier.fillMaxSize())
+                    else {
+                        val thumb by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, id, night) {
+                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                com.example.lockwidgets.WidgetPatterns.thumb(id, 168, night).asImageBitmap()
+                            }
+                        }
+                        thumb?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize()) }
+                    }
                 }
             }
         }

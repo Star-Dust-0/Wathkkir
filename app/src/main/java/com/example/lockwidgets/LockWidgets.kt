@@ -160,6 +160,7 @@ open class LockWidgets : AppWidgetProvider() {
             cancelLegacyPulse(c)
             if (!anyActive(c)) {
                 unwatchLanguage(c)
+                HomeWidgets.clearCaches()
                 a.cancel(boundaryPi(c))
                 return
             }
@@ -238,17 +239,21 @@ open class LockWidgets : AppWidgetProvider() {
             val v = RemoteViews(c.packageName, res(c, "layout", "lock_widget_image"))
             val opts = m.getAppWidgetOptions(id); val min = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 123); val max = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, min); val tiny = min > 0 && max <= 80 && (type == Hijri::class.java || type == Gregorian::class.java || type == Next::class.java)
             HomeWidgets.ovBegin(); val bmp = renderSize(c, type, id, tiny)
-            v.setImageViewBitmap(res(c, "id", "lock_widget_art"), bmp); HomeWidgets.ovApply(c, v, bmp.width, bmp.height)
-            v.setInt(res(c, "id", "lock_widget_art"), "setLayoutDirection", if (rtl(c)) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
-            val tapPi = if (type == Tasbih::class.java) {
-                PendingIntent.getBroadcast(
-                    c, 710000 + id,
-                    Intent(c, Tasbih::class.java).setAction(action(c, "TAP")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            } else null
-            v.setOnClickPendingIntent(res(c, "id", "lock_widget_art"), tapPi)
-            m.updateAppWidget(id, v)
+            try {
+                v.setImageViewBitmap(res(c, "id", "lock_widget_art"), bmp); HomeWidgets.ovApply(c, v, bmp.width, bmp.height)
+                v.setInt(res(c, "id", "lock_widget_art"), "setLayoutDirection", if (rtl(c)) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
+                val tapPi = if (type == Tasbih::class.java) {
+                    PendingIntent.getBroadcast(
+                        c, 710000 + id,
+                        Intent(c, Tasbih::class.java).setAction(action(c, "TAP")).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                } else null
+                v.setOnClickPendingIntent(res(c, "id", "lock_widget_art"), tapPi)
+                m.updateAppWidget(id, v)
+            } finally {
+                if (!bmp.isRecycled) bmp.recycle()
+            }
         }
         /** Call the app's own calculator/preferences so all widgets agree with its prayer screen. */
         @Throws(Exception::class) private fun times(c: Context, day: Calendar): LongArray {
@@ -258,9 +263,7 @@ open class LockWidgets : AppWidgetProvider() {
         }
         private fun time(value: Long, l: Locale): String = HomeWidgets.tm(value, l.language)
         private fun number(n: Long, l: Locale): String { val f = NumberFormat.getIntegerInstance(l); f.isGroupingUsed = false; return f.format(n) }
-        private val fontCache = HashMap<String, Typeface>()
-        @Synchronized private fun cachedFont(c: Context, assetPath: String): Typeface =
-            fontCache.getOrPut(assetPath) { Typeface.createFromAsset(c.assets, assetPath) }
+        private fun cachedFont(c: Context, assetPath: String): Typeface = HomeWidgets.cachedAssetFont(c, assetPath)
         private fun font(c: Context, file: String): Typeface = cachedFont(c, "lockfonts/$file.ttf")
         private fun night(c: Context): Boolean = (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         private fun ink(c: Context): Int = if (night(c)) Color.WHITE else 0xFF1C1C1E.toInt()
