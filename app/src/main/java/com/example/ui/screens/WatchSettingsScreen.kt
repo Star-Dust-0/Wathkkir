@@ -32,7 +32,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val WATCH_RELEASE_URL = "https://github.com/MohamedElnaggar00/Wathkkir/releases/tag/v3.3.0"
+private const val WATCH_RELEASE_URL = "https://github.com/Star-Dust-0/Wathkkir/releases/latest"
 
 private fun w(ar: String, en: String) = if (L10n.lang == Lang.AR) ar else en
 

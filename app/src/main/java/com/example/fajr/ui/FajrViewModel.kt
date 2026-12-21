@@ -31,7 +31,8 @@ data class FajrSettingsState(
     val maxDurationMinutes: Int = 5, val alarmVolume: Int = 80, val isRefreshing: Boolean = false,
     val isGpsAvailable: Boolean = true, val hasLocationPermission: Boolean = false,
     /** True when the last location refresh came back with nothing usable, so the screen can say so. */
-    val locationError: Boolean = false
+    val locationError: Boolean = false,
+    val lastLocationFixMs: Long = 0L
 )
 
 class FajrViewModel(application: Application) : AndroidViewModel(application) {
@@ -62,7 +63,8 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
             cityName = prefs.getCityNameLocalized(L10n.lang.code), latitude = prefs.latitude, longitude = prefs.longitude,
             calculationMethod = method, ringtoneTitle = ringtoneHelper.getRingtoneTitle(uri), isVibrationEnabled = prefs.isVibrationEnabled,
             maxDurationMinutes = prefs.maxDurationMinutes, alarmVolume = prefs.alarmVolume,
-            isGpsAvailable = locationHelper.isGpsEnabled(), hasLocationPermission = locationHelper.hasLocationPermission())
+            isGpsAvailable = locationHelper.isGpsEnabled(), hasLocationPermission = locationHelper.hasLocationPermission(),
+            lastLocationFixMs = prefs.lastLocationFixMs)
         refreshFajrTimeInternal()
     }
     fun refreshCityDisplay() { _uiState.update { it.copy(cityName = prefs.getCityNameLocalized(L10n.lang.code)) } }
@@ -113,6 +115,7 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
             android.util.Log.i("FajrViewModel", "location refresh already running, skipping: $reason")
             return
         }
+        _uiState.update { it.copy(isRefreshing = true) }
         viewModelScope.launch(Dispatchers.IO) {
             try { updateLocationFromGpsInternal() } finally { refreshing.set(false) }
         }
@@ -143,10 +146,11 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
                 prefs.placeKey = key
                 if (key != null) LocationAliasStore.aliasFor(getApplication(), key)?.let { ar = it; en = it }
                 prefs.setCityNames(ar, en)
-                prefs.lastLocationFixMs = System.currentTimeMillis()
+                val fixNow = System.currentTimeMillis()
+                prefs.lastLocationFixMs = fixNow
                 android.util.Log.i("FajrViewModel", "location saved: %.5f,%.5f provider=%s -> %s".format(Locale.US, loc.latitude, loc.longitude, loc.provider, en))
                 _uiState.update { it.copy(cityName = if (L10n.lang.code == "ar") ar else en, latitude = loc.latitude,
-                    longitude = loc.longitude, isGpsAvailable = true, hasLocationPermission = true, locationError = false) }
+                    longitude = loc.longitude, isGpsAvailable = true, hasLocationPermission = true, locationError = false, lastLocationFixMs = fixNow) }
             } else {
                 // Nothing usable came back: say it instead of silently keeping the old city.
                 android.util.Log.w("FajrViewModel", "location refresh failed: no fix passed the policy (permitted=$permitted gps=$gps)")

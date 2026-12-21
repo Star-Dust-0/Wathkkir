@@ -420,7 +420,7 @@ fun FajrSettingsContent(
                     valueRange = 10f..100f
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("مدة الغفوة", color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("المدة القصوى للتنبيه", color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(1, 3, 5, 10).forEach { mins ->

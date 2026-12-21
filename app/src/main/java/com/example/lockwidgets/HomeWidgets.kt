@@ -455,7 +455,7 @@ object HomeWidgets {
         var fromImage = false
         // 1) the real wallpaper, when asked for and the system lets this app read it
         var why = ""
-        if (real) {
+        if (real && android.os.Build.VERSION.SDK_INT < 33) {
             var full: Bitmap? = null
             try {
                 val d = wm.drawable
@@ -527,7 +527,7 @@ object HomeWidgets {
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
         if (wpLight != null && !wpLight!!.isRecycled && id == wpLightId) return wpLight
         var small: Bitmap? = null
-        try { val d = wm.drawable; if (d != null) { var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }; val sw = 96; val sh = Math.max(1, 96 * h / w); small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565); val cv = Canvas(small); d.setBounds(0, 0, sw, sh); d.draw(cv) } } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaper drawable failed", t) }
+        if (android.os.Build.VERSION.SDK_INT < 33) try { val d = wm.drawable; if (d != null) { var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }; val sw = 96; val sh = Math.max(1, 96 * h / w); small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565); val cv = Canvas(small); d.setBounds(0, 0, sw, sh); d.draw(cv) } } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaper drawable failed", t) }
         if (small == null) { val m = wallBlur(c, false) ?: return null; small = Bitmap.createScaledBitmap(m, 96, 64, true) }
         boxBlur(small, 2)
         val old = wpLight

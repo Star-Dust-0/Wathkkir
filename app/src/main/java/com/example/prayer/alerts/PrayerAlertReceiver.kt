@@ -61,7 +61,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
         val channelBase = if (PrayerAlertStore.hasOverride(context, prayer)) baseId + "_p" + prayer else baseId
         val channelId = ensureChannel(context, nm, channelBase, prayer, prayerName)
         val openIntent = PendingIntent.getActivity(
-            context, 400 + prayer + kind * 10,
+            context, 500 + prayer + kind * 10,
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -174,7 +174,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
      * sound/vibration is sticky after creation, so when those settings change the channel
      * is deleted and recreated (tracked by a stored signature).
      */
-    internal fun ensureChannel(context: Context, nm: NotificationManager, channelId: String, prayer: Int, prayerName: String): String {
+    internal fun ensureChannel(context: Context, nm: NotificationManager, channelId: String, prayer: Int, prayerName: String, pruneOld: Boolean = false): String {
         if (Build.VERSION.SDK_INT < 26) return channelId
         val isIqama = channelId.startsWith(IQAMA_CHANNEL)
         val isEarly = channelId.startsWith(EARLY_CHANNEL)
@@ -220,10 +220,11 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                 context, nm, channel, tone,
                 PrayerAlertStore.alertVibrate(context, prayer),
                 PrayerAlertStore.alertVibOnly(context, prayer),
-                bypass
+                bypass,
+                pruneOld
             )
         }
-        return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly, bypass)
+        return com.example.utils.NotifPrefs.configureChannel(context, nm, channel, appTone, appVib, appVibOnly, bypass, pruneOld)
     }
 
     private fun enableDnd(context: Context, offAt: Long, prayer: Int = -1) = Companion.enableDnd(context, offAt, prayer)
@@ -347,18 +348,18 @@ class PrayerAlertReceiver : BroadcastReceiver() {
                 L10n.init(context)
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 val r = PrayerAlertReceiver()
-                r.ensureChannel(context, nm, ALERT_CHANNEL, 0, "")
-                r.ensureChannel(context, nm, IQAMA_CHANNEL, 0, "")
-                r.ensureChannel(context, nm, EARLY_CHANNEL, 0, "")
+                r.ensureChannel(context, nm, ALERT_CHANNEL, 0, "", pruneOld = true)
+                r.ensureChannel(context, nm, IQAMA_CHANNEL, 0, "", pruneOld = true)
+                r.ensureChannel(context, nm, EARLY_CHANNEL, 0, "", pruneOld = true)
                 for (p in 0..5) {
                     if (PrayerAlertStore.hasOverride(context, p)) {
                         val nameKey = when (p) {
                             0 -> S.PrayerFajr; 1 -> S.PrayerShuruq; 2 -> S.PrayerDhuhr
                             3 -> S.PrayerAsr; 4 -> S.PrayerMaghrib; else -> S.PrayerIsha
                         }
-                        r.ensureChannel(context, nm, ALERT_CHANNEL + "_p" + p, p, L10n.t(nameKey))
-                        r.ensureChannel(context, nm, IQAMA_CHANNEL + "_p" + p, p, L10n.t(nameKey))
-                        r.ensureChannel(context, nm, EARLY_CHANNEL + "_p" + p, p, L10n.t(nameKey))
+                        r.ensureChannel(context, nm, ALERT_CHANNEL + "_p" + p, p, L10n.t(nameKey), pruneOld = true)
+                        r.ensureChannel(context, nm, IQAMA_CHANNEL + "_p" + p, p, L10n.t(nameKey), pruneOld = true)
+                        r.ensureChannel(context, nm, EARLY_CHANNEL + "_p" + p, p, L10n.t(nameKey), pruneOld = true)
                     } else {
                         com.example.utils.NotifPrefs.deleteVariants(nm, ALERT_CHANNEL + "_p" + p, null)
                         com.example.utils.NotifPrefs.deleteVariants(nm, IQAMA_CHANNEL + "_p" + p, null)
