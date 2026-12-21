@@ -462,13 +462,13 @@ fun PrayerTimesContent(
     // Header buttons/icons and the bottom bar are intentionally untouched (user scope):
     // they keep their theme-driven tints. Only the big title follows the scene.
     val sc = sceneColors(period.darkScene)
-    val skyHaze = dev.chrisbanes.haze.rememberHazeState()
+    val skyHaze = LocalHazeState.current ?: dev.chrisbanes.haze.rememberHazeState()
     // Keep the last name so the reminder card still has its text while it animates away.
     var lastReminderName by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(reminderName) { if (reminderName != null) lastReminderName = reminderName }
     val cardName = remember(reminderName) { reminderName ?: lastReminderName }
     Box(Modifier.fillMaxSize()) {
-        TimeOfDayBackground(period, skyHaze, LocalHazeState.current)
+        TimeOfDayBackground(period, skyHaze)
         SkyStatusBarEffect(period.darkScene)
         // v3.2.0 glass system: the prayer screen's frost material (theme tint +
         // scene alpha/border), shared with the bottom bar and drawer while this

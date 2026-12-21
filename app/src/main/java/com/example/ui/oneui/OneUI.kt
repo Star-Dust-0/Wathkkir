@@ -170,7 +170,7 @@ fun OneUIScreen(
 
     Box(modifier = modifier.fillMaxSize().background(containerColor)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().then(if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier)
+            modifier = Modifier.fillMaxSize().then(if (hazeState != null && frost == null) Modifier.hazeSource(hazeState) else Modifier)
                 // One UI edge fade: content dissolves smoothly under the floating pills and the nav pill.
                 // No coloured strip and no blur. The top fade grows with the scroll so the resting title stays solid.
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
