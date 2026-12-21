@@ -19,6 +19,7 @@
 
 - [Overview](#-overview)
 - [Key features](#-key-features)
+- [New in 4.2.0 & Watch 2.1.0](#-new-in-420--watch-210)
 - [New in 4.1.0 & Watch 2.0.0](#-new-in-410--watch-200)
 - [New in 4.0](#-new-in-40)
 - [New in 3.8](#-new-in-38)
@@ -54,6 +55,13 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 | **Widgets** | live previews in the picker on Android 15+. |
 | **Onboarding and icon** | New onboarding, new icon, and the name Wathkkir (وذكّر) in every language. |
 | **Time wheels** | the selected value sits inside the selection band, and AM/PM is a plain two-item wheel with no looping. |
+
+## 🆕 New in 4.2.0 & Watch 2.1.0
+
+- **Higher efficiency in widgets & UI**: removed per-minute widget alarms in favor of prayer/midnight boundary alarms, removed `OneUIWidget` `saveLayer`/`BlurMaskFilter`, recycled bitmaps after IPC with `ComponentCallbacks2`, isolated the 1 Hz countdown leaf, added pre-packaged SQLite FTS4 city search (`cities.db`), and streamed `HisnImporter` with Room v9→10.
+- **Security & Google Play compliance**: raised phone `minSdk` to `24`, removed `USE_EXACT_ALARM` from phone, eliminated background `startActivity()` calls with API 34+ `canUseFullScreenIntent()` guards, enforced fail-closed SHA-256 + signature verification and download host allowlist in the updater, set `exported="false"` on lock widget receivers, and gated watch debug extras behind `BuildConfig.DEBUG`.
+- **Modern native Android architecture**: extracted shared `:core-prayer` JVM module, migrated all 11 locales (431 strings + 7 CLDR plurals) to Android XML resources with Per-App Language API (`locales_config.xml`), replaced dynamic `getIdentifier()` lookups with static `R.*` refs, enabled `isShrinkResources = true`, deduplicated 6 TTF fonts, adopted M3 `TimePicker`/`TimeInput`, exposed the API 31+ Material You Dynamic Color toggle, and migrated `FajrPreferences` to **Jetpack DataStore**.
+- **Watch App 2.1.0 (Wear OS)**: upgraded complications to 24h `ComplicationDataTimeline` (removing legacy alarm receivers), added multi-entry `TimelineBuilders.Timeline` to `PrayerTileService`, and migrated the Watch UI to **Wear Compose Material 3 (1.5.0)**.
 
 ## 🆕 New in 4.1.0 & Watch 2.0.0
 

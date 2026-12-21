@@ -1,5 +1,45 @@
 # Changelog — سجل التغييرات
 
+## [Phone 4.2.0 / Watch 2.1.0] — 2026-12-21 (3-Phase Modernization & Hardening)
+
+### ما الجديد في الإصدار 4.2.0 (الهاتف) و 2.1.0 (الساعة)
+
+**المرحلة الأولى — البطارية والأداء والذاكرة**
+- **تقليل استهلاك البطارية في الويدجيتس**: إزالة منبهات الويدجيت كل دقيقة واستبدالها بمنبهات حدود الصلاة ومنتصف الليل و`updatePeriodMillis="1800000"`، وتحويل عمليات التحديث إلى `goAsync()` مع `widgetExecutor` مشترك، وتحسين `fitSizeBounds` بالبحث الثنائي، وإزالة `saveLayer`/`BlurMaskFilter` من `OneUIWidget`، وتحرير الصور النقطية (Bitmaps) فور الإرسال مع `ComponentCallbacks2` لتقليص الكاش و`RGB_565` للخلفيات.
+- **عزل إعادة التركيب وتسريع البحث والتخزين**: عزل عدّاد الصلاة القادمة (`NextPrayerCountdownLeaf`) بتردد 1 Hz، واستبدال `cities.tsv` بقاعدة SQLite FTS4 مدمجة (`assets/cities.db`) مع بحث غير متزامن، واستيراد حصن المسلم عبر `JsonReader` المتدفق مع ترقية Room v9→10، وضبط `HazeInputScale.Auto` مع `isBlurEnabled()`، واعتماد `collectAsStateWithLifecycle()` في جميع الشاشات، و`prepareAsync()` مع `AudioFocusRequest`، وتحديث استشعار القبلة وتجميع استعلامات Room داخل `withTransaction`.
+
+**المرحلة الثانية — الأمان والتوافق والجودة**
+- **توافق Google Play والأذونات**: رفع `minSdk` للهاتف إلى `24`، وإزالة `USE_EXACT_ALARM` من الهاتف، وإزالة `startActivity()` من الخلفية في المستقبلات مع حراس API 34+ لـ `canUseFullScreenIntent()`.
+- **تحديث آمن وأحداث محمية**: التحقق الصارم من SHA-256 وتوقيع الـ APK وتقييد نطاقات التحميل في المحدِّث، وتأمين مستقبلات `LockWidgets` (`exported="false"`) وتنقية إجراءات `BootReceiver` وحصر إضافات الاختبار في الساعة خلف `BuildConfig.DEBUG`.
+- **دقة الحساب واستقرار الإشعارات**: حماية `PrayerTimesCalculator` عند خطوط العرض العليا والقيم `NaN` ودعم المنطقة الزمنية الصريحة، وتحديث ترقيم الإصدارات إلى `4.2.0` (`104200`) للهاتف و`2.1.0` (`202100`) للساعة، وتفعيل `abortOnError = true` لـ Lint في `:wear` مع ترقية `fragment` إلى `1.8.5` ومعالجة جميع أخطاء Lint بالكامل.
+
+**المرحلة الثالثة — البنية الحديثة وميزات Android وWear OS الأصلية**
+- **وحدة `:core-prayer` المشتركة**: فصل حسابات المواقيت (`CalculationMethod` و`PrayerTimesCalculator` واختبارات التثبيت) في وحدة Kotlin نقية مشتركة بين `:app` و`:wear`.
+- **موارد Android XML واللغة لكل تطبيق**: ترحيل جميع النصوص (431 مفتاحًا) والجموع (7 صيغ CLDR كاملة) عبر 11 لغة إلى `res/values-*/{strings,plurals}.xml` مع `locales_config.xml` و`AppCompatDelegate.setApplicationLocales()` و`BidiFormatter` وحذف `L10nTables.kt`.
+- **تقليص الحجم والأداء**: استبدال جميع استدعاءات `resources.getIdentifier()` في الويدجيتس بمراجع `R.*` ثابتة، وحذف 12 دالة قديمة ميتة من `WidgetUpdater`، وتفعيل `isShrinkResources = true` مع `res/raw/keep.xml` لملفات الأذان، وتقليص قواعد ProGuard، وإزالة 6 ملفات خطوط مكررة من `assets/`.
+- **واجهات أندرويد الحديثة والتخزين**: استبدال عجلة الوقت المخصصة بـ Material 3 `TimePicker`/`TimeInput`، وإضافة مفتاح ألوان النظام الديناميكية (Material You) على Android 12+ في الإعدادات، وترحيل `FajrPreferences` إلى **Jetpack DataStore** مع قائمة ترحيل صريحة (`keysToMigrate`) وترقية الإحداثيات من `Float` إلى `Double` دون المساس بمفاتيح الويدجيت أو التعديلات.
+- **تحديث تطبيق الساعة 2.1.0 (Wear OS)**: ترقية الإضافات (Complications) إلى `ComplicationDataTimeline` على مدار 24 ساعة وإلغاء مستقبلات المنبهات القديمة (`ComplicationBoundaryReceiver`/`ComplicationTickReceiver`)، وإضافة جدول زمني متعدد العناصر (`TimelineBuilders.Timeline`) في البلاطة (Tile)، والترقية إلى **Wear Compose Material 3 (1.5.0)** مع `AppScaffold` و`ScreenScaffold` و`TransformingLazyColumn` و`HorizontalPagerScaffold` و`HorizontalPageIndicator` و`SwipeDismissableNavHost` و`SwitchButton` و`RadioButton`.
+
+### What's New in Phone 4.2.0 & Watch 2.1.0
+
+**Phase 1 — Battery, Performance & Memory**
+- **Widget battery & rendering**: removed per-minute widget alarms in favor of prayer/midnight boundary alarms and `updatePeriodMillis="1800000"`, moved updates to `goAsync()` with a shared `widgetExecutor`, switched `fitSizeBounds` to binary search, removed `OneUIWidget` `saveLayer`/`BlurMaskFilter`, recycled bitmaps after IPC, added `ComponentCallbacks2` cache trimming and `RGB_565` blobs.
+- **Compose isolation, FTS4 search & async I/O**: isolated the 1 Hz countdown (`NextPrayerCountdownLeaf`), replaced `cities.tsv` with pre-packaged SQLite FTS4 (`assets/cities.db`) + async search, streamed `HisnImporter` via `JsonReader` with Room v9→10 migration, enabled `HazeInputScale.Auto` + `isBlurEnabled()`, switched all flows to `collectAsStateWithLifecycle()`, adopted `prepareAsync()` + `AudioFocusRequest`, optimized Qibla sensors, and wrapped Room aggregates in `withTransaction`.
+
+**Phase 2 — Security, Compliance & Reliability**
+- **Play compliance & permissions**: raised `:app` `minSdk` to `24`, removed `USE_EXACT_ALARM` from phone, eliminated background `startActivity()` calls from receivers, and added API 34+ `canUseFullScreenIntent()` guards.
+- **Hardened updater & exported surface**: enforced fail-closed SHA-256 + APK signature verification and strict GitHub download host allowlist, set `exported="false"` on all 8 `LockWidgets` receivers and Wear `CirclesActivity`, allowlisted Wear `BootReceiver` actions, and gated Wear debug intent extras behind `BuildConfig.DEBUG`.
+- **Calculation accuracy & lint hygiene**: added polar/NaN guards and explicit `TimeZone` overload in `PrayerTimesCalculator`, bumped versions to Phone `4.2.0` (`104200`) and Watch `2.1.0` (`202100`), enabled `abortOnError = true` for Wear lint with `fragment:1.8.5`, and cleared all `:app` and `:wear` lint errors.
+
+**Phase 3 — Native Architecture & Modernization**
+- **Shared `:core-prayer` module**: extracted `CalculationMethod`, `PrayerTimesCalculator`, and pin tests into a pure Kotlin JVM module shared by `:app` and `:wear`.
+- **Android XML i18n & Per-App Language API**: migrated 431 strings and 7 CLDR plurals across all 11 locales into `res/values-*/{strings,plurals}.xml` with `locales_config.xml`, `AppCompatDelegate.setApplicationLocales()`, and `BidiFormatter`, deleting `L10nTables.kt`.
+- **Shrinking & deduplication**: replaced dynamic `resources.getIdentifier()` widget lookups with compile-time `R.*` refs, removed 12 dead legacy `WidgetUpdater` methods, enabled `isShrinkResources = true` (protecting CI-injected `adhan_*` via `res/raw/keep.xml`), narrowed ProGuard rules, and removed 6 duplicate TTF font assets.
+- **Modern Phone UI & Jetpack DataStore**: replaced custom `LazyColumn` wheel with Material 3 `TimePicker`/`TimeInput`, exposed the API 31+ Material You Dynamic Color toggle in Settings, and migrated `FajrPreferences` to **Jetpack DataStore** with explicit `keysToMigrate` allowlist and `Float`→`Double` coordinate migration.
+- **Watch App 2.1.0 (Wear OS)**: migrated complications to 24h `ComplicationDataTimeline` (removing `ComplicationBoundaryReceiver`/`ComplicationTickReceiver`), added multi-entry `TimelineBuilders.Timeline` to `PrayerTileService`, and upgraded the Watch UI to **Wear Compose Material 3 (1.5.0)** (`AppScaffold`, `ScreenScaffold`, `TransformingLazyColumn`, `HorizontalPagerScaffold`, `HorizontalPageIndicator`, `SwipeDismissableNavHost`, `SwitchButton`, `RadioButton`).
+
+---
+
 ## [Phone 4.1.2 / Watch 2.0.1] — 2026-12-12 (Audit & Hardening)
 
 ### إصلاحات دورة التحقق الشاملة (4.1.2 للهاتف و 2.0.1 للساعة)

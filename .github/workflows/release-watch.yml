@@ -21,8 +21,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Run unit tests
-        run: gradle :wear:testDebugUnitTest -PwithWear --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
+      - name: Run unit tests and release lint
+        run: gradle :core-prayer:test :wear:lintRelease :wear:testDebugUnitTest -PwithWear --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
       # Print the per-test result lines so the run itself proves the watch tests executed.
       - name: Show unit test results
         if: always()
