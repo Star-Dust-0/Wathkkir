@@ -514,7 +514,7 @@ fun QiblaPage(w: Float, active: Boolean = true) {
                 Modifier.fillMaxSize()
                     .graphicsLayer { rotationZ = bearing - heading }
                     .drawWithCache {
-                        val c = center
+                        val c = Offset(size.width / 2f, size.height / 2f)
                         val len = size.minDimension * 0.46f
                         val half = size.minDimension * 0.055f
                         val tip = Path().apply { moveTo(c.x, c.y - len); lineTo(c.x + half, c.y); lineTo(c.x - half, c.y); close() }
