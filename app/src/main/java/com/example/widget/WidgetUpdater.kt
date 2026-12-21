@@ -215,8 +215,13 @@ object WidgetUpdater {
 
     private fun launchIntent(context: Context): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
-        intent.flags = 335544320
-        return PendingIntent.getActivity(context, 0, intent, 201326592)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        return PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun buildFace(context: Context, prayerState: PrayerState, str: String, i: Int, i2: Int): RemoteViews {

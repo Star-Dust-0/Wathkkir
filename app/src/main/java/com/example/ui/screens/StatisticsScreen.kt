@@ -166,10 +166,13 @@ fun StatsContent(
         if (history.isNotEmpty()) {
             item(key = "hist-l") { SectionLabel(L10n.t(S.RecentReads)) }
             item(key = "hist") {
+                val dateFmt = remember(L10n.lang) {
+                    SimpleDateFormat("d MMM yyyy  hh:mm a", Locale.forLanguageTag(L10n.lang.code))
+                }
                 OneUICard {
                     history.take(10).forEachIndexed { i, h ->
                         if (i > 0) OneUIDivider(70.dp)
-                        val date = SimpleDateFormat("d MMM yyyy  hh:mm a", Locale("ar")).format(Date(h.timestamp))
+                        val date = dateFmt.format(Date(h.timestamp))
                         OneUIRow(
                             title = titles[h.dhikrId] ?: L10n.t(S.DhikrIdFmt).format(h.dhikrId),
                             summary = date,

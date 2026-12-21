@@ -190,11 +190,13 @@ object NotifPrefs {
         tone: String,
         vib: Boolean,
         vibOnly: Boolean = vibrationOnly(c),
-        bypassDnd: Boolean = false
+        bypassDnd: Boolean = false,
+        pruneOld: Boolean = false
     ): String {
         val id = variantId(ch.id, tone, vib, vibOnly)
         if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return id
-        if (nm.getNotificationChannel(id) == null) {
+        val created = nm.getNotificationChannel(id) == null
+        if (created) {
             val n = NotificationChannel(id, ch.name, ch.importance)
             n.description = ch.description
             n.setShowBadge(ch.canShowBadge())
@@ -227,7 +229,7 @@ object NotifPrefs {
                 }
             }
         }
-        deleteVariants(nm, ch.id, id)
+        if (created || pruneOld) deleteVariants(nm, ch.id, id)
         return id
     }
 }

@@ -104,9 +104,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setSelectedTag(tag: Tag?) { _selectedTag.value = tag }
     fun toggleFavorite(dhikr: Dhikr) { viewModelScope.launch { repository.update(dhikr.copy(isFavorite = !dhikr.isFavorite)) } }
     fun toggleEnabled(dhikr: Dhikr) { viewModelScope.launch {
-        val enabled = !dhikr.isEnabled
-        repository.update(dhikr.copy(isEnabled = enabled))
-        if (enabled) alarmScheduler.schedule(dhikr) else alarmScheduler.cancel(dhikr)
+        val updated = dhikr.copy(isEnabled = !dhikr.isEnabled)
+        repository.update(updated)
+        if (updated.isEnabled) alarmScheduler.schedule(updated) else alarmScheduler.cancel(updated)
     } }
     fun updateTimes(dhikr: Dhikr, newTimes: List<String>) { viewModelScope.launch {
         val updated = dhikr.copy(reminderTimes = newTimes, isEnabled = true)
