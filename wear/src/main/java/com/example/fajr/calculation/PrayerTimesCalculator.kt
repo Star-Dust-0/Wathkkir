@@ -33,7 +33,7 @@ object PrayerTimesCalculator {
         val isha: Long
     )
 
-    private data class SolarParams(val transit: Double, val declination: Double)
+    private data class SolarParams(val transit: Double, val declination: Double, val refOffsetMs: Int)
 
     /** Rule used when the sun never reaches the fajr/isha angle: the user's rule,
      *  or middle-of-the-night when unset, never the old fixed-angle fallback. */
@@ -58,21 +58,25 @@ object PrayerTimesCalculator {
     }
 
     private fun hourAngleAboveHorizon(altitude: Double, latitude: Double, declination: Double): Double {
-        val s = (sin(Math.toRadians(altitude)) - sin(Math.toRadians(declination)) * sin(Math.toRadians(latitude))) /
-                (cos(Math.toRadians(declination)) * cos(Math.toRadians(latitude)))
-        if (s < -1.0 || s > 1.0) return 22.5
+        val denom = cos(Math.toRadians(declination)) * cos(Math.toRadians(latitude))
+        if (abs(denom) < 1e-10) return 22.5
+        val s = (sin(Math.toRadians(altitude)) - sin(Math.toRadians(declination)) * sin(Math.toRadians(latitude))) / denom
+        if (s.isNaN() || s < -1.0 || s > 1.0) return 22.5
         return Math.toDegrees(kotlin.math.acos(s))
     }
 
     private fun hourAngleBelowHorizon(angle: Double, latitude: Double, declination: Double): Double {
-        val s = (-sin(Math.toRadians(angle)) - sin(Math.toRadians(declination)) * sin(Math.toRadians(latitude))) /
-                (cos(Math.toRadians(declination)) * cos(Math.toRadians(latitude)))
-        if (s < -1.0 || s > 1.0) return 22.5
+        val denom = cos(Math.toRadians(declination)) * cos(Math.toRadians(latitude))
+        if (abs(denom) < 1e-10) return 22.5
+        val s = (-sin(Math.toRadians(angle)) - sin(Math.toRadians(declination)) * sin(Math.toRadians(latitude))) / denom
+        if (s.isNaN() || s < -1.0 || s > 1.0) return 22.5
         return Math.toDegrees(kotlin.math.acos(s))
     }
 
-    private fun hoursToMillis(calendar: Calendar, hours: Double): Long {
-        val c = calendar.clone() as Calendar
+    private fun hoursToMillis(calendar: Calendar, hours: Double, refOffsetMs: Int, tz: TimeZone): Long {
+        val c = Calendar.getInstance(tz)
+        c.clear()
+        c.set(calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
         val h = floor(hours).toInt()
         val mFloat = (hours - h) * 60.0
         val m = floor(mFloat).toInt()
@@ -81,16 +85,20 @@ object PrayerTimesCalculator {
         c.set(Calendar.MINUTE, m)
         c.set(Calendar.SECOND, s)
         c.set(Calendar.MILLISECOND, 0)
-        return c.timeInMillis
+        var ms = c.timeInMillis
+        val actualOffsetMs = tz.getOffset(ms)
+        if (actualOffsetMs != refOffsetMs) ms += (actualOffsetMs - refOffsetMs).toLong()
+        return ms
     }
 
     private fun invalidBelowHorizon(angle: Double, latitude: Double, declination: Double): Boolean {
-        val s = (-sin(Math.toRadians(angle)) - sin(Math.toRadians(declination)) * sin(Math.toRadians(latitude))) /
-                (cos(Math.toRadians(declination)) * cos(Math.toRadians(latitude)))
-        return s < -1.0 || s > 1.0
+        val denom = cos(Math.toRadians(declination)) * cos(Math.toRadians(latitude))
+        if (abs(denom) < 1e-10) return true
+        val s = (-sin(Math.toRadians(angle)) - sin(Math.toRadians(declination)) * sin(Math.toRadians(latitude))) / denom
+        return s.isNaN() || s < -1.0 || s > 1.0
     }
 
-    private fun solarParams(calendar: Calendar, longitude: Double): SolarParams {
+    private fun solarParams(calendar: Calendar, longitude: Double, tz: TimeZone): SolarParams {
         val year = calendar.get(Calendar.YEAR)
         val month = calendar.get(Calendar.MONTH) + 1
         val day = calendar.get(Calendar.DAY_OF_MONTH)
@@ -105,12 +113,18 @@ object PrayerTimesCalculator {
             sin(Math.toRadians(eclipticLongitude)) * cos(Math.toRadians(obliquity)),
             cos(Math.toRadians(eclipticLongitude))
         ))) / 15.0
-        val transit = (((TimeZone.getDefault().getOffset(calendar.timeInMillis) / 3600000.0) * 15.0 - longitude) / 15.0 +
+        val refCal = Calendar.getInstance(tz).apply {
+            clear()
+            set(year, month - 1, day, 12, 0, 0)
+        }
+        val refOffsetMs = tz.getOffset(refCal.timeInMillis)
+        val transit = (((refOffsetMs / 3600000.0) * 15.0 - longitude) / 15.0 +
                 12.0) - (meanLongitude / 15.0 - rightAscension)
         val declination = Math.toDegrees(asin(sin(Math.toRadians(eclipticLongitude)) * sin(Math.toRadians(obliquity))))
-        return SolarParams(transit, declination)
+        return SolarParams(transit, declination, refOffsetMs)
     }
 
+    @JvmOverloads
     fun calculateAll(
         calendar: Calendar,
         latitude: Double,
@@ -118,41 +132,43 @@ object PrayerTimesCalculator {
         method: CalculationMethod,
         asrFactor: Int,
         highLatRule: Int,
-        adjustments: IntArray?
+        adjustments: IntArray?,
+        timeZone: TimeZone = calendar.timeZone
     ): DayPrayerTimes {
-        val sp = solarParams(calendar, longitude)
+        val sp = solarParams(calendar, longitude, timeZone)
         val transit = sp.transit
         val declination = sp.declination
+        val refOffsetMs = sp.refOffsetMs
         val sunH = hourAngleBelowHorizon(0.833, latitude, declination)
         val sunriseUtc = transit - sunH / 15.0
         val maghribUtc = transit + sunH / 15.0
         val nightHours = 24.0 - (maghribUtc - sunriseUtc)
         val asrAltitude = Math.toDegrees(atan(1.0 / (tan(Math.toRadians(abs(latitude - declination))) + asrFactor)))
         val asrH = hourAngleAboveHorizon(asrAltitude, latitude, declination)
-        val maghrib = roundMinute(hoursToMillis(calendar, maghribUtc))
+        val maghrib = roundMinute(hoursToMillis(calendar, maghribUtc, refOffsetMs, timeZone))
 
         val ishaAngle = method.ishaAngle ?: 17.0
         val isha: Long = when {
             method.ishaMinutesAfterMaghrib != null ->
                 maghrib + method.ishaMinutesAfterMaghrib!! * 60000L
             invalidBelowHorizon(ishaAngle, latitude, declination) ->
-                roundMinute(hoursToMillis(calendar, highLatNightTime(maghribUtc, nightHours, ishaAngle, effectiveRule(highLatRule), true)))
+                roundMinute(hoursToMillis(calendar, highLatNightTime(maghribUtc, nightHours, ishaAngle, effectiveRule(highLatRule), true), refOffsetMs, timeZone))
             else -> {
                 val ishaH = hourAngleBelowHorizon(ishaAngle, latitude, declination)
-                roundMinute(hoursToMillis(calendar, ishaH / 15.0 + transit))
+                roundMinute(hoursToMillis(calendar, ishaH / 15.0 + transit, refOffsetMs, timeZone))
             }
         }
 
         val fajr: Long = if (invalidBelowHorizon(method.fajrAngle, latitude, declination)) {
-            roundMinute(hoursToMillis(calendar, highLatNightTime(sunriseUtc, nightHours, method.fajrAngle, effectiveRule(highLatRule), false)))
+            roundMinute(hoursToMillis(calendar, highLatNightTime(sunriseUtc, nightHours, method.fajrAngle, effectiveRule(highLatRule), false), refOffsetMs, timeZone))
         } else {
             val fajrH = hourAngleBelowHorizon(method.fajrAngle, latitude, declination)
-            roundMinute(hoursToMillis(calendar, transit - fajrH / 15.0))
+            roundMinute(hoursToMillis(calendar, transit - fajrH / 15.0, refOffsetMs, timeZone))
         }
 
-        val sunrise = floorMinute(hoursToMillis(calendar, sunriseUtc))
-        val dhuhr = roundMinute(hoursToMillis(calendar, transit))
-        val asr = roundMinute(hoursToMillis(calendar, asrH / 15.0 + transit))
+        val sunrise = floorMinute(hoursToMillis(calendar, sunriseUtc, refOffsetMs, timeZone))
+        val dhuhr = roundMinute(hoursToMillis(calendar, transit, refOffsetMs, timeZone))
+        val asr = roundMinute(hoursToMillis(calendar, asrH / 15.0 + transit, refOffsetMs, timeZone))
 
         var fajrR = fajr; var sunriseR = sunrise; var dhuhrR = dhuhr
         var asrR = asr; var maghribR = maghrib; var ishaR = isha
@@ -167,17 +183,21 @@ object PrayerTimesCalculator {
         return DayPrayerTimes(fajrR, sunriseR, dhuhrR, asrR, maghribR, ishaR)
     }
 
+    @JvmOverloads
     fun calculateAll(
         calendar: Calendar,
         latitude: Double,
         longitude: Double,
-        method: CalculationMethod = CalculationMethod.EGYPTIAN
-    ): DayPrayerTimes = calculateAll(calendar, latitude, longitude, method, 1, 0, null)
+        method: CalculationMethod = CalculationMethod.EGYPTIAN,
+        timeZone: TimeZone = calendar.timeZone
+    ): DayPrayerTimes = calculateAll(calendar, latitude, longitude, method, 1, 0, null, timeZone)
 
+    @JvmOverloads
     fun calculateFajrTime(
         calendar: Calendar,
         latitude: Double,
         longitude: Double,
-        method: CalculationMethod = CalculationMethod.EGYPTIAN
-    ): Long = calculateAll(calendar, latitude, longitude, method).fajr
+        method: CalculationMethod = CalculationMethod.EGYPTIAN,
+        timeZone: TimeZone = calendar.timeZone
+    ): Long = calculateAll(calendar, latitude, longitude, method, timeZone).fajr
 }
