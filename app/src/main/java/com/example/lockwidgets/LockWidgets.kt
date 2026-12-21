@@ -105,7 +105,6 @@ open class LockWidgets : AppWidgetProvider() {
         /** Home widgets with a ticking countdown/progress; the rest (dates, schedule, day) change only at prayer/midnight boundaries. */
         private val DYNAMIC_HOME = arrayOf("Hero", "NextPrayer", "PrayerBar", "Clock", "Pill", "OneUI")
         private fun action(c: Context, suffix: String): String = c.packageName + ".lockwidgets." + suffix
-        private fun res(c: Context, type: String, name: String): Int = c.resources.getIdentifier(name, type, c.packageName)
         private fun lang(c: Context): String = c.getSharedPreferences("app_prefs", 0).getString("language", "ar") ?: "ar"
         private fun rtl(c: Context): Boolean { val x = lang(c); return x.startsWith("ar") || x.startsWith("ur") }
         private fun arabic(c: Context): Boolean = lang(c).startsWith("ar")
@@ -236,12 +235,12 @@ open class LockWidgets : AppWidgetProvider() {
         }
         private fun update(c: Context, m: AppWidgetManager, id: Int, type: Class<*>) {
             com.example.utils.Digits.refresh(c)
-            val v = RemoteViews(c.packageName, res(c, "layout", "lock_widget_image"))
+            val v = RemoteViews(c.packageName, com.example.R.layout.lock_widget_image)
             val opts = m.getAppWidgetOptions(id); val min = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 123); val max = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, min); val tiny = min > 0 && max <= 80 && (type == Hijri::class.java || type == Gregorian::class.java || type == Next::class.java)
             HomeWidgets.ovBegin(); val bmp = renderSize(c, type, id, tiny)
             try {
-                v.setImageViewBitmap(res(c, "id", "lock_widget_art"), bmp); HomeWidgets.ovApply(c, v, bmp.width, bmp.height)
-                v.setInt(res(c, "id", "lock_widget_art"), "setLayoutDirection", if (rtl(c)) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
+                v.setImageViewBitmap(com.example.R.id.lock_widget_art, bmp); HomeWidgets.ovApply(c, v, bmp.width, bmp.height)
+                v.setInt(com.example.R.id.lock_widget_art, "setLayoutDirection", if (rtl(c)) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
                 val tapPi = if (type == Tasbih::class.java) {
                     PendingIntent.getBroadcast(
                         c, 710000 + id,
@@ -249,7 +248,7 @@ open class LockWidgets : AppWidgetProvider() {
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                 } else null
-                v.setOnClickPendingIntent(res(c, "id", "lock_widget_art"), tapPi)
+                v.setOnClickPendingIntent(com.example.R.id.lock_widget_art, tapPi)
                 m.updateAppWidget(id, v)
             } finally {
                 if (!bmp.isRecycled) bmp.recycle()
@@ -292,7 +291,7 @@ open class LockWidgets : AppWidgetProvider() {
         @JvmStatic fun renderSize(c: Context, type: Class<*>, id: Int, tiny: Boolean): Bitmap {
             val d = c.resources.displayMetrics.density; val wd = if (tiny) 54 else 123; val hd = 54
             val bmp = Bitmap.createBitmap((wd * d).toInt(), (hd * d).toInt(), Bitmap.Config.ARGB_8888); val cv = Canvas(bmp); val w = bmp.width; val h = bmp.height; val l = locale(c); val INK = ink(c); val SOFT = inkSoft(c); val TRACK = track(c); val ar = arabic(c); val rtl = rtl(c); val code = lang(c); val sysM = Typeface.create("sans-serif-medium", Typeface.NORMAL); val sysB = Typeface.create("sans-serif", Typeface.BOLD); com.example.ui.i18n.L10n.init(c)
-            val amiri = font(c, "amiri_bold"); val medium = cachedFont(c, "lockpersonal/expoarabic_medium.ttf"); val bold = cachedFont(c, "lockpersonal/expoarabic_semibold.ttf"); val pad = (if (tiny) 6 else 12) * d
+            val amiri = font(c, "amiri_bold"); val medium = HomeWidgets.cachedResFont(c, com.example.R.font.expoarabic_medium); val bold = HomeWidgets.cachedResFont(c, com.example.R.font.expoarabic_semibold); val pad = (if (tiny) 6 else 12) * d
             if (type == Day::class.java) {
                 if (ar) {
                     try { c.assets.open("lockpersonal/day_" + Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + ".png").use { stream -> val art = BitmapFactory.decodeStream(stream); if (art != null) { val ratio = Math.min((w - 2 * pad) / art.width, 34 * d / art.height); val aw = art.width * ratio; val ah = art.height * ratio; val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); ink.colorFilter = PorterDuffColorFilter(INK, PorterDuff.Mode.SRC_IN); cv.drawBitmap(art, null, RectF((w - aw) / 2, (h - ah) / 2, (w + aw) / 2, (h + ah) / 2), ink); art.recycle() } } } catch (ex: Exception) { android.util.Log.w("WathakkerLock", "day asset decode failed", ex) }

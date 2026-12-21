@@ -30,8 +30,8 @@ android {
   buildTypes {
     release {
       isMinifyEnabled = true
-      // Do NOT enable isShrinkResources: HomeWidgets/LockWidgets/WidgetPreviews load layouts
-      // dynamically via resources.getIdentifier(...), which resource shrinking strips.
+      isShrinkResources = true
+      // All widget layouts/IDs use static R.* refs; res/raw/keep.xml preserves CI-injected adhan_* files.
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
