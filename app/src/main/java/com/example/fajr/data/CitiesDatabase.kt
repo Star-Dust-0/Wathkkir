@@ -71,12 +71,20 @@ object CitiesDatabase {
         CityItem("نيويورك", "New York", "الولايات المتحدة", "USA", 40.7128, -74.006),
         CityItem("باريس", "Paris", "فرنسا", "France", 48.8566, 2.3522),
         CityItem("برلين", "Berlin", "ألمانيا", "Germany", 52.52, 13.405)
-    )
+    ).mapIndexed { idx, item -> item.copy(id = -(idx + 1)) }
 
-    private class Entry(val item: CityItem, val key: String, val pop: Int)
+    private class CuratedEntry(val item: CityItem, val key: String)
 
-    @Volatile private var worldwide: List<Entry>? = null
-    private val curatedEntries: List<Entry> by lazy { cities.map { Entry(it, norm(it.cityNameAr + " " + it.cityNameEn + " " + it.countryNameAr + " " + it.countryNameEn), Int.MAX_VALUE) } }
+    private const val DB_NAME = "cities_v1.db"
+    private const val DB_VERSION_KEY = "cities_db_ver"
+    private const val DB_VERSION = 1
+
+    @Volatile private var db: android.database.sqlite.SQLiteDatabase? = null
+    private val curatedEntries: List<CuratedEntry> by lazy {
+        cities.map {
+            CuratedEntry(it, norm(it.cityNameAr + " " + it.cityNameEn + " " + it.countryNameAr + " " + it.countryNameEn))
+        }
+    }
 
     /** Lower case, no Latin accents, and the Arabic spellings people mix (أإآ/ا، ة/ه، ى/ي) and marks folded. */
     private fun norm(t: String): String {
@@ -94,51 +102,95 @@ object CitiesDatabase {
         return b.toString().trim()
     }
 
-    /** Parses the bundled list once, off the main thread. Safe to call repeatedly. */
+    private fun ftsQuery(normalized: String): String {
+        val tokens = ArrayList<String>(4)
+        for (raw in normalized.split(' ', '\t', '-', ',', '.')) {
+            if (tokens.size >= 8) break
+            val sb = StringBuilder(raw.length)
+            for (c in raw) if (c.isLetterOrDigit()) sb.append(c)
+            if (sb.isNotEmpty()) tokens.add(sb.toString() + "*")
+        }
+        return tokens.joinToString(" ")
+    }
+
+    /** Copies the bundled SQLite FTS4 database once and opens it read-only, off the main thread. Safe to call repeatedly. */
     fun load(context: android.content.Context) {
-        if (worldwide != null) return
+        if (db?.isOpen == true) return
         synchronized(this) {
-            if (worldwide != null) return
-            val ar = java.util.Locale("ar"); val en = java.util.Locale.ENGLISH
-            val countryAr = HashMap<String, String>(); val countryEn = HashMap<String, String>()
-            val out = ArrayList<Entry>(35000)
+            if (db?.isOpen == true) return
+            val app = context.applicationContext
             try {
-                context.applicationContext.assets.open("cities.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
-                    for (line in lines) {
-                        val p = line.split('\t')
-                        if (p.size < 6) continue
-                        val cc = p[2]
-                        val cAr = countryAr.getOrPut(cc) { java.util.Locale("", cc).getDisplayCountry(ar).ifBlank { cc } }
-                        val cEn = countryEn.getOrPut(cc) { java.util.Locale("", cc).getDisplayCountry(en).ifBlank { cc } }
-                        val nameAr = p[1].ifBlank { p[0] }
-                        val item = CityItem(nameAr, p[0], cAr, cEn, p[3].toDoubleOrNull() ?: continue, p[4].toDoubleOrNull() ?: continue)
-                        out.add(Entry(item, norm(nameAr + " " + p[0] + " " + cAr + " " + cEn), p[5].toIntOrNull() ?: 0))
+                val dbFile = app.getDatabasePath(DB_NAME)
+                val prefs = app.getSharedPreferences("cities_db_meta", android.content.Context.MODE_PRIVATE)
+                val installedVer = prefs.getInt(DB_VERSION_KEY, 0)
+                if (!dbFile.exists() || dbFile.length() == 0L || installedVer != DB_VERSION) {
+                    dbFile.parentFile?.mkdirs()
+                    val tmpFile = java.io.File(dbFile.parentFile, "$DB_NAME.tmp")
+                    app.assets.open("cities.db").use { input ->
+                        java.io.FileOutputStream(tmpFile).use { output ->
+                            input.copyTo(output, 16 * 1024)
+                        }
                     }
+                    if (dbFile.exists()) dbFile.delete()
+                    if (!tmpFile.renameTo(dbFile)) {
+                        tmpFile.copyTo(dbFile, overwrite = true)
+                        tmpFile.delete()
+                    }
+                    prefs.edit().putInt(DB_VERSION_KEY, DB_VERSION).apply()
                 }
-            } catch (t: Throwable) { android.util.Log.w("CitiesDatabase", "worldwide city list unavailable", t) }
-            worldwide = out
+                db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    dbFile.path,
+                    null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY or android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS
+                )
+            } catch (t: Throwable) {
+                android.util.Log.w("CitiesDatabase", "worldwide city database unavailable", t)
+            }
         }
     }
 
-    fun isLoaded(): Boolean = worldwide != null
+    fun isLoaded(): Boolean = db?.isOpen == true
 
     fun searchCities(query: String): List<CityItem> {
         val q = norm(query)
         if (q.isEmpty()) return cities
         val words = q.split(' ').filter { it.isNotEmpty() }
-        val result = ArrayList<CityItem>()
-        // Curated rows first, then the worldwide list in population order (the file is sorted that way).
-        // A worldwide row within 0.1 degrees of any curated city is the same place and is skipped.
-        for (e in curatedEntries) if (words.all { e.key.contains(it) }) result.add(e.item)
-        val w = worldwide ?: return result
-        val nameStarts = ArrayList<CityItem>(); val others = ArrayList<CityItem>()
-        for (e in w) {
-            if (nameStarts.size + others.size >= 300) break
-            if (!words.all { e.key.contains(it) }) continue
-            if (cities.any { Math.abs(it.latitude - e.item.latitude) < 0.1 && Math.abs(it.longitude - e.item.longitude) < 0.1 }) continue
-            if (norm(e.item.cityNameAr).startsWith(words[0]) || norm(e.item.cityNameEn).startsWith(words[0])) nameStarts.add(e.item) else others.add(e.item)
+        val result = ArrayList<CityItem>(50)
+        // Curated rows first; worldwide rows within 0.1 degrees were pre-excluded when building cities.db.
+        for (e in curatedEntries) {
+            if (words.all { e.key.contains(it) }) result.add(e.item)
         }
-        result.addAll(nameStarts); result.addAll(others)
-        return result.take(200)
+        val activeDb = db?.takeIf { it.isOpen } ?: return result.take(50)
+        val remaining = 50 - result.size
+        if (remaining <= 0) return result.take(50)
+        val match = ftsQuery(q)
+        if (match.isEmpty()) return result
+        val sql = "SELECT c.id, CASE WHEN c.name_ar = '' THEN c.name_en ELSE c.name_ar END, " +
+            "c.name_en, co.name_ar, co.name_en, c.lat, c.lon " +
+            "FROM cities_fts f " +
+            "JOIN cities c ON c.id = f.docid " +
+            "JOIN countries co ON co.cc = c.cc " +
+            "WHERE cities_fts MATCH ? " +
+            "ORDER BY c.id ASC LIMIT ?"
+        try {
+            activeDb.rawQuery(sql, arrayOf(match, remaining.toString())).use { cur ->
+                while (cur.moveToNext()) {
+                    result.add(
+                        CityItem(
+                            cityNameAr = cur.getString(1),
+                            cityNameEn = cur.getString(2),
+                            countryNameAr = cur.getString(3),
+                            countryNameEn = cur.getString(4),
+                            latitude = cur.getDouble(5),
+                            longitude = cur.getDouble(6),
+                            id = cur.getInt(0)
+                        )
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w("CitiesDatabase", "FTS city query failed for '$match'", t)
+        }
+        return result
     }
 }
