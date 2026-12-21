@@ -129,7 +129,7 @@ object HomeWidgets {
         if (s == null) return ""
         val t: String
         if ("Clock" == kind) { val sec = Math.max(0, (s.at - s.now) / 1000); t = if (s.iqama) String.format(Locale.ENGLISH, "%02d:%02d", sec / 60, sec % 60) else String.format(Locale.ENGLISH, "%02d:%02d", sec / 3600, sec / 60 % 60) }
-        else { val mins = Math.max(0, (s.at - s.now) / 60000); t = if (s.iqama) remPrefix(s.code, ": ") + "⁦" + mmss(s.at - s.now) + "⁩" else remaining(mins, s.code) }
+        else { val mins = Math.max(0, (s.at - s.now) / 60000); t = if (s.iqama) remPrefix(s.code, ": ") + ltrIsolate(mmss(s.at - s.now)) else remaining(mins, s.code) }
         return com.example.utils.Digits.forWidget(t as String?) ?: t
     }
     @JvmStatic fun res(c: Context, t: String, n: String): Int = c.resources.getIdentifier(n, t, c.packageName)
@@ -234,6 +234,9 @@ object HomeWidgets {
             }
         }
     }
+    private const val LRI = 0x2066.toChar()
+    private const val PDI = 0x2069.toChar()
+    @JvmStatic fun ltrIsolate(s: String): String = "$LRI$s$PDI"
     @JvmStatic @Throws(Exception::class) fun times(c: Context, day: Calendar): LongArray = LockWidgets.timesCached(c, day)
     @JvmStatic fun lang(c: Context): String = c.getSharedPreferences("app_prefs", 0).getString("language", "ar") ?: "ar"
     @JvmStatic fun ar(c: Context): Boolean = lang(c).startsWith("ar")
@@ -314,7 +317,7 @@ object HomeWidgets {
         val c = Calendar.getInstance(); c.timeInMillis = x
         val l10n = com.example.ui.i18n.L10n
         val marker = if (c.get(Calendar.AM_PM) == 0) l10n.t(com.example.ui.i18n.S.AmMarker) else l10n.t(com.example.ui.i18n.S.PmMarker)
-        return "⁦" + SimpleDateFormat("h:mm", Locale.ENGLISH).format(Date(x)) + "⁩ " + marker
+        return ltrIsolate(SimpleDateFormat("h:mm", Locale.ENGLISH).format(Date(x))) + " " + marker
     }
     @JvmStatic fun durText(mins: Long, code: String): String {
         val h = mins / 60; val m = mins % 60
@@ -642,7 +645,7 @@ object HomeWidgets {
             med = face(c, false, s.rtl); semi = face(c, true, s.rtl)
             val pad = Math.min(18f, wd * .06f); val ww = wd - 2 * pad
             val progress = (s.now - s.prev) / Math.max(1, s.at - s.prev).toFloat()
-            val remain = if (s.iqama) remPrefix(s.code, ": ") + "⁦" + mmss(s.at - s.now) + "⁩" else remaining(mins, s.code)
+            val remain = if (s.iqama) remPrefix(s.code, ": ") + ltrIsolate(mmss(s.at - s.now)) else remaining(mins, s.code)
             if (kind == "Hero") {
                 val compact = true
                 val nameY = if (compact) ht * .389f else ht * .283f; val barY = if (compact) ht * .57f else ht * .444f; val timeY = if (compact) ht * (if (ht < 70 && !large(c)) .78f else .844f) else ht * .602f; val dateY = if (compact) ht * .133f else ht * .75f; val countY = if (compact) ht * .389f else ht - 15f
