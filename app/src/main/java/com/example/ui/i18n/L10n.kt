@@ -27,7 +27,10 @@ enum class Lang(val code: String, val nativeName: String, val rtl: Boolean) {
     PT("pt", "Português", false);
 
     companion object {
-        fun fromCode(code: String?): Lang = entries.firstOrNull { it.code == code } ?: AR
+        fun fromCode(code: String?): Lang = when (code?.lowercase(Locale.ROOT)) {
+            "in", "id" -> ID
+            else -> entries.firstOrNull { it.code == code } ?: AR
+        }
     }
 }
 
@@ -466,10 +469,23 @@ object L10n {
     @Volatile private var cachedContext: Context? = null
 
     fun init(context: Context) {
-        appContext = context.applicationContext
-        val selected = Lang.fromCode(
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "ar")
-        )
+        val app = context.applicationContext
+        appContext = app
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val appLocales = try {
+            AppCompatDelegate.getApplicationLocales()
+        } catch (_: Throwable) {
+            LocaleListCompat.getEmptyLocaleList()
+        }
+        val selected = if (!appLocales.isEmpty) {
+            val lang = Lang.fromCode(appLocales[0]?.language)
+            if (prefs.getString(KEY, null) != lang.code) {
+                prefs.edit().putString(KEY, lang.code).apply()
+            }
+            lang
+        } else {
+            Lang.fromCode(prefs.getString(KEY, "ar"))
+        }
         _lang.value = selected
         cachedLang = null
         cachedContext = null
