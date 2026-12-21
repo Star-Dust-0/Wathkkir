@@ -73,27 +73,14 @@ class PreviewActivity : Activity() {
             if (reqId >= 0) {
                 val rt = if (intent.getStringExtra("req_type") == "ranged") ComplicationType.RANGED_VALUE else ComplicationType.SHORT_TEXT
                 val cls = intent.getStringExtra("spoof_cls") ?: "com.wathakker.wear.PrayerComplicationService"
-                kotlinx.coroutines.runBlocking {
-                    PreviewComp(this@PreviewActivity, k, cls).onComplicationRequest(ComplicationRequest(reqId, rt, false))
-                }
+                val tl = PreviewComp(this@PreviewActivity, k, cls).buildTimeline(rt)
+                Log.i("WathakkerCd", "debug timeline reqId=$reqId entries=${tl?.timelineEntries?.size ?: 0}")
             }
-            val bsec = intent.getIntExtra("boundary_sec", -1)
-            if (bsec >= 0) PreviewComp(this, k).scheduleBoundary(System.currentTimeMillis() + bsec * 1000L)
-            // multi=1: all four lifecycle requests from ONE launch (a force-stop between launches
-            // would wipe earlier arms and make coexistence/pulse-death verdicts spurious).
             if (intent.getBooleanExtra("multi", false)) {
-                kotlinx.coroutines.runBlocking {
-                    PreviewComp(this@PreviewActivity, 0, "com.wathakker.wear.PrayerComplicationService").onComplicationRequest(ComplicationRequest(101, ComplicationType.RANGED_VALUE, false))
-                    PreviewComp(this@PreviewActivity, 0, "com.wathakker.wear.PrayerComplicationService").onComplicationRequest(ComplicationRequest(102, ComplicationType.RANGED_VALUE, false))
-                    PreviewComp(this@PreviewActivity, 8, "com.wathakker.wear.UpcomingCountdownComplication").onComplicationRequest(ComplicationRequest(201, ComplicationType.RANGED_VALUE, false))
-                    PreviewComp(this@PreviewActivity, 1, "com.wathakker.wear.DateGregComplication").onComplicationRequest(ComplicationRequest(301, ComplicationType.SHORT_TEXT, false))
-                }
-            }
-            // cross=70,130: arm both crossover boundaries from ONE launch (same force-stop reason).
-            intent.getStringExtra("cross")?.let { spec ->
-                for (part in spec.split(",")) part.toLongOrNull()?.let { sec ->
-                    PreviewComp(this, k).scheduleBoundary(System.currentTimeMillis() + sec * 1000L)
-                }
+                val t1 = PreviewComp(this@PreviewActivity, 0, "com.wathakker.wear.PrayerComplicationService").buildTimeline(ComplicationType.RANGED_VALUE)
+                val t2 = PreviewComp(this@PreviewActivity, 8, "com.wathakker.wear.UpcomingCountdownComplication").buildTimeline(ComplicationType.SHORT_TEXT)
+                val t3 = PreviewComp(this@PreviewActivity, 1, "com.wathakker.wear.DateGregComplication").buildTimeline(ComplicationType.SHORT_TEXT)
+                Log.i("WathakkerCd", "debug multi entries=${t1?.timelineEntries?.size},${t2?.timelineEntries?.size},${t3?.timelineEntries?.size}")
             }
             // eval_probe: deterministic instant sweep around exact-minute remainders and expiry,
             // evaluated through the platform getTextAt at controlled instants (no sleeps).

@@ -110,24 +110,54 @@ open class PrayerTileService : TileService() {
     }
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
-        val s = Prayer.compute(this)
-        val iq = Prayer.iqamaNow(this)
+        val now = System.currentTimeMillis()
+        val s = Prayer.compute(this, now)
+        val iq = Prayer.iqamaNow(this, now)
         val native = requestParams.deviceConfiguration.rendererSchemaVersion.let { it.major > 1 || (it.major == 1 && it.minor >= 200) }
-        val freshnessMs = if (native) {
-            val nextMidnight = java.util.Calendar.getInstance().apply {
-                add(java.util.Calendar.DATE, 1)
-                set(java.util.Calendar.HOUR_OF_DAY, 0)
-                set(java.util.Calendar.MINUTE, 0)
-                set(java.util.Calendar.SECOND, 2)
-                set(java.util.Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            val targetAt = minOf(iq?.at ?: s.next.at, nextMidnight)
-            (targetAt - s.now + 2_000L).coerceAtLeast(2_000L)
-        } else 60_000L
+        val timeline: TimelineBuilders.Timeline
+        val freshnessMs: Long
+        if (native) {
+            val tlBuilder = TimelineBuilders.Timeline.Builder()
+                .addTimelineEntry(
+                    TimelineBuilders.TimelineEntry.Builder()
+                        .setLayout(LayoutElementBuilders.Layout.Builder().setRoot(layout(s, iq, true)).build())
+                        .build()
+                )
+            val horizon = now + PrayerComplicationService.DAY_MS
+            val boundaries = PrayerComplicationService.collectPrayerBoundaries(this, now, horizon, 14)
+            val marks = ArrayList<Long>(boundaries.size + 2)
+            marks.add(now)
+            for (b in boundaries) if (b > marks.last()) marks.add(b)
+            if (marks.size == 1) marks.add(horizon)
+            for (i in 0 until marks.size - 1) {
+                val start = marks[i]
+                val end = marks[i + 1]
+                if (end <= start) continue
+                val sampleAt = (start + 1_000L).coerceAtMost(end)
+                val es = Prayer.compute(this, sampleAt)
+                val eiq = Prayer.iqamaNow(this, sampleAt)
+                tlBuilder.addTimelineEntry(
+                    TimelineBuilders.TimelineEntry.Builder()
+                        .setValidity(
+                            TimelineBuilders.TimeInterval.Builder()
+                                .setStartMillis(start)
+                                .setEndMillis(end)
+                                .build()
+                        )
+                        .setLayout(LayoutElementBuilders.Layout.Builder().setRoot(layout(es, eiq, true)).build())
+                        .build()
+                )
+            }
+            timeline = tlBuilder.build()
+            freshnessMs = 21_600_000L
+        } else {
+            timeline = TimelineBuilders.Timeline.fromLayoutElement(layout(s, iq, false))
+            freshnessMs = 60_000L
+        }
         val tile = TileBuilders.Tile.Builder()
             .setResourcesVersion("1")
             .setFreshnessIntervalMillis(freshnessMs)
-            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(s, iq, native)))
+            .setTileTimeline(timeline)
             .build()
         return CallbackToFutureAdapter.getFuture { c -> c.set(tile); "tile" }
     }
