@@ -17,12 +17,15 @@
         <item quantity="other">%d یاد دہانیاں فعال</item>
     </plurals>
     <plurals name="tags_count">
+        <item quantity="one">1 زمرہ</item>
         <item quantity="other">%d زمرے</item>
     </plurals>
     <plurals name="tasbeeh_count">
+        <item quantity="one">1 تسبیح</item>
         <item quantity="other">%d تسبیح</item>
     </plurals>
     <plurals name="minutes_count">
+        <item quantity="one">1 منٹ</item>
         <item quantity="other">%d منٹ</item>
     </plurals>
 </resources>

@@ -17,9 +17,11 @@
         <item quantity="other">%d reminders active</item>
     </plurals>
     <plurals name="tags_count">
+        <item quantity="one">1 tag</item>
         <item quantity="other">%d tags</item>
     </plurals>
     <plurals name="tasbeeh_count">
+        <item quantity="one">1 tasbeeh</item>
         <item quantity="other">%d tasbeeh</item>
     </plurals>
     <plurals name="minutes_count">
