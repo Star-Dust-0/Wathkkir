@@ -99,9 +99,11 @@ jobs:
               chunk = " | ".join(issues[i:i+5])
               print(f"::error::LINT {i+1}-{min(i+5, len(issues))}/{len(issues)}: {chunk}")
           PY
-            grep -E "^e: |FAILED|Exception|AssertionError|Execution failed|ERROR:|error:" /tmp/ci.log | grep -v "ksp\.com\.intellij\.openapi\.application\.Application" | grep -v "ApplicationManager\.getApplication()" | head -20 | while IFS= read -r line; do
+            grep -E "^e: |FAILED|Exception|AssertionError|Execution failed|ERROR:|error:|What went wrong" /tmp/ci.log | grep -v "ksp\.com\.intellij\.openapi\.application\.Application" | grep -v "ApplicationManager\.getApplication()" | head -20 | while IFS= read -r line; do
               echo "::error::${line:0:400}"
             done || true
+            TAIL=$(tail -n 20 /tmp/ci.log | tr '\n' ' ' | cut -c1-1200)
+            if [ -n "$TAIL" ]; then echo "::error::TAIL: $TAIL"; fi
           }
           echo "=== Running $PHASE (app): ${APP_TASKS[*]} ==="
           if ! gradle "${APP_TASKS[@]}" "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/ci.log; then
