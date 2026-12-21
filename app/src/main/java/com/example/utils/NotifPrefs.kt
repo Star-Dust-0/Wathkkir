@@ -193,8 +193,8 @@ object NotifPrefs {
         bypassDnd: Boolean = false,
         pruneOld: Boolean = false
     ): String {
+        if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return ""
         val id = variantId(ch.id, tone, vib, vibOnly)
-        if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return id
         val created = nm.getNotificationChannel(id) == null
         if (created) {
             val n = NotificationChannel(id, ch.name, ch.importance)

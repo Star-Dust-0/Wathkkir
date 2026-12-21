@@ -209,7 +209,7 @@ object HomeWidgets {
                     }
                     android.util.Log.i("WathakkerHome", "size $kind#$id sw=${c.resources.configuration.smallestScreenWidthDp}dp density=${c.resources.displayMetrics.density} min=${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)}x${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)} max=${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)}x${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)} sizes=$sz used=${wd}x$ht")
                     val v: RemoteViews
-                    if (sz != null && !sz.isEmpty()) {
+                    if (android.os.Build.VERSION.SDK_INT >= 31 && sz != null && !sz.isEmpty()) {
                         val want = java.util.LinkedHashMap<android.util.SizeF, IntArray>()
                         for (z in sz) { if (want.size >= 4) break; val zw = Math.max(50, Math.round(z.width)); val zh = Math.max(if (kind == "Hero") 40 else 60, Math.round(z.height)); want[slackKey(z)] = intArrayOf(zw, zh) }
                         val dd = c.resources.displayMetrics.density
