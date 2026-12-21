@@ -38,7 +38,9 @@ class LocationManagerHelper(private val context: Context) {
     }
 
     fun getLastKnownLocation(): Location? {
-        if (!hasLocationPermission()) return null
+        val fineGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) return null
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
         return try {
             var location: Location? = null
@@ -55,6 +57,9 @@ class LocationManagerHelper(private val context: Context) {
                 location = lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
             }
             location
+        } catch (se: SecurityException) {
+            Log.w("LocationHelper", "location permission rejected", se)
+            null
         } catch (t: Throwable) {
             Log.w("LocationHelper", "location lookup failed", t)
             null
