@@ -11,8 +11,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 30
     targetSdk = 36
-    versionCode = 78
-    versionName = "2.0.1"
+    versionCode = 202100
+    versionName = "2.1.0"
   }
 
   signingConfigs {
@@ -22,6 +22,18 @@ android {
       keyAlias = "androiddebugkey"
       keyPassword = "android"
     }
+    val relPath = System.getenv("WATHKKIR_RELEASE_KEYSTORE") ?: providers.gradleProperty("WATHKKIR_RELEASE_KEYSTORE").orNull
+    val relStorePass = System.getenv("WATHKKIR_STORE_PASSWORD") ?: providers.gradleProperty("WATHKKIR_STORE_PASSWORD").orNull
+    val relAlias = System.getenv("WATHKKIR_KEY_ALIAS") ?: providers.gradleProperty("WATHKKIR_KEY_ALIAS").orNull
+    val relKeyPass = System.getenv("WATHKKIR_KEY_PASSWORD") ?: providers.gradleProperty("WATHKKIR_KEY_PASSWORD").orNull
+    if (!relPath.isNullOrBlank() && !relStorePass.isNullOrBlank() && !relAlias.isNullOrBlank() && !relKeyPass.isNullOrBlank()) {
+      create("releaseConfig") {
+        storeFile = file(relPath)
+        storePassword = relStorePass
+        keyAlias = relAlias
+        keyPassword = relKeyPass
+      }
+    }
   }
 
   buildTypes {
@@ -29,7 +41,7 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("debugConfig")
+      signingConfig = signingConfigs.findByName("releaseConfig")
     }
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
   }
@@ -37,7 +49,10 @@ android {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
-  lint { abortOnError = false }
+  buildFeatures {
+    buildConfig = true
+  }
+  lint { abortOnError = true }
 }
 
 // Print each unit test as it runs, so a green CI run shows which tests executed.
@@ -45,11 +60,8 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
   testLogging { events("passed", "failed", "skipped") }
 }
 
-tasks.withType<JavaCompile>().configureEach {
-  options.compilerArgs.addAll(listOf("-Xlint:none"))
-}
-
 dependencies {
+  implementation(project(":core-prayer"))
   debugImplementation("androidx.wear.protolayout:protolayout-expression-pipeline:1.3.0")
   implementation(platform("androidx.compose:compose-bom:${providers.gradleProperty("composeBom").getOrElse("2025.10.01")}"))
   implementation(libs.androidx.core.ktx)
@@ -57,15 +69,21 @@ dependencies {
   implementation("androidx.compose.ui:ui")
   implementation("androidx.compose.foundation:foundation")
   implementation("androidx.wear.compose:compose-foundation:1.5.0")
+  implementation("androidx.wear.compose:compose-material3:1.5.0")
+  implementation("androidx.wear.compose:compose-navigation:1.5.0")
   implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
   implementation("androidx.wear.tiles:tiles:1.4.1")
   implementation("androidx.wear.protolayout:protolayout:1.3.0")
   implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
+  implementation("androidx.wear:wear:1.3.0")
+  implementation("androidx.fragment:fragment:1.8.5")
   implementation("androidx.wear:wear-remote-interactions:1.1.0")
-  implementation("com.google.guava:guava:33.3.1-android")
+  implementation("androidx.concurrent:concurrent-futures:1.2.0")
+  implementation(libs.androidx.lifecycle.runtime.ktx)
+  implementation(libs.androidx.lifecycle.runtime.compose)
   implementation("com.google.android.gms:play-services-wearable:19.0.0")
-  implementation("androidx.wear.tiles:tiles-renderer:1.4.1")
-  implementation("androidx.wear.watchface:watchface-complications-rendering:1.2.1")
+  debugImplementation("androidx.wear.tiles:tiles-renderer:1.4.1")
+  debugImplementation("androidx.wear.watchface:watchface-complications-rendering:1.2.1")
   // 4.0: the iqama sync parser is unit-tested in CI (:wear:testDebugUnitTest).
   testImplementation(libs.junit)
 }

@@ -197,7 +197,7 @@ fun TasbeehContent(
             Spacer(Modifier.height(6.dp))
             OneUITextField(
                 value = text,
-                onValueChange = { input -> text = input.filter { it.isDigit() }.take(5) },
+                onValueChange = { input -> text = input.filter { it.isDigit() }.take(6) },
                 placeholder = "33"
             )
             Spacer(Modifier.height(10.dp))

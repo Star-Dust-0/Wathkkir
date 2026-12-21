@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="azkar_count">
+        <item quantity="one">1 zikir</item>
+        <item quantity="other">%d zikir</item>
+    </plurals>
+    <plurals name="reads_count">
+        <item quantity="one">1 okuma</item>
+        <item quantity="other">%d okuma</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">1 gün</item>
+        <item quantity="other">%d gün</item>
+    </plurals>
+    <plurals name="reminders_count">
+        <item quantity="one">1 hatırlatıcı etkin</item>
+        <item quantity="other">%d hatırlatıcı etkin</item>
+    </plurals>
+    <plurals name="tags_count">
+        <item quantity="one">1 kategori</item>
+        <item quantity="other">%d kategoriler</item>
+    </plurals>
+    <plurals name="tasbeeh_count">
+        <item quantity="one">1 tesbih</item>
+        <item quantity="other">%d tesbih</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">1 dakika</item>
+        <item quantity="other">%d dakika</item>
+    </plurals>
+</resources>

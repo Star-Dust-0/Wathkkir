@@ -11,8 +11,8 @@ package com.example.fajr.location
 object LocationPolicy {
     /** Prayer times move slowly with position, so a fix up to 30 minutes old is fine. */
     const val MAX_AGE_MS = 30L * 60 * 1000
-    /** 500 m: comfortably inside the distance that moves any prayer time by a minute. */
-    const val MAX_ACCURACY_M = 500f
+    /** 2000 m: prayer times shift well under a minute across a few km, allowing faster network/fused fixes. */
+    const val MAX_ACCURACY_M = 2000f
 
     fun isAcceptable(ageMs: Long, hasAccuracy: Boolean, accuracyM: Float): Boolean =
         ageMs <= MAX_AGE_MS && (!hasAccuracy || accuracyM <= MAX_ACCURACY_M)

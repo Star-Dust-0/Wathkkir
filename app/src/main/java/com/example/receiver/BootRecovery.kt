@@ -1,14 +1,41 @@
 package com.example.receiver
-import android.content.*
-import com.example.data.AppDatabase
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.util.Log
 import com.example.alarm.AlarmScheduler
-import kotlinx.coroutines.*
+import com.example.data.AppDatabase
+import com.example.fajr.alarm.FajrAlarmScheduler
+import com.example.prayer.HijriEvents
+import com.example.prayer.alerts.PrayerAlertScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
 object BootRecovery {
- @JvmStatic fun restore(context: Context,pending: BroadcastReceiver.PendingResult) {
-  CoroutineScope(Dispatchers.IO).launch {
-   try { val scheduler=AlarmScheduler(context);AppDatabase.getDatabase(context).dhikrDao().getEnabledDhikrSync().forEach {scheduler.schedule(it)} }
-   catch (t: Throwable) { android.util.Log.w("BootRecovery", "restore failed", t) }
-   finally {pending.finish()}
-  }
- }
+    private const val TAG = "BootRecovery"
+
+    @JvmStatic
+    fun restore(context: Context, pending: BroadcastReceiver.PendingResult?) {
+        val app = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                try { PrayerAlertScheduler.scheduleAll(app) } catch (t: Throwable) {
+                    Log.w(TAG, "prayer alerts reschedule failed", t)
+                }
+                try { FajrAlarmScheduler(app).scheduleNextFajrAlarm() } catch (t: Throwable) {
+                    Log.w(TAG, "fajr alarm reschedule failed", t)
+                }
+                try { HijriEvents.scheduleAll(app) } catch (t: Throwable) {
+                    Log.w(TAG, "hijri events reschedule failed", t)
+                }
+                val scheduler = AlarmScheduler(app)
+                AppDatabase.getDatabase(app).dhikrDao().getEnabledDhikrSync().forEach { scheduler.schedule(it) }
+            } catch (t: Throwable) {
+                Log.w(TAG, "restore failed", t)
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
 }

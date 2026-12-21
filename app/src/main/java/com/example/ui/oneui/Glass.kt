@@ -1,17 +1,22 @@
 package com.example.ui.oneui
 
+import android.app.ActivityManager
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -22,6 +27,18 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
 val blurSupported: Boolean
     get() = Build.VERSION.SDK_INT >= 31
+
+@Composable
+fun isBlurEnabled(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        if (Build.VERSION.SDK_INT < 31) false
+        else {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            am?.isLowRamDevice != true
+        }
+    }
+}
 
 /** 1dp hairline border shared by every frosted surface in the app. */
 @Composable
@@ -59,19 +76,17 @@ fun Modifier.oneUIFrosted(
     spec: FrostSpec,
     blurRadius: Int = 28,
     haze: HazeState? = null,
-    downsampleBlur: Boolean = false
+    downsampleBlur: Boolean = true
 ): Modifier {
     val state = haze ?: LocalHazeState.current
-    return if (state != null && blurSupported) {
+    val enabled = isBlurEnabled()
+    return if (state != null && enabled) {
         this.clip(shape)
             .hazeEffect(
                 state,
                 HazeStyle(spec.base, HazeTint(spec.base.copy(alpha = spec.alpha)), blurRadius.dp, 0.04f)
             ) {
-                // Large moving surfaces otherwise blur every native pixel on every frame.
-                // Scale only the blur input, never the foreground text, icons or layout.
-                inputScale = if (downsampleBlur) dev.chrisbanes.haze.HazeInputScale.Auto
-                    else dev.chrisbanes.haze.HazeInputScale.None
+                inputScale = if (downsampleBlur) HazeInputScale.Auto else HazeInputScale.None
             }
             .border(1.dp, spec.border, shape)
     } else {
@@ -79,19 +94,24 @@ fun Modifier.oneUIFrosted(
     }
 }
 
+@OptIn(dev.chrisbanes.haze.ExperimentalHazeApi::class)
 @Composable
 fun Modifier.oneUIGlass(
     shape: Shape,
     base: Color,
     alpha: Float = 0.72f,
-    blurRadius: Int = 28
+    blurRadius: Int = 28,
+    downsampleBlur: Boolean = true
 ): Modifier {
     val state = LocalHazeState.current
-    return if (state != null && blurSupported) {
+    val enabled = isBlurEnabled()
+    return if (state != null && enabled) {
         this.clip(shape).hazeEffect(
             state,
             HazeStyle(base, HazeTint(base.copy(alpha = alpha)), blurRadius.dp, 0.04f)
-        )
+        ) {
+            inputScale = if (downsampleBlur) HazeInputScale.Auto else HazeInputScale.None
+        }
     } else {
         this.clip(shape).background(base.copy(alpha = if (com.example.ThemeSettings.isDark()) 0.96f else 0.97f))
     }

@@ -41,10 +41,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Run unit tests
+      - name: Run unit tests and release lint
         run: |
           set -o pipefail
-          if ! gradle :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true" 2>&1 | tee /tmp/phone-test.log; then
+          if ! gradle :core-prayer:test :app:lintRelease :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true" 2>&1 | tee /tmp/phone-test.log; then
             grep -E "^e: |FAILED|Exception|AssertionError" /tmp/phone-test.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           fi

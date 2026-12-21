@@ -24,7 +24,9 @@ class AlarmReceiver : BroadcastReceiver() {
         val nm = context.getSystemService(NotificationManager::class.java)
         createNotificationChannel(context)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val launch = Intent(context, MainActivity::class.java).setFlags(872415232)
+        val launch = Intent(context, MainActivity::class.java).setFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        )
             .putExtra("DHIKR_ID",id).putExtra("NOTIFICATION_ID",id)
         fun action(name: String, code: Int) = PendingIntent.getBroadcast(context,code,
             Intent(context,NotificationActionReceiver::class.java).setAction(name).putExtra("DHIKR_ID",id)

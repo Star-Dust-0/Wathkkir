@@ -95,6 +95,9 @@ object NotifPrefs {
         s.edit().putInt(K_MODE, mode).putBoolean(K_MODE_MIGRATED, true).apply()
     }
 
+    private val _reminderCardRevision = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val reminderCardRevision: kotlinx.coroutines.flow.StateFlow<Int> = _reminderCardRevision
+
     /** 3.7.0 (his call): the prayer-tracker reminder card on the home screen, on by default.
      *  It only shows or hides the card; the notification action keeps marking the prayer
      *  whether it is on or off. */
@@ -104,6 +107,7 @@ object NotifPrefs {
     @JvmStatic
     fun setPrayerReminderCard(c: Context, on: Boolean) {
         sp(c).edit().putBoolean(K_REMINDER_CARD, on).apply()
+        _reminderCardRevision.value = _reminderCardRevision.value + 1
     }
 
     /** "" when the mode keeps notifications silent. */
@@ -186,11 +190,13 @@ object NotifPrefs {
         tone: String,
         vib: Boolean,
         vibOnly: Boolean = vibrationOnly(c),
-        bypassDnd: Boolean = false
+        bypassDnd: Boolean = false,
+        pruneOld: Boolean = false
     ): String {
+        if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return ""
         val id = variantId(ch.id, tone, vib, vibOnly)
-        if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return id
-        if (nm.getNotificationChannel(id) == null) {
+        val created = nm.getNotificationChannel(id) == null
+        if (created) {
             val n = NotificationChannel(id, ch.name, ch.importance)
             n.description = ch.description
             n.setShowBadge(ch.canShowBadge())
@@ -223,7 +229,7 @@ object NotifPrefs {
                 }
             }
         }
-        deleteVariants(nm, ch.id, id)
+        if (created || pruneOld) deleteVariants(nm, ch.id, id)
         return id
     }
 }

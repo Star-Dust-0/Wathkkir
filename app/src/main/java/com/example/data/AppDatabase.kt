@@ -7,6 +7,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -14,7 +15,7 @@ import kotlinx.coroutines.launch
  * Entities and DAO interfaces are Kotlin secondary reconstructions; no stale generated classes are used.
  */
 @androidx.room.Database(entities = [Dhikr::class, Tag::class, DhikrTagCrossRef::class, DhikrHistory::class,
-    HisnChapter::class, HisnItem::class, HisnFavorite::class, HisnRead::class], version = 9, exportSchema = true)
+    HisnChapter::class, HisnItem::class, HisnFavorite::class, HisnRead::class], version = 10, exportSchema = true)
 @androidx.room.TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dhikrDao(): DhikrDao
@@ -25,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+        private val seedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         val MIGRATION_7_8: Migration = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -45,21 +47,52 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 4.2.0: pre-normalized item text for SQL search + indices for history aggregates and hisn_read lookups. */
+        val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `hisn_item` ADD COLUMN `normalizedText` TEXT NOT NULL DEFAULT ''")
+                val rows = ArrayList<Pair<Int, String>>(256)
+                db.query("SELECT `id`, `text` FROM `hisn_item`").use { c ->
+                    while (c.moveToNext()) {
+                        rows.add(c.getInt(0) to normalizeArabicText(c.getString(1) ?: ""))
+                    }
+                }
+                if (rows.isNotEmpty()) {
+                    val stmt = db.compileStatement("UPDATE `hisn_item` SET `normalizedText` = ? WHERE `id` = ?")
+                    try {
+                        for ((id, norm) in rows) {
+                            stmt.clearBindings()
+                            stmt.bindString(1, norm)
+                            stmt.bindLong(2, id.toLong())
+                            stmt.executeUpdateDelete()
+                        }
+                    } finally {
+                        stmt.close()
+                    }
+                }
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_dhikr_history_timestamp` ON `dhikr_history` (`timestamp`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_dhikr_history_dateString` ON `dhikr_history` (`dateString`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_hisn_read_dateString_chapterId` ON `hisn_read` (`dateString`, `chapterId`)")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             INSTANCE?.let { return it }
             synchronized(this) {
+                INSTANCE?.let { return it }
                 val app = context.applicationContext
+                lateinit var instance: AppDatabase
                 // No blanket destructive fallback: 7 -> 8 has a real migration, so a missing
                 // migration for a current version must fail loudly instead of silently wiping
                 // azkar, history and favorites. Only pre-7 legacy installs (before Hisn) still
                 // take the destructive path, as no schema for those versions was recoverable.
-                val instance = Room.databaseBuilder(app, AppDatabase::class.java, "wazakkir_database")
-                    .addMigrations(MIGRATION_7_8, MIGRATION_8_9)
+                instance = Room.databaseBuilder(app, AppDatabase::class.java, "wazakkir_database")
+                    .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                     .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
-                            CoroutineScope(Dispatchers.IO).launch { seedDefaults() }
+                            seedScope.launch { seedDefaults(instance) }
                         }
                     })
                     .build()
@@ -69,20 +102,18 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** First-run content: a few starter duas and the default tags. */
-        private suspend fun seedDefaults() {
+        private suspend fun seedDefaults(db: AppDatabase) {
             try {
-                val dhikrDao = INSTANCE?.dhikrDao()
-                if (dhikrDao != null) {
-                    val starters = listOf(
-                        starter("سؤال العفو والعافية", "اللهم إنك عفو تحب العفو فاعف عني", "10:00"),
-                        starter("الثبات على الدين", "يا مقلب القلوب ثبت قلبي على دينك", "14:00"),
-                        starter("خير الدنيا والآخرة", "اللهم آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار", "18:00"),
-                        starter("سؤال الهدى والتقى", "اللهم إني أسألك الهدى والتقى والعفاف والغنى", "08:00"),
-                        starter("الإعانة على الذكر", "اللهم أعني على ذكرك وشكرك وحسن عبادتك", "20:00")
-                    )
-                    dhikrDao.insertAll(starters)
-                }
-                val tagDao = INSTANCE?.tagDao() ?: return
+                val dhikrDao = db.dhikrDao()
+                val starters = listOf(
+                    starter("سؤال العفو والعافية", "اللهم إنك عفو تحب العفو فاعف عني", "10:00"),
+                    starter("الثبات على الدين", "يا مقلب القلوب ثبت قلبي على دينك", "14:00"),
+                    starter("خير الدنيا والآخرة", "اللهم آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار", "18:00"),
+                    starter("سؤال الهدى والتقى", "اللهم إني أسألك الهدى والتقى والعفاف والغنى", "08:00"),
+                    starter("الإعانة على الذكر", "اللهم أعني على ذكرك وشكرك وحسن عبادتك", "20:00")
+                )
+                dhikrDao.insertAll(starters)
+                val tagDao = db.tagDao()
                 listOf(
                     Tag(0L, "أذكار الصباح", "#008080"),
                     Tag(0L, "أذكار المساء", "#800080"),

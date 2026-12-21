@@ -21,7 +21,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.example.R
 import com.example.ThemeSettings
 import com.example.ui.oneui.FrostSpec
-import com.example.ui.oneui.blurSupported
+import com.example.ui.oneui.isBlurEnabled
+import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -110,20 +111,25 @@ fun sceneColors(darkScene: Boolean): SceneColors =
  * against the prayer screen's own sky HazeState and with a lower tint alpha so the
  * sky reads through. Falls back to a near-opaque surface on API < 31.
  */
-fun Modifier.skyGlass(shape: Shape, haze: HazeState?, colors: SceneColors): Modifier =
+@OptIn(dev.chrisbanes.haze.ExperimentalHazeApi::class)
+@Composable
+fun Modifier.skyGlass(shape: Shape, haze: HazeState?, colors: SceneColors): Modifier {
     // Build 50+ (his call): NO border on the sky glass - the light hairline read as
     // an annoying white edge over bright skies. Frosted fill only.
-    if (haze != null && blurSupported) {
+    val enabled = isBlurEnabled()
+    return if (haze != null && enabled) {
         this.clip(shape)
-            .hazeEffect(haze, HazeStyle(colors.glassBase, HazeTint(colors.glassBase.copy(alpha = colors.glassAlpha)), 28.dp, 0.04f))
+            .hazeEffect(haze, HazeStyle(colors.glassBase, HazeTint(colors.glassBase.copy(alpha = colors.glassAlpha)), 28.dp, 0.04f)) {
+                inputScale = HazeInputScale.Auto
+            }
     } else {
         this.clip(shape).background(colors.glassBase.copy(alpha = 0.96f))
     }
+}
 
 /**
  * The sky itself, crossfaded when the period flips at a prayer-time boundary.
- * Feeds both the card haze and the shell haze (bottom bar, header pills, drawer),
- * so every frosted surface blurs the sky behind it.
+ * Uses a single HazeState for both the cards and shell chrome to avoid double blur passes.
  */
 @Composable
 fun TimeOfDayBackground(period: DayPeriod, haze: HazeState, shellHaze: HazeState? = null) {
@@ -134,7 +140,7 @@ fun TimeOfDayBackground(period: DayPeriod, haze: HazeState, shellHaze: HazeState
             modifier = Modifier
                 .fillMaxSize()
                 .hazeSource(haze)
-                .then(if (shellHaze != null) Modifier.hazeSource(shellHaze) else Modifier),
+                .then(if (shellHaze != null && shellHaze !== haze) Modifier.hazeSource(shellHaze) else Modifier),
             contentScale = ContentScale.Crop
         )
     }

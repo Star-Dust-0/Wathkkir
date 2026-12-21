@@ -19,6 +19,9 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.widget.RemoteViews
+import androidx.annotation.FontRes
+import androidx.core.content.res.ResourcesCompat
+import com.example.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -33,11 +36,23 @@ object HomeWidgets {
     @JvmField val ovToken = ThreadLocal<String?>()
     @JvmField val ovBase = ThreadLocal<Long?>()
     @JvmField val ovSemi = ThreadLocal<Boolean>()
+    @JvmField val ovLong = ThreadLocal<Boolean>()
     @JvmField val ovGeo = ThreadLocal<FloatArray?>()
     @JvmField val ovFmt = ThreadLocal<String?>()
 
-    @JvmStatic fun ovBegin() { ovSemi.remove(); ovWanted.set(true); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
-    @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long) { if (iqama && ovWanted.get() != null) { ovToken.set(mmss(at - now)); ovBase.set(android.os.SystemClock.elapsedRealtime() + (at - System.currentTimeMillis())) } }
+    @JvmStatic fun ovBegin() { ovSemi.remove(); ovLong.remove(); ovWanted.set(true); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
+    @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long) { ovArm(iqama, at, now, mmss(at - now)) }
+    @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long, token: String?) {
+        if (android.os.Build.VERSION.SDK_INT >= 24 && at > now && token != null && ovWanted.get() != null) {
+            ovToken.set(token)
+            ovLong.set((at - now) >= 3_600_000L)
+            ovBase.set(android.os.SystemClock.elapsedRealtime() + (at - System.currentTimeMillis()))
+        } else {
+            ovToken.remove()
+            ovLong.remove()
+            ovBase.remove()
+        }
+    }
     @JvmStatic fun capture(s: String?, cx: Float, cy: Float, w: Float, size: Float, color: Int): Boolean = capture(s, cx, cy, w, size, color, -1)
     @JvmStatic fun capture(s: String?, cx: Float, cy: Float, w: Float, size: Float, color: Int, semi: Int): Boolean {
         val t = ovToken.get()
@@ -46,9 +61,34 @@ object HomeWidgets {
         ovFmt.set(s.replace(t, "%s"))
         return true
     }
+    private val OV_VT = intArrayOf(
+        R.id.ov_vt0, R.id.ov_vt1, R.id.ov_vt2, R.id.ov_vt3, R.id.ov_vt4, R.id.ov_vt5, R.id.ov_vt6,
+        R.id.ov_vt7, R.id.ov_vt8, R.id.ov_vt9, R.id.ov_vt10, R.id.ov_vt11, R.id.ov_vt12
+    )
+    private val OV_VB = intArrayOf(
+        R.id.ov_vb0, R.id.ov_vb1, R.id.ov_vb2, R.id.ov_vb3, R.id.ov_vb4, R.id.ov_vb5, R.id.ov_vb6,
+        R.id.ov_vb7, R.id.ov_vb8, R.id.ov_vb9, R.id.ov_vb10, R.id.ov_vb11, R.id.ov_vb12
+    )
+    private val OV_HL = intArrayOf(
+        R.id.ov_hl0, R.id.ov_hl1, R.id.ov_hl2, R.id.ov_hl3, R.id.ov_hl4, R.id.ov_hl5, R.id.ov_hl6,
+        R.id.ov_hl7, R.id.ov_hl8, R.id.ov_hl9, R.id.ov_hl10, R.id.ov_hl11, R.id.ov_hl12
+    )
+    private val OV_HR = intArrayOf(
+        R.id.ov_hr0, R.id.ov_hr1, R.id.ov_hr2, R.id.ov_hr3, R.id.ov_hr4, R.id.ov_hr5, R.id.ov_hr6,
+        R.id.ov_hr7, R.id.ov_hr8, R.id.ov_hr9, R.id.ov_hr10, R.id.ov_hr11, R.id.ov_hr12
+    )
     @JvmStatic fun ovBits(c: Context, v: RemoteViews, prefix: String, value: Int) {
-        var `val` = Math.max(0, Math.min(8191, value))
-        for (i in 0 until 13) { val id = res(c, "id", prefix + i); if (id != 0) v.setViewVisibility(id, if ((`val` shr i) and 1 != 0) android.view.View.VISIBLE else android.view.View.GONE) }
+        val ids = when (prefix) {
+            "ov_vt" -> OV_VT
+            "ov_vb" -> OV_VB
+            "ov_hl" -> OV_HL
+            "ov_hr" -> OV_HR
+            else -> return
+        }
+        val `val` = Math.max(0, Math.min(8191, value))
+        for (i in ids.indices) {
+            v.setViewVisibility(ids[i], if ((`val` shr i) and 1 != 0) android.view.View.VISIBLE else android.view.View.GONE)
+        }
     }
     /** Scale-free overlay: the text box is the same fraction of the displayed widget as the bitmap's text line (height 1.2 x size, the Expo Arabic line height), so it follows whatever scale or letterbox the launcher applies to the image. Chronometer keeps ticking natively. */
     @JvmStatic fun ovFrac(c: Context, v: RemoteViews, g: FloatArray, f: String, base: Long, W: Int, H: Int) {
@@ -62,11 +102,12 @@ object HomeWidgets {
         val vt = Math.round(Math.max(0f, topf) * tv); val vb = Math.round(Math.max(0f, tv - 256f - vt)); val hl = Math.round(Math.max(0f, leftf) * th); val hr = Math.round(Math.max(0f, th - 256f - hl))
         ovBits(c, v, "ov_vt", vt); ovBits(c, v, "ov_vb", vb); ovBits(c, v, "ov_hl", hl); ovBits(c, v, "ov_hr", hr)
         val semi = g[5] > 0
-        val ch = res(c, "id", if (semi) "ov_f_semi" else "ov_f_med"); val other = res(c, "id", if (semi) "ov_f_med" else "ov_f_semi"); val stub = res(c, "id", "ov_stub")
-        val b0 = res(c, "id", "ov_box"); val m0 = res(c, "id", "ov_chrono_med"); val s0 = res(c, "id", "ov_chrono_semi")
-        if (b0 != 0) v.setViewVisibility(b0, android.view.View.GONE)
-        if (m0 != 0) v.setViewVisibility(m0, android.view.View.GONE)
-        if (s0 != 0) v.setViewVisibility(s0, android.view.View.GONE)
+        val ch = if (semi) R.id.ov_f_semi else R.id.ov_f_med
+        val other = if (semi) R.id.ov_f_med else R.id.ov_f_semi
+        val stub = R.id.ov_stub
+        v.setViewVisibility(R.id.ov_box, android.view.View.GONE)
+        v.setViewVisibility(R.id.ov_chrono_med, android.view.View.GONE)
+        v.setViewVisibility(R.id.ov_chrono_semi, android.view.View.GONE)
         v.setViewVisibility(stub, android.view.View.VISIBLE); v.setViewVisibility(other, android.view.View.GONE); v.setViewVisibility(ch, android.view.View.VISIBLE)
         v.setTextColor(ch, g[4].toInt()); v.setChronometerCountDown(ch, true); v.setChronometer(ch, base, f, true)
     }
@@ -74,23 +115,22 @@ object HomeWidgets {
         try {
             val g = ovGeo.get(); val f = ovFmt.get(); val base = ovBase.get()
             if (g == null || f == null || base == null || android.os.Build.VERSION.SDK_INT < 24) {
-                val st0 = res(c, "id", "ov_stub"); if (st0 != 0) v.setViewVisibility(st0, android.view.View.GONE)
-                val b0 = res(c, "id", "ov_box"); val m0 = res(c, "id", "ov_chrono_med"); val s0 = res(c, "id", "ov_chrono_semi")
-                if (b0 != 0) v.setViewVisibility(b0, android.view.View.GONE)
-                if (m0 != 0) { v.setViewVisibility(m0, android.view.View.GONE); try { v.setChronometer(m0, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {} }
-                if (s0 != 0) { v.setViewVisibility(s0, android.view.View.GONE); try { v.setChronometer(s0, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {} }
+                v.setViewVisibility(R.id.ov_stub, android.view.View.GONE)
+                v.setViewVisibility(R.id.ov_box, android.view.View.GONE)
+                v.setViewVisibility(R.id.ov_chrono_med, android.view.View.GONE); try { v.setChronometer(R.id.ov_chrono_med, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {}
+                v.setViewVisibility(R.id.ov_chrono_semi, android.view.View.GONE); try { v.setChronometer(R.id.ov_chrono_semi, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {}
                 return
             }
-            if (large(c) && g.size > 5 && g[5] >= 0 && android.os.Build.VERSION.SDK_INT >= 26 && W > 0 && H > 0 && res(c, "id", "ov_stub") != 0) { ovFrac(c, v, g, f, base, W, H); return }
+            if (large(c) && g.size > 5 && g[5] >= 0 && android.os.Build.VERSION.SDK_INT >= 26 && W > 0 && H > 0) { ovFrac(c, v, g, f, base, W, H); return }
             /* phones use the exact 3.4.0 overlay below: One UI Home renders the scale-free autosize overlay ~40% small (position fine), while the fixed-pixel Chronometer matched the bitmap there; the fractional overlay stays the large-screen path (accepted tablet rendering). */
-            val st1 = res(c, "id", "ov_stub"); if (st1 != 0) v.setViewVisibility(st1, android.view.View.GONE)
+            v.setViewVisibility(R.id.ov_stub, android.view.View.GONE)
             val semi = if (g.size > 5 && g[5] >= 0) g[5] > 0 else (g[3] >= 20 * c.resources.displayMetrics.density || ovSemi.get() == true)
-            val box = res(c, "id", "ov_box"); val ch = res(c, "id", if (semi) "ov_chrono_semi" else "ov_chrono_med"); val other = res(c, "id", if (semi) "ov_chrono_med" else "ov_chrono_semi")
+            val box = R.id.ov_box; val ch = if (semi) R.id.ov_chrono_semi else R.id.ov_chrono_med; val other = if (semi) R.id.ov_chrono_med else R.id.ov_chrono_semi
             val left = Math.max(0, Math.round(g[0] - g[2] / 2)); val right = Math.max(0, Math.round(W - g[0] - g[2] / 2)); val top = Math.max(0, Math.round(g[1] - g[3] * 0.62f))
             v.setViewVisibility(box, android.view.View.VISIBLE); v.setViewVisibility(other, android.view.View.GONE); v.setViewVisibility(ch, android.view.View.VISIBLE)
             v.setViewPadding(box, left, top, right, 0); v.setTextViewTextSize(ch, android.util.TypedValue.COMPLEX_UNIT_PX, g[3]); v.setTextColor(ch, g[4].toInt()); v.setChronometerCountDown(ch, true); v.setChronometer(ch, base, f, true)
         } catch (e: Throwable) { android.util.Log.w("WathakkerHome", "overlay failed", e) }
-        finally { ovSemi.remove(); ovWanted.remove(); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
+        finally { ovSemi.remove(); ovLong.remove(); ovWanted.remove(); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
     }
     @Volatile @JvmField var regularFace: Typeface? = null
     @Volatile @JvmField var boldFace: Typeface? = null
@@ -117,10 +157,9 @@ object HomeWidgets {
         if (s == null) return ""
         val t: String
         if ("Clock" == kind) { val sec = Math.max(0, (s.at - s.now) / 1000); t = if (s.iqama) String.format(Locale.ENGLISH, "%02d:%02d", sec / 60, sec % 60) else String.format(Locale.ENGLISH, "%02d:%02d", sec / 3600, sec / 60 % 60) }
-        else { val mins = Math.max(0, (s.at - s.now) / 60000); t = if (s.iqama) remPrefix(s.code, ": ") + "⁦" + mmss(s.at - s.now) + "⁩" else remaining(mins, s.code) }
+        else { val mins = Math.max(0, (s.at - s.now) / 60000); t = if (s.iqama) remPrefix(s.code, ": ") + ltrIsolate(mmss(s.at - s.now)) else remaining(mins, s.code) }
         return com.example.utils.Digits.forWidget(t as String?) ?: t
     }
-    @JvmStatic fun res(c: Context, t: String, n: String): Int = c.resources.getIdentifier(n, t, c.packageName)
     @JvmStatic fun open(c: Context, prayer: Boolean): PendingIntent { val i = Intent().setClassName(c.packageName, "com.example.MainActivity").setAction(if (prayer) "com.wathakker.locktest.OPEN_PRAYER" else Intent.ACTION_MAIN).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP); return PendingIntent.getActivity(c, if (prayer) 91212 else 91213, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
     @JvmStatic @Synchronized fun updateAll(c: Context) { updateAll(c, false, null) }
     @JvmStatic @Synchronized fun updateAll(c: Context, pulseOnly: Boolean) { updateAll(c, pulseOnly, null) }
@@ -146,17 +185,19 @@ object HomeWidgets {
         while (os > 1f && (wd * d * os) * (ht * d * os) * 4 > lim) os -= 0.25f
         return Math.max(1f, os)
     }
+    private val pendingBitmaps = ThreadLocal<MutableList<Bitmap>?>()
     @JvmStatic fun view(c: Context, kind: String, id: Int, wd: Int, ht: Int, one: Boolean): RemoteViews {
-        val v = RemoteViews(c.packageName, res(c, "layout", if (one) "home_prayer_art_fit" else "home_prayer_art"))
+        ensureTrimRegistered(c)
+        val v = RemoteViews(c.packageName, if (one) R.layout.home_prayer_art_fit else R.layout.home_prayer_art)
         ovBegin()
         val ob = renderKind(c, kind, wd, ht, id)
+        pendingBitmaps.get()?.add(ob)
         if (one) try { ob.setDensity(1) } catch (e: Throwable) { android.util.Log.w("WathakkerHome", "setDensity failed", e) }
-        v.setImageViewBitmap(res(c, "id", "home_prayer_image"), ob)
+        v.setImageViewBitmap(R.id.home_prayer_image, ob)
         ovApply(c, v, (wd * c.resources.displayMetrics.density).toInt(), (ht * c.resources.displayMetrics.density).toInt())
-        val rt = res(c, "id", "home_prayer_root")
         val pi = tapIntent(c, kind, id)
-        v.setOnClickPendingIntent(res(c, "id", "home_prayer_image"), pi)
-        if (one && rt != 0) v.setOnClickPendingIntent(rt, pi)
+        v.setOnClickPendingIntent(R.id.home_prayer_image, pi)
+        if (one) v.setOnClickPendingIntent(R.id.home_prayer_root, pi)
         return v
     }
     @JvmStatic fun slackKey(z: android.util.SizeF): android.util.SizeF = android.util.SizeF(Math.max(1f, z.width - 3f), Math.max(1f, z.height - 3f))
@@ -170,12 +211,15 @@ object HomeWidgets {
     @JvmStatic fun updateBatch(c: Context, pulseOnly: Boolean) { updateBatch(c, pulseOnly, null) }
     @JvmStatic fun updateBatch(c: Context, pulseOnly: Boolean, onlyKind: String?) {
         android.util.Log.i("WathakkerHome", "updateBatch pulseOnly=$pulseOnly kind=$onlyKind t=${System.currentTimeMillis()}")
+        ensureTrimRegistered(c)
         val m = AppWidgetManager.getInstance(c)
         val providers = arrayOf("Hero", "NextPrayer", "PrayerBar", "Schedule", "DayPrayer", "Pill", "Clock", "Hijri", "Gregorian", "OneUI")
         for (kind in providers) {
             if (onlyKind != null && kind != onlyKind) continue
             if (pulseOnly && (kind == "Hijri" || kind == "Gregorian" || kind == "Schedule" || kind == "DayPrayer")) continue
             for (id in m.getAppWidgetIds(ComponentName(c, "com.example.widget.${kind}WidgetProvider"))) {
+                val rendered = ArrayList<Bitmap>(4)
+                pendingBitmaps.set(rendered)
                 try {
                     val b = m.getAppWidgetOptions(id)
                     val dw = if (kind.startsWith("Hero") || kind == "Schedule" || kind == "OneUI") 330 else if (kind == "Clock") 250 else if (kind == "Hijri" || kind == "Gregorian") 90 else 110
@@ -191,7 +235,7 @@ object HomeWidgets {
                     }
                     android.util.Log.i("WathakkerHome", "size $kind#$id sw=${c.resources.configuration.smallestScreenWidthDp}dp density=${c.resources.displayMetrics.density} min=${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)}x${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)} max=${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)}x${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)} sizes=$sz used=${wd}x$ht")
                     val v: RemoteViews
-                    if (sz != null && !sz.isEmpty()) {
+                    if (android.os.Build.VERSION.SDK_INT >= 31 && sz != null && !sz.isEmpty()) {
                         val want = java.util.LinkedHashMap<android.util.SizeF, IntArray>()
                         for (z in sz) { if (want.size >= 4) break; val zw = Math.max(50, Math.round(z.width)); val zh = Math.max(if (kind == "Hero") 40 else 60, Math.round(z.height)); want[slackKey(z)] = intArrayOf(zw, zh) }
                         val dd = c.resources.displayMetrics.density
@@ -209,36 +253,69 @@ object HomeWidgets {
                         try { m.updateAppWidget(id, view(c, kind, id, wd, ht, one)) } finally { osCap.remove() }
                     }
                 } catch (e: Exception) { android.util.Log.e("WathakkerHome", "Update failed: $kind", e) }
+                finally {
+                    pendingBitmaps.remove()
+                    for (bm in rendered) if (!bm.isRecycled) bm.recycle()
+                }
             }
         }
     }
+    private const val LRI = 0x2066.toChar()
+    private const val PDI = 0x2069.toChar()
+    @JvmStatic fun ltrIsolate(s: String): String = "$LRI$s$PDI"
     @JvmStatic @Throws(Exception::class) fun times(c: Context, day: Calendar): LongArray = LockWidgets.timesCached(c, day)
     @JvmStatic fun lang(c: Context): String = c.getSharedPreferences("app_prefs", 0).getString("language", "ar") ?: "ar"
     @JvmStatic fun ar(c: Context): Boolean = lang(c).startsWith("ar")
     @JvmStatic fun rtl(c: Context): Boolean { val x = lang(c); return x.startsWith("ar") || x.startsWith("ur") }
+    private val assetFontCache = java.util.concurrent.ConcurrentHashMap<String, Typeface>()
+    private val resFontCache = java.util.concurrent.ConcurrentHashMap<Int, Typeface>()
+    @JvmStatic fun cachedAssetFont(c: Context, assetPath: String): Typeface =
+        assetFontCache.getOrPut(assetPath) { Typeface.createFromAsset(c.assets, assetPath) }
+    @JvmStatic fun cachedResFont(c: Context, @FontRes fontRes: Int): Typeface =
+        resFontCache.getOrPut(fontRes) { ResourcesCompat.getFont(c, fontRes) ?: Typeface.DEFAULT }
     @JvmStatic fun face(c: Context, bold: Boolean): Typeface = face(c, bold, rtl(c))
     @JvmStatic fun face(c: Context, bold: Boolean, rtl: Boolean): Typeface {
         if (!rtl) return Typeface.create(if (bold) "sans-serif" else "sans-serif-medium", if (bold) Typeface.BOLD else Typeface.NORMAL)
-        var t = if (bold) boldFace else regularFace
-        if (t == null) { t = Typeface.createFromAsset(c.assets, "homefonts/expoarabic_" + (if (bold) "semibold" else "medium") + ".ttf"); if (bold) boldFace = t else regularFace = t }
-        return t!!
+        val t = cachedResFont(c, if (bold) R.font.expoarabic_semibold else R.font.expoarabic_medium)
+        if (bold) boldFace = t else regularFace = t
+        return t
+    }
+    private fun fitSizeBounds(s: String, f: Typeface, startPx: Float, minPx: Float, maxWidthPx: Float, layoutWidthPx: Int, checkSingleLine: Boolean, align: Layout.Alignment, d: Float): Float {
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
+        p.typeface = f
+        val step = 0.25f * d
+        fun fits(sz: Float): Boolean {
+            p.textSize = sz
+            if (p.measureText(s) > maxWidthPx) return false
+            if (!checkSingleLine) return true
+            val l = StaticLayout.Builder.obtain(s, 0, s.length, p, layoutWidthPx)
+                .setAlignment(align)
+                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                .setIncludePad(false)
+                .setMaxLines(2)
+                .build()
+            return l.lineCount <= 1
+        }
+        if (startPx <= minPx || fits(startPx)) return startPx
+        var lo = minPx
+        var hi = startPx
+        while (hi - lo > step) {
+            val mid = (lo + hi) * 0.5f
+            if (fits(mid)) lo = mid else hi = mid
+        }
+        return lo
     }
     @JvmStatic fun fitSize(str: String, f: Typeface, size: Float, width: Float, d: Float, mode: Int): Float {
         try {
             var s = str
-            val t = ovToken.get(); if (t != null) s = s.replace(t, "00:00")
+            val t = ovToken.get(); if (t != null) s = s.replace(t, if (ovLong.get() == true) "00:00:00" else "00:00")
             s = com.example.utils.Digits.forWidget(s as String?) ?: s
-            val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.textSize = size * d
-            if (mode == 0) {
-                while (p.measureText(s) > Math.max(1f, width - 2) * d && p.textSize > 6 * d) p.textSize = p.textSize - .25f * d
-                var l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setIncludePad(false).setMaxLines(2).build()
-                while (l.lineCount > 1 && p.textSize > 6 * d) { p.textSize = p.textSize - .25f * d; l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setIncludePad(false).setMaxLines(2).build() }
-            } else if (mode == 1) {
-                while (p.measureText(s) > width * d && p.textSize > 8 * d * Math.min(1f, size / 12f)) p.textSize = p.textSize - .5f * d
-            } else {
-                while (p.measureText(s) > width * d && p.textSize > 8 * d) p.textSize = p.textSize - .5f * d
+            val align = if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(s, 0, s.length)) Layout.Alignment.ALIGN_OPPOSITE else Layout.Alignment.ALIGN_NORMAL
+            return when (mode) {
+                0 -> fitSizeBounds(s, f, size * d, 6f * d, Math.max(1f, width - 2) * d, Math.max(1, (width * d).toInt()), true, align, d)
+                1 -> fitSizeBounds(s, f, size * d, 8f * d * Math.min(1f, size / 12f), width * d, Math.max(1, (width * d).toInt()), false, align, d)
+                else -> fitSizeBounds(s, f, size * d, 8f * d, width * d, Math.max(1, (width * d).toInt()), false, align, d)
             }
-            return p.textSize
         } catch (e: Throwable) { return size * d }
     }
     @JvmStatic fun text(cv: Canvas, str: String?, x: Float, y: Float, width: Float, size: Float, f: Typeface, color: Int, alignIn: Layout.Alignment, d: Float) {
@@ -246,12 +323,11 @@ object HomeWidgets {
         val tok = ovToken.get()
         if (tok != null && s != null && s.contains(tok) && capture(s, (x + width / 2) * d, y * d, width * d, fitSize(s, f, size, width, d, 0), color, if (f == boldFace || f.isBold) 1 else 0)) return
         s = (com.example.utils.Digits.forWidget(s as String?) ?: s) ?: ""
-        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.textSize = size * d; p.color = color
-        while (p.measureText(s) > Math.max(1f, width - 2) * d && p.textSize > 6 * d) p.textSize = p.textSize - .25f * d
         var align = alignIn
         if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(s, 0, s.length)) { if (align == Layout.Alignment.ALIGN_NORMAL) align = Layout.Alignment.ALIGN_OPPOSITE else if (align == Layout.Alignment.ALIGN_OPPOSITE) align = Layout.Alignment.ALIGN_NORMAL }
-        var l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(2).build()
-        while (l.lineCount > 1 && p.textSize > 6 * d) { p.textSize = p.textSize - .25f * d; l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(2).build() }
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.color = color
+        p.textSize = fitSizeBounds(s, f, size * d, 6f * d, Math.max(1f, width - 2) * d, Math.max(1, (width * d).toInt()), true, align, d)
+        val l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(2).build()
         cv.save(); cv.translate(x * d, y * d - l.height / 2f); l.draw(cv); cv.restore()
     }
     @JvmStatic fun heroText(cv: Canvas, str: String?, x: Float, y: Float, width: Float, size: Float, f: Typeface, color: Int, alignIn: Layout.Alignment, d: Float) {
@@ -259,10 +335,10 @@ object HomeWidgets {
         val tok = ovToken.get()
         if (tok != null && s != null && s.contains(tok) && capture(s, (x + width / 2) * d, y * d, width * d, fitSize(s, f, size, width, d, 1), color, if (f == boldFace || f.isBold) 1 else 0)) return
         s = (com.example.utils.Digits.forWidget(s as String?) ?: s) ?: ""
-        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.textSize = size * d; p.color = color
-        while (p.measureText(s) > width * d && p.textSize > 8 * d * Math.min(1f, size / 12f)) p.textSize = p.textSize - .5f * d
         var align = alignIn
         if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(s, 0, s.length)) { if (align == Layout.Alignment.ALIGN_NORMAL) align = Layout.Alignment.ALIGN_OPPOSITE else if (align == Layout.Alignment.ALIGN_OPPOSITE) align = Layout.Alignment.ALIGN_NORMAL }
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.color = color
+        p.textSize = fitSizeBounds(s, f, size * d, 8f * d * Math.min(1f, size / 12f), width * d, Math.max(1, (width * d).toInt()), false, align, d)
         val l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(1).build()
         cv.save(); cv.translate(x * d, y * d - l.height / 2f); l.draw(cv); cv.restore()
     }
@@ -270,7 +346,7 @@ object HomeWidgets {
         val c = Calendar.getInstance(); c.timeInMillis = x
         val l10n = com.example.ui.i18n.L10n
         val marker = if (c.get(Calendar.AM_PM) == 0) l10n.t(com.example.ui.i18n.S.AmMarker) else l10n.t(com.example.ui.i18n.S.PmMarker)
-        return "⁦" + SimpleDateFormat("h:mm", Locale.ENGLISH).format(Date(x)) + "⁩ " + marker
+        return ltrIsolate(SimpleDateFormat("h:mm", Locale.ENGLISH).format(Date(x))) + " " + marker
     }
     @JvmStatic fun durText(mins: Long, code: String): String {
         val h = mins / 60; val m = mins % 60
@@ -342,8 +418,34 @@ object HomeWidgets {
         val autoCol = if (isLight(bgColor(c, id))) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
         return intArrayOf(autoCol, autoCol)
     }
-    @JvmField var wpId = -9
-    @JvmField var wpBlur: Bitmap? = null
+    private val trimRegistered = java.util.concurrent.atomic.AtomicBoolean(false)
+    @JvmStatic fun ensureTrimRegistered(c: Context) {
+        if (!trimRegistered.compareAndSet(false, true)) return
+        val app = c.applicationContext
+        app.registerComponentCallbacks(object : android.content.ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+                    LockWidgets.widgetExecutor.execute { clearCaches() }
+                }
+            }
+            override fun onConfigurationChanged(newConfig: Configuration) {}
+            override fun onLowMemory() {
+                LockWidgets.widgetExecutor.execute { clearCaches() }
+            }
+        })
+    }
+    private fun recycleDistinct(target: Bitmap?, keep1: Bitmap? = null, keep2: Bitmap? = null) {
+        if (target != null && target !== keep1 && target !== keep2 && !target.isRecycled) target.recycle()
+    }
+    @JvmStatic fun clearCaches() {
+        val mesh = wpMesh; val real = wpReal; val light = wpLight
+        wpMesh = null; wpReal = null; wpLight = null
+        wpMeshId = -2; wpRealId = -2; wpLightId = -2
+        recycleDistinct(mesh)
+        recycleDistinct(real, mesh)
+        recycleDistinct(light, mesh, real)
+        resFontCache.clear()
+    }
     @JvmStatic fun nightMode(c: Context): Boolean = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     /** Translucent tint laid over the blurred wallpaper so text stays readable: dark smoke at night, milky white by day. */
     @JvmStatic fun blendOver(base: Int, tint: Int): Int {
@@ -363,7 +465,10 @@ object HomeWidgets {
      *  does not have. Null clears the override so production state is untouched. Never called from
      *  release UI code. */
     @JvmStatic fun debugOverrideMeshForReview(c: Context, mesh: Bitmap?) {
+        val oldMesh = wpMesh; val oldLight = wpLight
         wpMesh = mesh; wpLight = null; wpLightId = -2
+        recycleDistinct(oldMesh, wpReal, mesh)
+        recycleDistinct(oldLight, wpReal, mesh)
         if (mesh == null) { wpMeshId = -2; return }
         try { wpMeshId = android.app.WallpaperManager.getInstance(c).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { wpMeshId = -1 }
     }
@@ -377,62 +482,37 @@ object HomeWidgets {
     @JvmStatic fun wallBlur(c: Context, real: Boolean): Bitmap? {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
-        if (real && wpReal != null && id == wpRealId) return wpReal
-        if (!real && wpMesh != null && id == wpMeshId) return wpMesh
-        var small: Bitmap? = null
-        var fromImage = false
-        // 1) the real wallpaper, when asked for and the system lets this app read it
-        var why = ""
         if (real) {
-            var full: Bitmap? = null
-            try {
-                val d = wm.drawable
-                if (d != null) {
-                    var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }
-                    val sw = 48; val sh = Math.max(1, 48 * h / w)
-                    full = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
-                    val cv = Canvas(full); d.setBounds(0, 0, sw, sh); d.draw(cv)
-                } else why += "getDrawable=null;"
-            } catch (t: Throwable) { why += "getDrawable:$t"; full = null }
-            if (full == null) try {
-                wm.getWallpaperFile(android.app.WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
-                    val o = android.graphics.BitmapFactory.Options(); o.inSampleSize = 8
-                    val b = android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor, null, o)
-                    if (b != null) {
-                        val sw = 48; val sh = Math.max(1, 48 * b.height / b.width)
-                        full = Bitmap.createScaledBitmap(b, sw, sh, true)
-                        if (full !== b) b.recycle()
-                    } else why += "decode=null;"
-                } ?: run { why += "file=null;" }
-            } catch (t: Throwable) { why += "getWallpaperFile:$t" }
-            if (full != null) { small = full; fromImage = true }
-        }
-        // 2) no wallpaper access (Android 13+ without storage permission): paint soft blobs from the wallpaper's own colours
-        if (small == null && real) {
-            android.util.Log.i("WallBlur", "real image unavailable: $why")
+            if (wpReal != null && !wpReal!!.isRecycled && id == wpRealId) return wpReal
             val mesh = wallBlur(c, false)
-            if (mesh != null) { wpReal = mesh; wpRealId = id }
+            if (mesh != null) {
+                val old = wpReal
+                wpReal = mesh; wpRealId = id
+                recycleDistinct(old, wpMesh, mesh)
+            }
             return mesh
         }
-        if (small == null) {
-            try {
-                var c1 = 0xFF5B6FA6.toInt(); var c2 = 0xFF8E6BB0.toInt(); var c3 = 0xFF4FA0C0.toInt()
-                if (android.os.Build.VERSION.SDK_INT >= 27) {
-                    val wc = wm.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
-                    if (wc != null) { c1 = wc.primaryColor.toArgb(); c2 = if (wc.secondaryColor != null) wc.secondaryColor!!.toArgb() else c1; c3 = if (wc.tertiaryColor != null) wc.tertiaryColor!!.toArgb() else c2 }
-                }
-                val sw = 48; val sh = 32
-                small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
-                val cv = Canvas(small); cv.drawColor(0xFF000000.toInt() or c1)
-                val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-                p.shader = android.graphics.RadialGradient(sw * .12f, sh * .15f, sw * .62f, 0xFF000000.toInt() or c2, c2 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
-                p.shader = android.graphics.RadialGradient(sw * .88f, sh * .9f, sw * .6f, 0xFF000000.toInt() or c3, c3 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
-            } catch (t: Throwable) { return null }
-        }
+        if (wpMesh != null && !wpMesh!!.isRecycled && id == wpMeshId) return wpMesh
+        val small: Bitmap
+        try {
+            var c1 = 0xFF5B6FA6.toInt(); var c2 = 0xFF8E6BB0.toInt(); var c3 = 0xFF4FA0C0.toInt()
+            if (android.os.Build.VERSION.SDK_INT >= 27) {
+                val wc = wm.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
+                if (wc != null) { c1 = wc.primaryColor.toArgb(); c2 = if (wc.secondaryColor != null) wc.secondaryColor!!.toArgb() else c1; c3 = if (wc.tertiaryColor != null) wc.tertiaryColor!!.toArgb() else c2 }
+            }
+            val sw = 48; val sh = 32
+            small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565)
+            val cv = Canvas(small); cv.drawColor(0xFF000000.toInt() or c1)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.shader = android.graphics.RadialGradient(sw * .12f, sh * .15f, sw * .62f, 0xFF000000.toInt() or c2, c2 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
+            p.shader = android.graphics.RadialGradient(sw * .88f, sh * .9f, sw * .6f, 0xFF000000.toInt() or c3, c3 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
+        } catch (t: Throwable) { return null }
         // heavy blur: two box passes over the tiny bitmap, then it is scaled up at draw time
         boxBlur(small, 3); boxBlur(small, 3)
-        android.util.Log.i("WallBlur", "real=$real source=" + (if (fromImage) "wallpaper-image" else "wallpaper-colours"))
-        if (fromImage) { wpReal = small; wpRealId = id } else if (!real) { wpMesh = small; wpMeshId = id }
+        android.util.Log.i("WallBlur", "real=false source=wallpaper-colours")
+        val old = wpMesh
+        wpMesh = small; wpMeshId = id
+        recycleDistinct(old, wpReal, small)
         return small
     }
     @JvmField var wpLight: Bitmap? = null
@@ -441,41 +521,76 @@ object HomeWidgets {
     @JvmStatic fun lightWallBlur(c: Context): Bitmap? {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
-        if (wpLight != null && id == wpLightId) return wpLight
-        var small: Bitmap? = null
-        try { val d = wm.drawable; if (d != null) { var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }; val sw = 96; val sh = Math.max(1, 96 * h / w); small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888); val cv = Canvas(small); d.setBounds(0, 0, sw, sh); d.draw(cv) } } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaper drawable failed", t) }
-        if (small == null) { val m = wallBlur(c, false) ?: return null; small = Bitmap.createScaledBitmap(m, 96, 64, true) }
+        if (wpLight != null && !wpLight!!.isRecycled && id == wpLightId) return wpLight
+        val m = wallBlur(c, false) ?: return null
+        val small = Bitmap.createScaledBitmap(m, 96, 64, true)
         boxBlur(small, 2)
+        val old = wpLight
         wpLight = small; wpLightId = id
+        recycleDistinct(old, wpMesh, wpReal)
         return small
+    }
+    private fun drawCenterCrop(cv: Canvas, src: Bitmap, w: Float, h: Float, rad: Float) {
+        if (src.isRecycled) return
+        val sc = Math.max(w / src.width, h / src.height)
+        val dw = src.width * sc; val dh = src.height * sc
+        val dst = RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f)
+        val clip = android.graphics.Path()
+        clip.addRoundRect(RectF(0f, 0f, w, h), rad, rad, android.graphics.Path.Direction.CW)
+        cv.save()
+        cv.clipPath(clip)
+        cv.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+        cv.restore()
     }
     @JvmStatic fun protoGlass(c: Context, cv: Canvas, blur: Boolean, w: Float, h: Float, rad: Float) {
         val night = nightMode(c)
-        if (blur) { val wb = lightWallBlur(c); if (wb != null) { val scaled = centerCrop(wb, Math.max(1, w.toInt()), Math.max(1, h.toInt())); val bp = Paint(Paint.ANTI_ALIAS_FLAG); bp.shader = android.graphics.BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); cv.drawRoundRect(RectF(0f, 0f, w, h), rad, rad, bp) } }
+        if (blur) { val wb = lightWallBlur(c); if (wb != null) drawCenterCrop(cv, wb, w, h, rad) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = if (night) 0x90141A22.toInt() else 0x99F2F2F7.toInt(); cv.drawRoundRect(RectF(0f, 0f, w, h), rad, rad, p)
     }
+    /** Sliding-window O(w * h) separable box blur. */
     @JvmStatic fun boxBlur(b: Bitmap, r: Int) {
-        val w = b.width; val h = b.height; val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h); val out = IntArray(w * h)
-        for (y in 0 until h) for (x in 0 until w) {
-            var a = 0L; var rr = 0L; var g = 0L; var bb = 0L; var n = 0L
-            for (dx in -r..r) { val xx = x + dx; if (xx < 0 || xx >= w) continue; val p = px[y * w + xx]; a += (p ushr 24).toLong(); rr += ((p shr 16) and 255).toLong(); g += ((p shr 8) and 255).toLong(); bb += (p and 255).toLong(); n++ }
-            out[y * w + x] = ((a / n shl 24) or (rr / n shl 16) or (g / n shl 8) or (bb / n)).toInt()
+        if (r <= 0) return
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h)
+        val out = IntArray(w * h)
+        for (y in 0 until h) {
+            val row = y * w
+            var a = 0; var rr = 0; var g = 0; var bb = 0; var n = 0
+            val initEnd = Math.min(w - 1, r)
+            for (x in 0..initEnd) {
+                val p = px[row + x]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+            }
+            for (x in 0 until w) {
+                out[row + x] = ((a / n) shl 24) or ((rr / n) shl 16) or ((g / n) shl 8) or (bb / n)
+                val drop = x - r
+                if (drop >= 0) {
+                    val p = px[row + drop]; a -= p ushr 24; rr -= (p shr 16) and 255; g -= (p shr 8) and 255; bb -= p and 255; n--
+                }
+                val add = x + r + 1
+                if (add < w) {
+                    val p = px[row + add]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+                }
+            }
         }
-        for (y in 0 until h) for (x in 0 until w) {
-            var a = 0L; var rr = 0L; var g = 0L; var bb = 0L; var n = 0L
-            for (dy in -r..r) { val yy = y + dy; if (yy < 0 || yy >= h) continue; val p = out[yy * w + x]; a += (p ushr 24).toLong(); rr += ((p shr 16) and 255).toLong(); g += ((p shr 8) and 255).toLong(); bb += (p and 255).toLong(); n++ }
-            px[y * w + x] = ((a / n shl 24) or (rr / n shl 16) or (g / n shl 8) or (bb / n)).toInt()
+        for (x in 0 until w) {
+            var a = 0; var rr = 0; var g = 0; var bb = 0; var n = 0
+            val initEnd = Math.min(h - 1, r)
+            for (y in 0..initEnd) {
+                val p = out[y * w + x]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+            }
+            for (y in 0 until h) {
+                px[y * w + x] = ((a / n) shl 24) or ((rr / n) shl 16) or ((g / n) shl 8) or (bb / n)
+                val drop = y - r
+                if (drop >= 0) {
+                    val p = out[drop * w + x]; a -= p ushr 24; rr -= (p shr 16) and 255; g -= (p shr 8) and 255; bb -= p and 255; n--
+                }
+                val add = y + r + 1
+                if (add < h) {
+                    val p = out[add * w + x]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+                }
+            }
         }
         b.setPixels(px, 0, w, 0, 0, w, h)
-    }
-    @JvmStatic fun centerCrop(src: Bitmap, w: Int, h: Int): Bitmap {
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(out)
-        val sc = Math.max(w.toFloat() / src.width, h.toFloat() / src.height)
-        val dw = src.width * sc; val dh = src.height * sc
-        val dst = android.graphics.RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f)
-        cv.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
-        return out
     }
     @JvmStatic fun avgColor(b: Bitmap): Int {
         val w = b.width; val h = b.height; var r = 0L; var g = 0L; var bb = 0L; var n = 0
@@ -508,7 +623,12 @@ object HomeWidgets {
     @JvmStatic fun render(c: Context, wd: Int, ht: Int): Bitmap = renderKind(c, "Hero", wd, ht, 0)
     @JvmStatic fun renderKind(c: Context, kind: String, wd: Int, ht: Int, id: Int): Bitmap {
         if (kind == "OneUI") {
-            try { var os = batchState.get(); if (os == null) os = state(c); ovArm(os.iqama, os.at, os.now); return OneUIWidget.render(c, os, wd, ht, id) }
+            try {
+                var os = batchState.get(); if (os == null) os = state(c)
+                val mins = Math.max(0, (os.at - os.now) / 60000)
+                ovArm(os.iqama, os.at, os.now, if (os.iqama) mmss(os.at - os.now) else durText(mins, os.code))
+                return OneUIWidget.render(c, os, wd, ht, id)
+            }
             catch (e: Exception) { android.util.Log.e("WathakkerHome", "OneUI render failed", e) }
         }
         val d = c.resources.displayMetrics.density
@@ -530,14 +650,11 @@ object HomeWidgets {
         if ("protoGlass1" == bgKey || "protoGlass2" == bgKey) { protoGlass(c, cv, "protoGlass2" == bgKey, wd * d, ht * d, rad) }
         else if ("protoFrost1" == bgKey) {
             val m = wallBlur(c, false)
-            if (m != null) { val scaled = centerCrop(m, Math.max(1, (wd * d).toInt()), Math.max(1, (ht * d).toInt())); val bp = Paint(Paint.ANTI_ALIAS_FLAG); bp.shader = android.graphics.BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, bp) }
+            if (m != null) drawCenterCrop(cv, m, wd * d, ht * d, rad)
             val sp = Paint(Paint.ANTI_ALIAS_FLAG); sp.color = if (nightMode(c)) 0xB8141A22.toInt() else 0xB8F6F6F6.toInt(); cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, sp)
         }
         else if (wbm != null) {
-            val scaled = centerCrop(wbm, Math.max(1, (wd * d).toInt()), Math.max(1, (ht * d).toInt()))
-            val bp = Paint(Paint.ANTI_ALIAS_FLAG)
-            bp.shader = android.graphics.BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-            cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, bp)
+            drawCenterCrop(cv, wbm, wd * d, ht * d, rad)
             val sp = Paint(Paint.ANTI_ALIAS_FLAG); sp.color = if (nightMode(c)) 0xB8141A22.toInt() else 0xB8F6F6F6.toInt(); cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, sp)/*3.3.3: adopted frosted 2 (user pick 2026-10-23) - uniform milk scrim, no sheen/grain*/
         } else { p.color = bg; cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, p) }
         // His call (build 53): no border on the glass widget background either - frosted fill only.
@@ -547,12 +664,18 @@ object HomeWidgets {
         val remainC = if (light) 0xffb47a1e.toInt() else 0xffe5b455.toInt(); val trackC = if (light) 0xffc4c4cd.toInt() else 0xff38383e.toInt()
         try {
             var s = batchState.get(); if (s == null) s = state(c)
-            ovArm(s.iqama, s.at, s.now)
-            med = face(c, false, s.rtl); semi = face(c, true, s.rtl)
             val mins = Math.max(0, (s.at - s.now) / 60000)
+            val sec = Math.max(0, (s.at - s.now) / 1000)
+            val ovTok = when (kind) {
+                "Hero", "NextPrayer", "Pill" -> if (s.iqama) mmss(s.at - s.now) else durText(mins, s.code)
+                "Clock" -> if (s.iqama) String.format(Locale.ENGLISH, "%02d:%02d", sec / 60, sec % 60) else String.format(Locale.ENGLISH, "%02d:%02d", sec / 3600, sec / 60 % 60)
+                else -> null
+            }
+            ovArm(s.iqama, s.at, s.now, ovTok)
+            med = face(c, false, s.rtl); semi = face(c, true, s.rtl)
             val pad = Math.min(18f, wd * .06f); val ww = wd - 2 * pad
             val progress = (s.now - s.prev) / Math.max(1, s.at - s.prev).toFloat()
-            val remain = if (s.iqama) remPrefix(s.code, ": ") + "⁦" + mmss(s.at - s.now) + "⁩" else remaining(mins, s.code)
+            val remain = if (s.iqama) remPrefix(s.code, ": ") + ltrIsolate(mmss(s.at - s.now)) else remaining(mins, s.code)
             if (kind == "Hero") {
                 val compact = true
                 val nameY = if (compact) ht * .389f else ht * .283f; val barY = if (compact) ht * .57f else ht * .444f; val timeY = if (compact) ht * (if (ht < 70 && !large(c)) .78f else .844f) else ht * .602f; val dateY = if (compact) ht * .133f else ht * .75f; val countY = if (compact) ht * .389f else ht - 15f

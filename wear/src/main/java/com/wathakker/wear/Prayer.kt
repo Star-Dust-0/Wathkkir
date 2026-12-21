@@ -46,7 +46,8 @@ object Prayer {
         )
     }
 
-    @Volatile private var hijriOffsetDays = 0
+    data class DisplayConfig(val h24: Boolean = false, val hijriOffsetDays: Int = 0)
+    @Volatile private var displayConfig = DisplayConfig()
 
     private fun parseAdj(raw: String?): IntArray? {
         if (raw.isNullOrBlank()) return null
@@ -62,7 +63,7 @@ object Prayer {
         val asrFactor = if (p.getInt("asr_juristic", 0) == 1) 2 else 1
         val highLatRule = p.getInt("high_lat_rule", 0)
         val adj = parseAdj(p.getString("adj", null))
-        hijriOffsetDays = p.getInt("hijri_offset", 0)
+        displayConfig = displayConfig.copy(hijriOffsetDays = p.getInt("hijri_offset", 0))
         val cal = Calendar.getInstance(TimeZone.getDefault())
         cal.timeInMillis = now
         cal.add(Calendar.DAY_OF_YEAR, offsetDays)
@@ -108,17 +109,21 @@ object Prayer {
         return null
     }
 
-    @Volatile var h24 = false
+    var h24: Boolean
+        get() = displayConfig.h24
+        set(value) { displayConfig = displayConfig.copy(h24 = value) }
 
     fun compute(c: Context, now: Long = System.currentTimeMillis()): PrayerState {
         val sp = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
-        h24 = sp.getBoolean("h24", false)
-        hijriOffsetDays = sp.getInt("hijri_offset", 0)
+        displayConfig = DisplayConfig(
+            h24 = sp.getBoolean("h24", false),
+            hijriOffsetDays = sp.getInt("hijri_offset", 0)
+        )
         Loc.refresh(c)
         val y = day(c, -1, now); val t = day(c, 0, now); val n = day(c, 1, now)
         val all = y + t + n
-        val next = all.first { it.at > now }
-        val prev = all.last { it.at <= now }
+        val next = all.firstOrNull { it.at > now } ?: n.first()
+        val prev = all.lastOrNull { it.at <= now } ?: y.last()
         return PrayerState(now, t, prev, next, n[0])
     }
 
@@ -127,7 +132,7 @@ object Prayer {
 
     /** "05:32 ص" */
     fun time12(ms: Long): String {
-        if (h24) return fmt("HH:mm", ms)
+        if (displayConfig.h24) return fmt("HH:mm", ms)
         val cal = Calendar.getInstance(); cal.timeInMillis = ms
         val ap = if (cal.get(Calendar.HOUR_OF_DAY) < 12) T("ص", "AM") else T("م", "PM")
         return fmt("hh:mm", ms) + " " + ap
@@ -175,7 +180,7 @@ object Prayer {
     }
 
     private fun hijriDate(ms: Long) = java.time.chrono.HijrahDate.from(
-        java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate().plusDays(hijriOffsetDays.toLong())
+        java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate().plusDays(displayConfig.hijriOffsetDays.toLong())
     )
     fun hijriDay(ms: Long): String = hijriDate(ms).get(java.time.temporal.ChronoField.DAY_OF_MONTH).toString()
     fun hijriMonth(ms: Long): String = (if (Loc.en) hijriMonthsEn else hijriMonths)[hijriDate(ms).get(java.time.temporal.ChronoField.MONTH_OF_YEAR) - 1]

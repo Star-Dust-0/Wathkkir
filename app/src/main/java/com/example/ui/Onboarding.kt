@@ -70,6 +70,8 @@ import com.example.ui.i18n.L10n
 import com.example.ui.i18n.Lang
 import com.example.ui.oneui.OneUISwitch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.TimeZone
 
@@ -189,10 +191,10 @@ object Onboarding {
                                     Spacer(Modifier.height(32.dp))
                                     TextButton(onClick = { go(P_METHOD) }) { Text(t("إلغاء", "Cancel"), color = cs.onBackground, fontSize = 18.sp) }
                                     LaunchedEffect(Unit) {
-                                        val lat0 = state.latitude
                                         vm.updateLocationFromGps()
-                                        var n = 0
-                                        while (n < 24 && vm.uiState.value.latitude == lat0) { delay(500); n++ }
+                                        withTimeoutOrNull(15_000L) {
+                                            vm.uiState.first { !it.isRefreshing }
+                                        }
                                         delay(400)
                                         if (page == P_LOCATING) go(P_CALC)
                                     }
