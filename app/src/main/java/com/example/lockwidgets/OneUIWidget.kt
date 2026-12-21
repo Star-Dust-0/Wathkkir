@@ -3,13 +3,10 @@ package com.example.lockwidgets
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -100,21 +97,24 @@ internal object OneUIWidget {
         cv.drawRoundRect(RectF(card.left * d, card.top * d, card.right * d, card.bottom * d), corner * d, corner * d, p)
         p.shader = null
         // pattern (default Rub el Hizb, per-widget setting), fading from the bottom-left corner
-        cv.saveLayer(0f, 0f, cardW * d, H * d, null)
+        cv.save()
         val clip = Path()
         clip.addRoundRect(RectF(0f, 0f, cardW * d, H * d), corner * d, corner * d, Path.Direction.CW)
         cv.clipPath(clip)
         val sp = Paint(Paint.ANTI_ALIAS_FLAG)
         sp.style = Paint.Style.STROKE
         sp.strokeWidth = Math.max(0.8f, 0.9f * d)
-        sp.color = if (night) 0xFFFFFFFF.toInt() else 0xFF7C8396.toInt()
-        sp.alpha = if (night) 48 else 70
+        val patBase = if (night) 0xFFFFFF else 0x7C8396
+        val patAlpha = if (night) 48 else 70
+        sp.shader = LinearGradient(
+            0f, H * d, cardW * d * 0.9f, 0f,
+            (patAlpha shl 24) or patBase,
+            patBase,
+            Shader.TileMode.CLAMP
+        )
         val R = H * lerp(0.115f, 0.092f, t)
         WidgetPatterns.draw(cv, WidgetPatterns.forWidget(c, widgetId), cardW * d, H * d, R * d, sp)
-        val fade = Paint()
-        fade.shader = LinearGradient(0f, H * d, cardW * d * 0.9f, 0f, 0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
-        fade.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        cv.drawRect(0f, 0f, cardW * d, H * d, fade)
+        sp.shader = null
         cv.restore()
 
         // text rows (fractions of card height, interpolated between 4x1 and 4x2)
@@ -142,10 +142,14 @@ internal object OneUIWidget {
         val fw = inner * progress
         val fr = RectF(padX * d, tr.top, (padX + fw) * d, tr.bottom) // fills left to right
         val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-        glow.color = barB
-        glow.alpha = if (night) 70 else 60
-        glow.maskFilter = BlurMaskFilter(bh * d * 0.9f, BlurMaskFilter.Blur.NORMAL)
-        cv.drawRoundRect(fr, bh * d / 2, bh * d / 2, glow)
+        val glowAlphas = if (night) intArrayOf(16, 26, 38) else intArrayOf(14, 22, 32)
+        val glowScales = floatArrayOf(0.85f, 0.50f, 0.22f)
+        for (i in glowAlphas.indices) {
+            val padGlow = bh * d * glowScales[i]
+            val rr = bh * d / 2 + padGlow
+            glow.color = (glowAlphas[i] shl 24) or (barB and 0x00FFFFFF)
+            cv.drawRoundRect(RectF(fr.left - padGlow, fr.top - padGlow, fr.right + padGlow, fr.bottom + padGlow), rr, rr, glow)
+        }
         p.shader = LinearGradient(fr.left, 0f, fr.right, 0f, barA, barB, Shader.TileMode.CLAMP)
         cv.drawRoundRect(fr, bh * d / 2, bh * d / 2, p)
         p.shader = null

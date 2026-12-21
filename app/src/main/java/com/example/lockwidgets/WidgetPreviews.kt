@@ -82,9 +82,13 @@ object WidgetPreviews {
                     }
                     val v = RemoteViews(c.packageName, res(c, "layout", "home_prayer_art_fit"))
                     val b = HomeWidgets.renderKind(c, kind, wd, ht, 0)
-                    try { b.setDensity(1) } catch (e: Throwable) { Log.w("WidgetPreviews", "setDensity failed", e) }
-                    v.setImageViewBitmap(res(c, "id", "home_prayer_image"), b)
-                    if (set(m, c, "com.example.widget.${kind}WidgetProvider", v)) ok++
+                    try {
+                        try { b.setDensity(1) } catch (e: Throwable) { Log.w("WidgetPreviews", "setDensity failed", e) }
+                        v.setImageViewBitmap(res(c, "id", "home_prayer_image"), b)
+                        if (set(m, c, "com.example.widget.${kind}WidgetProvider", v)) ok++
+                    } finally {
+                        if (!b.isRecycled) b.recycle()
+                    }
                 } catch (t: Throwable) {
                     Log.e(TAG, "home preview failed: $kind", t)
                 }
@@ -100,8 +104,12 @@ object WidgetPreviews {
             try {
                 val v = RemoteViews(c.packageName, res(c, "layout", "lock_widget_image"))
                 val b = LockWidgets.renderSize(c, t, 0, false)
-                v.setImageViewBitmap(res(c, "id", "lock_widget_art"), b)
-                if (set(m, c, t.name, v)) ok++
+                try {
+                    v.setImageViewBitmap(res(c, "id", "lock_widget_art"), b)
+                    if (set(m, c, t.name, v)) ok++
+                } finally {
+                    if (!b.isRecycled) b.recycle()
+                }
             } catch (e: Throwable) {
                 Log.e(TAG, "lock preview failed: ${t.simpleName}", e)
             }

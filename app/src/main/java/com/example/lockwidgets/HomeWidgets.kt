@@ -158,10 +158,13 @@ object HomeWidgets {
         while (os > 1f && (wd * d * os) * (ht * d * os) * 4 > lim) os -= 0.25f
         return Math.max(1f, os)
     }
+    private val pendingBitmaps = ThreadLocal<MutableList<Bitmap>?>()
     @JvmStatic fun view(c: Context, kind: String, id: Int, wd: Int, ht: Int, one: Boolean): RemoteViews {
+        ensureTrimRegistered(c)
         val v = RemoteViews(c.packageName, res(c, "layout", if (one) "home_prayer_art_fit" else "home_prayer_art"))
         ovBegin()
         val ob = renderKind(c, kind, wd, ht, id)
+        pendingBitmaps.get()?.add(ob)
         if (one) try { ob.setDensity(1) } catch (e: Throwable) { android.util.Log.w("WathakkerHome", "setDensity failed", e) }
         v.setImageViewBitmap(res(c, "id", "home_prayer_image"), ob)
         ovApply(c, v, (wd * c.resources.displayMetrics.density).toInt(), (ht * c.resources.displayMetrics.density).toInt())
@@ -182,12 +185,15 @@ object HomeWidgets {
     @JvmStatic fun updateBatch(c: Context, pulseOnly: Boolean) { updateBatch(c, pulseOnly, null) }
     @JvmStatic fun updateBatch(c: Context, pulseOnly: Boolean, onlyKind: String?) {
         android.util.Log.i("WathakkerHome", "updateBatch pulseOnly=$pulseOnly kind=$onlyKind t=${System.currentTimeMillis()}")
+        ensureTrimRegistered(c)
         val m = AppWidgetManager.getInstance(c)
         val providers = arrayOf("Hero", "NextPrayer", "PrayerBar", "Schedule", "DayPrayer", "Pill", "Clock", "Hijri", "Gregorian", "OneUI")
         for (kind in providers) {
             if (onlyKind != null && kind != onlyKind) continue
             if (pulseOnly && (kind == "Hijri" || kind == "Gregorian" || kind == "Schedule" || kind == "DayPrayer")) continue
             for (id in m.getAppWidgetIds(ComponentName(c, "com.example.widget.${kind}WidgetProvider"))) {
+                val rendered = ArrayList<Bitmap>(4)
+                pendingBitmaps.set(rendered)
                 try {
                     val b = m.getAppWidgetOptions(id)
                     val dw = if (kind.startsWith("Hero") || kind == "Schedule" || kind == "OneUI") 330 else if (kind == "Clock") 250 else if (kind == "Hijri" || kind == "Gregorian") 90 else 110
@@ -221,6 +227,10 @@ object HomeWidgets {
                         try { m.updateAppWidget(id, view(c, kind, id, wd, ht, one)) } finally { osCap.remove() }
                     }
                 } catch (e: Exception) { android.util.Log.e("WathakkerHome", "Update failed: $kind", e) }
+                finally {
+                    pendingBitmaps.remove()
+                    for (bm in rendered) if (!bm.isRecycled) bm.recycle()
+                }
             }
         }
     }
@@ -228,12 +238,15 @@ object HomeWidgets {
     @JvmStatic fun lang(c: Context): String = c.getSharedPreferences("app_prefs", 0).getString("language", "ar") ?: "ar"
     @JvmStatic fun ar(c: Context): Boolean = lang(c).startsWith("ar")
     @JvmStatic fun rtl(c: Context): Boolean { val x = lang(c); return x.startsWith("ar") || x.startsWith("ur") }
+    private val assetFontCache = java.util.concurrent.ConcurrentHashMap<String, Typeface>()
+    @JvmStatic fun cachedAssetFont(c: Context, assetPath: String): Typeface =
+        assetFontCache.getOrPut(assetPath) { Typeface.createFromAsset(c.assets, assetPath) }
     @JvmStatic fun face(c: Context, bold: Boolean): Typeface = face(c, bold, rtl(c))
     @JvmStatic fun face(c: Context, bold: Boolean, rtl: Boolean): Typeface {
         if (!rtl) return Typeface.create(if (bold) "sans-serif" else "sans-serif-medium", if (bold) Typeface.BOLD else Typeface.NORMAL)
-        var t = if (bold) boldFace else regularFace
-        if (t == null) { t = Typeface.createFromAsset(c.assets, "homefonts/expoarabic_" + (if (bold) "semibold" else "medium") + ".ttf"); if (bold) boldFace = t else regularFace = t }
-        return t!!
+        val t = cachedAssetFont(c, "homefonts/expoarabic_" + (if (bold) "semibold" else "medium") + ".ttf")
+        if (bold) boldFace = t else regularFace = t
+        return t
     }
     private fun fitSizeBounds(s: String, f: Typeface, startPx: Float, minPx: Float, maxWidthPx: Float, layoutWidthPx: Int, checkSingleLine: Boolean, align: Layout.Alignment, d: Float): Float {
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
@@ -373,8 +386,33 @@ object HomeWidgets {
         val autoCol = if (isLight(bgColor(c, id))) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
         return intArrayOf(autoCol, autoCol)
     }
-    @JvmField var wpId = -9
-    @JvmField var wpBlur: Bitmap? = null
+    private val trimRegistered = java.util.concurrent.atomic.AtomicBoolean(false)
+    @JvmStatic fun ensureTrimRegistered(c: Context) {
+        if (!trimRegistered.compareAndSet(false, true)) return
+        val app = c.applicationContext
+        app.registerComponentCallbacks(object : android.content.ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+                    LockWidgets.widgetExecutor.execute { clearCaches() }
+                }
+            }
+            override fun onConfigurationChanged(newConfig: Configuration) {}
+            override fun onLowMemory() {
+                LockWidgets.widgetExecutor.execute { clearCaches() }
+            }
+        })
+    }
+    private fun recycleDistinct(target: Bitmap?, keep1: Bitmap? = null, keep2: Bitmap? = null) {
+        if (target != null && target !== keep1 && target !== keep2 && !target.isRecycled) target.recycle()
+    }
+    @JvmStatic fun clearCaches() {
+        val mesh = wpMesh; val real = wpReal; val light = wpLight
+        wpMesh = null; wpReal = null; wpLight = null
+        wpMeshId = -2; wpRealId = -2; wpLightId = -2
+        recycleDistinct(mesh)
+        recycleDistinct(real, mesh)
+        recycleDistinct(light, mesh, real)
+    }
     @JvmStatic fun nightMode(c: Context): Boolean = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     /** Translucent tint laid over the blurred wallpaper so text stays readable: dark smoke at night, milky white by day. */
     @JvmStatic fun blendOver(base: Int, tint: Int): Int {
@@ -394,7 +432,10 @@ object HomeWidgets {
      *  does not have. Null clears the override so production state is untouched. Never called from
      *  release UI code. */
     @JvmStatic fun debugOverrideMeshForReview(c: Context, mesh: Bitmap?) {
+        val oldMesh = wpMesh; val oldLight = wpLight
         wpMesh = mesh; wpLight = null; wpLightId = -2
+        recycleDistinct(oldMesh, wpReal, mesh)
+        recycleDistinct(oldLight, wpReal, mesh)
         if (mesh == null) { wpMeshId = -2; return }
         try { wpMeshId = android.app.WallpaperManager.getInstance(c).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { wpMeshId = -1 }
     }
@@ -408,8 +449,8 @@ object HomeWidgets {
     @JvmStatic fun wallBlur(c: Context, real: Boolean): Bitmap? {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
-        if (real && wpReal != null && id == wpRealId) return wpReal
-        if (!real && wpMesh != null && id == wpMeshId) return wpMesh
+        if (real && wpReal != null && !wpReal!!.isRecycled && id == wpRealId) return wpReal
+        if (!real && wpMesh != null && !wpMesh!!.isRecycled && id == wpMeshId) return wpMesh
         var small: Bitmap? = null
         var fromImage = false
         // 1) the real wallpaper, when asked for and the system lets this app read it
@@ -421,13 +462,13 @@ object HomeWidgets {
                 if (d != null) {
                     var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }
                     val sw = 48; val sh = Math.max(1, 48 * h / w)
-                    full = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+                    full = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565)
                     val cv = Canvas(full); d.setBounds(0, 0, sw, sh); d.draw(cv)
                 } else why += "getDrawable=null;"
             } catch (t: Throwable) { why += "getDrawable:$t"; full = null }
             if (full == null) try {
                 wm.getWallpaperFile(android.app.WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
-                    val o = android.graphics.BitmapFactory.Options(); o.inSampleSize = 8
+                    val o = android.graphics.BitmapFactory.Options(); o.inSampleSize = 8; o.inPreferredConfig = Bitmap.Config.RGB_565
                     val b = android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor, null, o)
                     if (b != null) {
                         val sw = 48; val sh = Math.max(1, 48 * b.height / b.width)
@@ -442,7 +483,11 @@ object HomeWidgets {
         if (small == null && real) {
             android.util.Log.i("WallBlur", "real image unavailable: $why")
             val mesh = wallBlur(c, false)
-            if (mesh != null) { wpReal = mesh; wpRealId = id }
+            if (mesh != null) {
+                val old = wpReal
+                wpReal = mesh; wpRealId = id
+                recycleDistinct(old, wpMesh, mesh)
+            }
             return mesh
         }
         if (small == null) {
@@ -453,7 +498,7 @@ object HomeWidgets {
                     if (wc != null) { c1 = wc.primaryColor.toArgb(); c2 = if (wc.secondaryColor != null) wc.secondaryColor!!.toArgb() else c1; c3 = if (wc.tertiaryColor != null) wc.tertiaryColor!!.toArgb() else c2 }
                 }
                 val sw = 48; val sh = 32
-                small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+                small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565)
                 val cv = Canvas(small); cv.drawColor(0xFF000000.toInt() or c1)
                 val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
                 p.shader = android.graphics.RadialGradient(sw * .12f, sh * .15f, sw * .62f, 0xFF000000.toInt() or c2, c2 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
@@ -463,7 +508,15 @@ object HomeWidgets {
         // heavy blur: two box passes over the tiny bitmap, then it is scaled up at draw time
         boxBlur(small, 3); boxBlur(small, 3)
         android.util.Log.i("WallBlur", "real=$real source=" + (if (fromImage) "wallpaper-image" else "wallpaper-colours"))
-        if (fromImage) { wpReal = small; wpRealId = id } else if (!real) { wpMesh = small; wpMeshId = id }
+        if (fromImage) {
+            val old = wpReal
+            wpReal = small; wpRealId = id
+            recycleDistinct(old, wpMesh, small)
+        } else if (!real) {
+            val old = wpMesh
+            wpMesh = small; wpMeshId = id
+            recycleDistinct(old, wpReal, small)
+        }
         return small
     }
     @JvmField var wpLight: Bitmap? = null
@@ -472,41 +525,77 @@ object HomeWidgets {
     @JvmStatic fun lightWallBlur(c: Context): Bitmap? {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
-        if (wpLight != null && id == wpLightId) return wpLight
+        if (wpLight != null && !wpLight!!.isRecycled && id == wpLightId) return wpLight
         var small: Bitmap? = null
-        try { val d = wm.drawable; if (d != null) { var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }; val sw = 96; val sh = Math.max(1, 96 * h / w); small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888); val cv = Canvas(small); d.setBounds(0, 0, sw, sh); d.draw(cv) } } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaper drawable failed", t) }
+        try { val d = wm.drawable; if (d != null) { var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }; val sw = 96; val sh = Math.max(1, 96 * h / w); small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565); val cv = Canvas(small); d.setBounds(0, 0, sw, sh); d.draw(cv) } } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaper drawable failed", t) }
         if (small == null) { val m = wallBlur(c, false) ?: return null; small = Bitmap.createScaledBitmap(m, 96, 64, true) }
         boxBlur(small, 2)
+        val old = wpLight
         wpLight = small; wpLightId = id
+        recycleDistinct(old, wpMesh, wpReal)
         return small
+    }
+    private fun drawCenterCrop(cv: Canvas, src: Bitmap, w: Float, h: Float, rad: Float) {
+        if (src.isRecycled) return
+        val sc = Math.max(w / src.width, h / src.height)
+        val dw = src.width * sc; val dh = src.height * sc
+        val dst = RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f)
+        val clip = android.graphics.Path()
+        clip.addRoundRect(RectF(0f, 0f, w, h), rad, rad, android.graphics.Path.Direction.CW)
+        cv.save()
+        cv.clipPath(clip)
+        cv.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+        cv.restore()
     }
     @JvmStatic fun protoGlass(c: Context, cv: Canvas, blur: Boolean, w: Float, h: Float, rad: Float) {
         val night = nightMode(c)
-        if (blur) { val wb = lightWallBlur(c); if (wb != null) { val scaled = centerCrop(wb, Math.max(1, w.toInt()), Math.max(1, h.toInt())); val bp = Paint(Paint.ANTI_ALIAS_FLAG); bp.shader = android.graphics.BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); cv.drawRoundRect(RectF(0f, 0f, w, h), rad, rad, bp) } }
+        if (blur) { val wb = lightWallBlur(c); if (wb != null) drawCenterCrop(cv, wb, w, h, rad) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = if (night) 0x90141A22.toInt() else 0x99F2F2F7.toInt(); cv.drawRoundRect(RectF(0f, 0f, w, h), rad, rad, p)
     }
+    /** Sliding-window O(w * h) separable box blur. */
     @JvmStatic fun boxBlur(b: Bitmap, r: Int) {
-        val w = b.width; val h = b.height; val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h); val out = IntArray(w * h)
-        for (y in 0 until h) for (x in 0 until w) {
-            var a = 0L; var rr = 0L; var g = 0L; var bb = 0L; var n = 0L
-            for (dx in -r..r) { val xx = x + dx; if (xx < 0 || xx >= w) continue; val p = px[y * w + xx]; a += (p ushr 24).toLong(); rr += ((p shr 16) and 255).toLong(); g += ((p shr 8) and 255).toLong(); bb += (p and 255).toLong(); n++ }
-            out[y * w + x] = ((a / n shl 24) or (rr / n shl 16) or (g / n shl 8) or (bb / n)).toInt()
+        if (r <= 0) return
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h)
+        val out = IntArray(w * h)
+        for (y in 0 until h) {
+            val row = y * w
+            var a = 0; var rr = 0; var g = 0; var bb = 0; var n = 0
+            val initEnd = Math.min(w - 1, r)
+            for (x in 0..initEnd) {
+                val p = px[row + x]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+            }
+            for (x in 0 until w) {
+                out[row + x] = ((a / n) shl 24) or ((rr / n) shl 16) or ((g / n) shl 8) or (bb / n)
+                val drop = x - r
+                if (drop >= 0) {
+                    val p = px[row + drop]; a -= p ushr 24; rr -= (p shr 16) and 255; g -= (p shr 8) and 255; bb -= p and 255; n--
+                }
+                val add = x + r + 1
+                if (add < w) {
+                    val p = px[row + add]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+                }
+            }
         }
-        for (y in 0 until h) for (x in 0 until w) {
-            var a = 0L; var rr = 0L; var g = 0L; var bb = 0L; var n = 0L
-            for (dy in -r..r) { val yy = y + dy; if (yy < 0 || yy >= h) continue; val p = out[yy * w + x]; a += (p ushr 24).toLong(); rr += ((p shr 16) and 255).toLong(); g += ((p shr 8) and 255).toLong(); bb += (p and 255).toLong(); n++ }
-            px[y * w + x] = ((a / n shl 24) or (rr / n shl 16) or (g / n shl 8) or (bb / n)).toInt()
+        for (x in 0 until w) {
+            var a = 0; var rr = 0; var g = 0; var bb = 0; var n = 0
+            val initEnd = Math.min(h - 1, r)
+            for (y in 0..initEnd) {
+                val p = out[y * w + x]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+            }
+            for (y in 0 until h) {
+                px[y * w + x] = ((a / n) shl 24) or ((rr / n) shl 16) or ((g / n) shl 8) or (bb / n)
+                val drop = y - r
+                if (drop >= 0) {
+                    val p = out[drop * w + x]; a -= p ushr 24; rr -= (p shr 16) and 255; g -= (p shr 8) and 255; bb -= p and 255; n--
+                }
+                val add = y + r + 1
+                if (add < h) {
+                    val p = out[add * w + x]; a += p ushr 24; rr += (p shr 16) and 255; g += (p shr 8) and 255; bb += p and 255; n++
+                }
+            }
         }
         b.setPixels(px, 0, w, 0, 0, w, h)
-    }
-    @JvmStatic fun centerCrop(src: Bitmap, w: Int, h: Int): Bitmap {
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(out)
-        val sc = Math.max(w.toFloat() / src.width, h.toFloat() / src.height)
-        val dw = src.width * sc; val dh = src.height * sc
-        val dst = android.graphics.RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f)
-        cv.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
-        return out
     }
     @JvmStatic fun avgColor(b: Bitmap): Int {
         val w = b.width; val h = b.height; var r = 0L; var g = 0L; var bb = 0L; var n = 0
@@ -566,14 +655,11 @@ object HomeWidgets {
         if ("protoGlass1" == bgKey || "protoGlass2" == bgKey) { protoGlass(c, cv, "protoGlass2" == bgKey, wd * d, ht * d, rad) }
         else if ("protoFrost1" == bgKey) {
             val m = wallBlur(c, false)
-            if (m != null) { val scaled = centerCrop(m, Math.max(1, (wd * d).toInt()), Math.max(1, (ht * d).toInt())); val bp = Paint(Paint.ANTI_ALIAS_FLAG); bp.shader = android.graphics.BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, bp) }
+            if (m != null) drawCenterCrop(cv, m, wd * d, ht * d, rad)
             val sp = Paint(Paint.ANTI_ALIAS_FLAG); sp.color = if (nightMode(c)) 0xB8141A22.toInt() else 0xB8F6F6F6.toInt(); cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, sp)
         }
         else if (wbm != null) {
-            val scaled = centerCrop(wbm, Math.max(1, (wd * d).toInt()), Math.max(1, (ht * d).toInt()))
-            val bp = Paint(Paint.ANTI_ALIAS_FLAG)
-            bp.shader = android.graphics.BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-            cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, bp)
+            drawCenterCrop(cv, wbm, wd * d, ht * d, rad)
             val sp = Paint(Paint.ANTI_ALIAS_FLAG); sp.color = if (nightMode(c)) 0xB8141A22.toInt() else 0xB8F6F6F6.toInt(); cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, sp)/*3.3.3: adopted frosted 2 (user pick 2026-10-23) - uniform milk scrim, no sheen/grain*/
         } else { p.color = bg; cv.drawRoundRect(RectF(0f, 0f, wd * d, ht * d), rad, rad, p) }
         // His call (build 53): no border on the glass widget background either - frosted fill only.
