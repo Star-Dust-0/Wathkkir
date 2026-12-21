@@ -12,8 +12,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 24
     targetSdk = 36
-    versionCode = 95
-    versionName = "4.1.2"
+    versionCode = 104200
+    versionName = "4.2.0"
   }
 
   signingConfigs {
@@ -52,7 +52,7 @@ ksp {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-  options.compilerArgs.addAll(listOf("-Xmaxerrs", "200000", "-Xmaxwarns", "50", "-Xlint:none"))
+  options.compilerArgs.addAll(listOf("-Xmaxerrs", "200000", "-Xmaxwarns", "50"))
 }
 
 dependencies {

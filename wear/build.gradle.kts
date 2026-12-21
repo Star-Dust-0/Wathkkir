@@ -11,8 +11,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 30
     targetSdk = 36
-    versionCode = 78
-    versionName = "2.0.1"
+    versionCode = 202100
+    versionName = "2.1.0"
   }
 
   signingConfigs {
@@ -22,6 +22,18 @@ android {
       keyAlias = "androiddebugkey"
       keyPassword = "android"
     }
+    val relPath = System.getenv("WATHKKIR_RELEASE_KEYSTORE") ?: providers.gradleProperty("WATHKKIR_RELEASE_KEYSTORE").orNull
+    val relStorePass = System.getenv("WATHKKIR_STORE_PASSWORD") ?: providers.gradleProperty("WATHKKIR_STORE_PASSWORD").orNull
+    val relAlias = System.getenv("WATHKKIR_KEY_ALIAS") ?: providers.gradleProperty("WATHKKIR_KEY_ALIAS").orNull
+    val relKeyPass = System.getenv("WATHKKIR_KEY_PASSWORD") ?: providers.gradleProperty("WATHKKIR_KEY_PASSWORD").orNull
+    if (!relPath.isNullOrBlank() && !relStorePass.isNullOrBlank() && !relAlias.isNullOrBlank() && !relKeyPass.isNullOrBlank()) {
+      create("releaseConfig") {
+        storeFile = file(relPath)
+        storePassword = relStorePass
+        keyAlias = relAlias
+        keyPassword = relKeyPass
+      }
+    }
   }
 
   buildTypes {
@@ -29,7 +41,7 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("debugConfig")
+      signingConfig = signingConfigs.findByName("releaseConfig")
     }
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
   }
@@ -37,16 +49,15 @@ android {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
-  lint { abortOnError = false }
+  buildFeatures {
+    buildConfig = true
+  }
+  lint { abortOnError = true }
 }
 
 // Print each unit test as it runs, so a green CI run shows which tests executed.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
   testLogging { events("passed", "failed", "skipped") }
-}
-
-tasks.withType<JavaCompile>().configureEach {
-  options.compilerArgs.addAll(listOf("-Xlint:none"))
 }
 
 dependencies {
