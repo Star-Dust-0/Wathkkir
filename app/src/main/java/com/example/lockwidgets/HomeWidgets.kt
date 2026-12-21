@@ -43,7 +43,7 @@ object HomeWidgets {
     @JvmStatic fun ovBegin() { ovSemi.remove(); ovLong.remove(); ovWanted.set(true); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
     @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long) { ovArm(iqama, at, now, mmss(at - now)) }
     @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long, token: String?) {
-        if (android.os.Build.VERSION.SDK_INT >= 24 && at > now && token != null && ovWanted.get() != null) {
+        if (iqama && android.os.Build.VERSION.SDK_INT >= 24 && at > now && token != null && ovWanted.get() != null) {
             ovToken.set(token)
             ovLong.set((at - now) >= 3_600_000L)
             ovBase.set(android.os.SystemClock.elapsedRealtime() + (at - System.currentTimeMillis()))
@@ -625,8 +625,7 @@ object HomeWidgets {
         if (kind == "OneUI") {
             try {
                 var os = batchState.get(); if (os == null) os = state(c)
-                val mins = Math.max(0, (os.at - os.now) / 60000)
-                ovArm(os.iqama, os.at, os.now, if (os.iqama) mmss(os.at - os.now) else durText(mins, os.code))
+                ovArm(os.iqama, os.at, os.now)
                 return OneUIWidget.render(c, os, wd, ht, id)
             }
             catch (e: Exception) { android.util.Log.e("WathakkerHome", "OneUI render failed", e) }
@@ -665,13 +664,7 @@ object HomeWidgets {
         try {
             var s = batchState.get(); if (s == null) s = state(c)
             val mins = Math.max(0, (s.at - s.now) / 60000)
-            val sec = Math.max(0, (s.at - s.now) / 1000)
-            val ovTok = when (kind) {
-                "Hero", "NextPrayer", "Pill" -> if (s.iqama) mmss(s.at - s.now) else durText(mins, s.code)
-                "Clock" -> if (s.iqama) String.format(Locale.ENGLISH, "%02d:%02d", sec / 60, sec % 60) else String.format(Locale.ENGLISH, "%02d:%02d", sec / 3600, sec / 60 % 60)
-                else -> null
-            }
-            ovArm(s.iqama, s.at, s.now, ovTok)
+            ovArm(s.iqama, s.at, s.now)
             med = face(c, false, s.rtl); semi = face(c, true, s.rtl)
             val pad = Math.min(18f, wd * .06f); val ww = wd - 2 * pad
             val progress = (s.now - s.prev) / Math.max(1, s.at - s.prev).toFloat()
