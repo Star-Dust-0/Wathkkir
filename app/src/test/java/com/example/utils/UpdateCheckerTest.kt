@@ -52,8 +52,11 @@ class UpdateCheckerTest {
 
     @Test
     fun onlyGithubHttpsLinksAreDownloaded() {
-        assertTrue(UpdateChecker.safeUrl("https://github.com/a/b/c.apk"))
+        assertFalse(UpdateChecker.safeUrl("https://github.com/a/b/c.apk"))
+        assertTrue(UpdateChecker.safeUrl("https://github.com/Star-Dust-0/Wathkkir/releases/download/release-12.12.2026/Wathkkir-phone-4.2.0.apk"))
+        assertTrue(UpdateChecker.safeUrl("https://objects.githubusercontent.com/github-production-release-asset/123"))
         assertTrue(UpdateChecker.safeUrl("https://release-assets.githubusercontent.com/x"))
+        assertFalse(UpdateChecker.safeUrl("https://raw.githubusercontent.com/Star-Dust-0/Wathkkir/main/a.apk"))
         assertFalse(UpdateChecker.safeUrl("http://github.com/a.apk"))
         assertFalse(UpdateChecker.safeUrl("https://evil.example/github.com"))
         assertFalse(UpdateChecker.safeUrl("https://githubusercontent.com.evil.example/x"))
