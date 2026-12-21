@@ -10,7 +10,7 @@ on:
       phase:
         description: 'Verification phase to run (phase1, phase2, phase3)'
         required: false
-        default: 'phase1'
+        default: 'phase2'
 permissions:
   contents: read
 jobs:
@@ -52,7 +52,7 @@ jobs:
           fi
       - name: Run phase verification
         env:
-          PHASE: ${{ inputs.phase || 'phase1' }}
+          PHASE: ${{ inputs.phase || 'phase2' }}
         run: |
           set -o pipefail
           GRADLE_ARGS=(--no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true")
