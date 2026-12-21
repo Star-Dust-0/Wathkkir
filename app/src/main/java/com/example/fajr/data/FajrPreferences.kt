@@ -368,8 +368,7 @@ class FajrPreferences(context: Context) {
                         SharedPreferencesMigration(
                             context = appCtx,
                             sharedPreferencesName = LEGACY_PREFS,
-                            keysToMigrate = MIGRATED_KEYS,
-                            deleteEmptyPreferences = false
+                            keysToMigrate = MIGRATED_KEYS
                         ),
                         FloatCoordsToDoubleMigration
                     ),

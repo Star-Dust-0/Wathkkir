@@ -34,7 +34,7 @@ enum class Lang(val code: String, val nativeName: String, val rtl: Boolean) {
     }
 }
 
-/** String keys backed directly by Android string resources (values-*/strings.xml). */
+/** String keys backed directly by Android string resources (values-<lang>/strings.xml). */
 enum class S(@StringRes val resId: Int) {
     PrayerTab(R.string.s_prayer_tab),
     AzkarTab(R.string.s_azkar_tab),
