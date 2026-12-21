@@ -449,39 +449,8 @@ object HomeWidgets {
     @JvmStatic fun wallBlur(c: Context, real: Boolean): Bitmap? {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
-        if (real && wpReal != null && !wpReal!!.isRecycled && id == wpRealId) return wpReal
-        if (!real && wpMesh != null && !wpMesh!!.isRecycled && id == wpMeshId) return wpMesh
-        var small: Bitmap? = null
-        var fromImage = false
-        // 1) the real wallpaper, when asked for and the system lets this app read it
-        var why = ""
-        if (real && android.os.Build.VERSION.SDK_INT < 33) {
-            var full: Bitmap? = null
-            try {
-                val d = wm.drawable
-                if (d != null) {
-                    var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }
-                    val sw = 48; val sh = Math.max(1, 48 * h / w)
-                    full = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565)
-                    val cv = Canvas(full); d.setBounds(0, 0, sw, sh); d.draw(cv)
-                } else why += "getDrawable=null;"
-            } catch (t: Throwable) { why += "getDrawable:$t"; full = null }
-            if (full == null) try {
-                wm.getWallpaperFile(android.app.WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
-                    val o = android.graphics.BitmapFactory.Options(); o.inSampleSize = 8; o.inPreferredConfig = Bitmap.Config.RGB_565
-                    val b = android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor, null, o)
-                    if (b != null) {
-                        val sw = 48; val sh = Math.max(1, 48 * b.height / b.width)
-                        full = Bitmap.createScaledBitmap(b, sw, sh, true)
-                        if (full !== b) b.recycle()
-                    } else why += "decode=null;"
-                } ?: run { why += "file=null;" }
-            } catch (t: Throwable) { why += "getWallpaperFile:$t" }
-            if (full != null) { small = full; fromImage = true }
-        }
-        // 2) no wallpaper access (Android 13+ without storage permission): paint soft blobs from the wallpaper's own colours
-        if (small == null && real) {
-            android.util.Log.i("WallBlur", "real image unavailable: $why")
+        if (real) {
+            if (wpReal != null && !wpReal!!.isRecycled && id == wpRealId) return wpReal
             val mesh = wallBlur(c, false)
             if (mesh != null) {
                 val old = wpReal
@@ -490,33 +459,27 @@ object HomeWidgets {
             }
             return mesh
         }
-        if (small == null) {
-            try {
-                var c1 = 0xFF5B6FA6.toInt(); var c2 = 0xFF8E6BB0.toInt(); var c3 = 0xFF4FA0C0.toInt()
-                if (android.os.Build.VERSION.SDK_INT >= 27) {
-                    val wc = wm.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
-                    if (wc != null) { c1 = wc.primaryColor.toArgb(); c2 = if (wc.secondaryColor != null) wc.secondaryColor!!.toArgb() else c1; c3 = if (wc.tertiaryColor != null) wc.tertiaryColor!!.toArgb() else c2 }
-                }
-                val sw = 48; val sh = 32
-                small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565)
-                val cv = Canvas(small); cv.drawColor(0xFF000000.toInt() or c1)
-                val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-                p.shader = android.graphics.RadialGradient(sw * .12f, sh * .15f, sw * .62f, 0xFF000000.toInt() or c2, c2 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
-                p.shader = android.graphics.RadialGradient(sw * .88f, sh * .9f, sw * .6f, 0xFF000000.toInt() or c3, c3 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
-            } catch (t: Throwable) { return null }
-        }
+        if (wpMesh != null && !wpMesh!!.isRecycled && id == wpMeshId) return wpMesh
+        val small: Bitmap
+        try {
+            var c1 = 0xFF5B6FA6.toInt(); var c2 = 0xFF8E6BB0.toInt(); var c3 = 0xFF4FA0C0.toInt()
+            if (android.os.Build.VERSION.SDK_INT >= 27) {
+                val wc = wm.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
+                if (wc != null) { c1 = wc.primaryColor.toArgb(); c2 = if (wc.secondaryColor != null) wc.secondaryColor!!.toArgb() else c1; c3 = if (wc.tertiaryColor != null) wc.tertiaryColor!!.toArgb() else c2 }
+            }
+            val sw = 48; val sh = 32
+            small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565)
+            val cv = Canvas(small); cv.drawColor(0xFF000000.toInt() or c1)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.shader = android.graphics.RadialGradient(sw * .12f, sh * .15f, sw * .62f, 0xFF000000.toInt() or c2, c2 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
+            p.shader = android.graphics.RadialGradient(sw * .88f, sh * .9f, sw * .6f, 0xFF000000.toInt() or c3, c3 and 0xFFFFFF, Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, sw.toFloat(), sh.toFloat(), p)
+        } catch (t: Throwable) { return null }
         // heavy blur: two box passes over the tiny bitmap, then it is scaled up at draw time
         boxBlur(small, 3); boxBlur(small, 3)
-        android.util.Log.i("WallBlur", "real=$real source=" + (if (fromImage) "wallpaper-image" else "wallpaper-colours"))
-        if (fromImage) {
-            val old = wpReal
-            wpReal = small; wpRealId = id
-            recycleDistinct(old, wpMesh, small)
-        } else if (!real) {
-            val old = wpMesh
-            wpMesh = small; wpMeshId = id
-            recycleDistinct(old, wpReal, small)
-        }
+        android.util.Log.i("WallBlur", "real=false source=wallpaper-colours")
+        val old = wpMesh
+        wpMesh = small; wpMeshId = id
+        recycleDistinct(old, wpReal, small)
         return small
     }
     @JvmField var wpLight: Bitmap? = null
@@ -526,9 +489,8 @@ object HomeWidgets {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
         if (wpLight != null && !wpLight!!.isRecycled && id == wpLightId) return wpLight
-        var small: Bitmap? = null
-        if (android.os.Build.VERSION.SDK_INT < 33) try { val d = wm.drawable; if (d != null) { var w = d.intrinsicWidth; var h = d.intrinsicHeight; if (w <= 0 || h <= 0) { w = 720; h = 1280 }; val sw = 96; val sh = Math.max(1, 96 * h / w); small = Bitmap.createBitmap(sw, sh, Bitmap.Config.RGB_565); val cv = Canvas(small); d.setBounds(0, 0, sw, sh); d.draw(cv) } } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaper drawable failed", t) }
-        if (small == null) { val m = wallBlur(c, false) ?: return null; small = Bitmap.createScaledBitmap(m, 96, 64, true) }
+        val m = wallBlur(c, false) ?: return null
+        val small = Bitmap.createScaledBitmap(m, 96, 64, true)
         boxBlur(small, 2)
         val old = wpLight
         wpLight = small; wpLightId = id
