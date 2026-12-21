@@ -61,11 +61,14 @@ dependencies {
   implementation("androidx.wear.tiles:tiles:1.4.1")
   implementation("androidx.wear.protolayout:protolayout:1.3.0")
   implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
+  implementation("androidx.wear:wear:1.3.0")
   implementation("androidx.wear:wear-remote-interactions:1.1.0")
-  implementation("com.google.guava:guava:33.3.1-android")
+  implementation("androidx.concurrent:concurrent-futures:1.2.0")
+  implementation(libs.androidx.lifecycle.runtime.ktx)
+  implementation(libs.androidx.lifecycle.runtime.compose)
   implementation("com.google.android.gms:play-services-wearable:19.0.0")
-  implementation("androidx.wear.tiles:tiles-renderer:1.4.1")
-  implementation("androidx.wear.watchface:watchface-complications-rendering:1.2.1")
+  debugImplementation("androidx.wear.tiles:tiles-renderer:1.4.1")
+  debugImplementation("androidx.wear.watchface:watchface-complications-rendering:1.2.1")
   // 4.0: the iqama sync parser is unit-tested in CI (:wear:testDebugUnitTest).
   testImplementation(libs.junit)
 }

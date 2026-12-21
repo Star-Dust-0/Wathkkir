@@ -13,11 +13,14 @@ import androidx.compose.ui.text.font.FontWeight
  *  live per-option preview). Applies to the watch app screens. The tile can only take size/bold (the
  *  platform forbids custom typefaces inside tiles); complications are fully system-rendered. */
 object WFonts {
-    class Choice(val id: String, val ar: String, val en: String, val family: FontFamily?) {
+    class Choice(val id: String, val ar: String, val en: String, private val provider: (() -> FontFamily)?) {
         val label get() = T(ar, en)
+        val family: FontFamily? by lazy { provider?.invoke() }
     }
 
-    private fun fam(vararg pairs: Pair<Int, FontWeight>) = FontFamily(pairs.map { Font(it.first, it.second) })
+    private fun fam(vararg pairs: Pair<Int, FontWeight>): () -> FontFamily = {
+        FontFamily(pairs.map { Font(it.first, it.second) })
+    }
 
     val choices = listOf(
         // Same name = same font as the phone (his 18:40 order): "خط التطبيق" is Tajawal like the phone.

@@ -57,11 +57,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -69,7 +70,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate as rotateScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -83,14 +83,20 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
 import androidx.wear.compose.foundation.SwipeToDismissValue
 import androidx.wear.compose.foundation.edgeSwipeToDismiss
 import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
 import androidx.wear.remote.interactions.RemoteActivityHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
-import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -107,39 +113,98 @@ fun tx(size: Float, color: Color = Color.White, bold: Boolean = false, align: Te
     TextStyle(fontFamily = WFonts.cur.family, fontSize = (size * WFonts.scale).sp, color = color, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align)
 
 class MainActivity : ComponentActivity() {
+    private var isAmbient by mutableStateOf(false)
+    private var ambientNow by mutableLongStateOf(System.currentTimeMillis())
+    private var startPage by mutableIntStateOf(0)
+    private var startSub by mutableIntStateOf(0)
+    private var intentSeq by mutableIntStateOf(0)
+
+    private val ambientObserver = AmbientLifecycleObserver(
+        this,
+        object : AmbientLifecycleObserver.AmbientLifecycleCallback {
+            override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
+                isAmbient = true
+                ambientNow = System.currentTimeMillis()
+            }
+
+            override fun onExitAmbient() {
+                isAmbient = false
+                ambientNow = System.currentTimeMillis()
+            }
+
+            override fun onUpdateAmbient() {
+                ambientNow = System.currentTimeMillis()
+            }
+        }
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(ambientObserver)
         LocationSync.refresh(this)
         Settings.load(this)
         Adhan.schedule(this)
-        if (intent.hasExtra("pat")) starPattern = intent.getIntExtra("pat", 1)
-        if (intent.hasExtra("adhan_test")) Adhan.testIn(this, intent.getIntExtra("adhan_test", 15))
-        if (intent.hasExtra("lang")) Loc.save(this, intent.getIntExtra("lang", 0))
-        if (intent.hasExtra("theme")) Settings.saveTheme(this, intent.getIntExtra("theme", 0))
+        applyIntentExtras(intent)
         val prefs = getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("perm_asked", false) && !intent.hasExtra("page")) {
             prefs.edit().putBoolean("perm_asked", true).apply()
             registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { }
                 .launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.POST_NOTIFICATIONS))
         }
-        val page = intent.getIntExtra("page", 0)
-        val sub = intent.getIntExtra("sub", 0)
-        setContent { WearApp(page, sub) }
+        startPage = intent.getIntExtra("page", 0)
+        startSub = intent.getIntExtra("sub", 0)
+        setContent { WearApp(startPage, startSub, intentSeq, isAmbient, ambientNow) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        recreate()
+        applyIntentExtras(intent)
+        startPage = intent.getIntExtra("page", 0)
+        startSub = intent.getIntExtra("sub", 0)
+        intentSeq++
+    }
+
+    private fun applyIntentExtras(intent: Intent) {
+        if (intent.hasExtra("pat")) starPattern = intent.getIntExtra("pat", 1)
+        if (intent.hasExtra("adhan_test")) Adhan.testIn(this, intent.getIntExtra("adhan_test", 15))
+        if (intent.hasExtra("lang")) Loc.save(this, intent.getIntExtra("lang", 0))
+        if (intent.hasExtra("theme")) Settings.saveTheme(this, intent.getIntExtra("theme", 0))
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalWearFoundationApi::class)
 @Composable
-fun WearApp(startPage: Int, startSub: Int = 0) {
+fun WearApp(
+    startPage: Int,
+    startSub: Int = 0,
+    intentSeq: Int = 0,
+    isAmbient: Boolean = false,
+    ambientNow: Long = 0L
+) {
     val ctx = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isResumed by remember { mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, _ ->
+            isResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
+    LaunchedEffect(ambientNow) { if (ambientNow > 0L) now = ambientNow }
+    LaunchedEffect(lifecycleOwner, isAmbient) {
+        if (!isAmbient) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    val cur = System.currentTimeMillis()
+                    now = cur
+                    delay((60_000L - (cur % 60_000L)).coerceAtLeast(100L))
+                }
+            }
+        }
+    }
     val state = remember(now / 20000) { Prayer.compute(ctx, now) }
     val appDir = if (langTick >= 0 && Loc.en) LayoutDirection.Ltr else LayoutDirection.Rtl
     CompositionLocalProvider(LocalLayoutDirection provides appDir) {
@@ -148,6 +213,12 @@ fun WearApp(startPage: Int, startSub: Int = 0) {
             val pager = rememberPagerState(initialPage = startPage) { 4 }
             val act = ctx as? android.app.Activity
             var settingsSub by remember { mutableIntStateOf(startSub) }
+            LaunchedEffect(intentSeq) {
+                if (intentSeq > 0) {
+                    pager.scrollToPage(startPage.coerceIn(0, 3))
+                    settingsSub = startSub
+                }
+            }
             val settingsListState = rememberScalingLazyListState(initialCenterItemIndex = 0, initialCenterItemScrollOffset = 0)
             // Fresh entry to the settings page opens at the top (19:44); returning from a
             // sub-screen restores the exact position (21:30) because the state survives above
@@ -194,7 +265,7 @@ fun WearApp(startPage: Int, startSub: Int = 0) {
                                 when (page) {
                                     0 -> MainPage(state, now, w)
                                     1 -> ListPage(state, w)
-                                    2 -> QiblaPage(w)
+                                    2 -> QiblaPage(w, active = pager.currentPage == 2 && isResumed && !isAmbient)
                                     else -> {
                                         // One UI Watch navigation: the sub-screen slides in from the right
                                         // while the root slides out left; returning mirrors it. The
@@ -273,45 +344,77 @@ private fun starOutline(cx: Float, cy: Float, n: Int, ro: Float, ri: Float): Pat
     p.close(); return p
 }
 
+private class StarStrokeCmd(val path: Path, val alpha: Float)
+private class StarCircleCmd(val cx: Float, val cy: Float, val r: Float, val alpha: Float)
+
 /** Regular square-grid Islamic star pattern that emerges from the bottom-left corner and fades out. */
 @Composable
 fun StarField(modifier: Modifier, pat: Int = starPattern, boost: Float = 1f) {
-    Canvas(modifier) {
-        val r = size.minDimension * 0.085f
-        val step = r * 2f
-        val maxD = hypot(size.width, size.height) * 0.95f
-        val sw = size.minDimension * 0.003f
-        if (pat >= 8) {
-            val ro = size.minDimension * 0.095f
-            val hex = pat == 9
-            val dx = if (hex) ro * 1.732f else ro * 2f
-            val dy = if (hex) ro * 1.5f else ro * 2f
-            val c0 = (size.width / dx).toInt() + 3; val r0 = (size.height / dy).toInt() + 3
-            for (row in 0..r0) for (col in 0..c0) {
-                val cx = col * dx + (if (hex && row % 2 == 1) dx / 2 else if (!hex && row % 2 == 1 && pat == 11) dx / 2 else 0f)
-                val cy = size.height - row * dy
-                val al = (0.30f * boost * (1f - hypot(cx, size.height - cy) / maxD).coerceIn(0f, 1f)).coerceAtMost(1f)
-                if (al < 0.01f) continue
-                val col1 = Color.White.copy(alpha = al)
-                when (pat) {
-                    8 -> { drawPath(starOutline(cx, cy, 8, ro, ro * 0.7654f), col1, style = Stroke(width = sw)); drawPath(diamondPath(cx + dx / 2, cy - dy / 2, ro * 0.30f), col1, style = Stroke(width = sw)) }
-                    9 -> { drawPath(starOutline(cx, cy, 6, ro * 0.98f, ro * 0.577f), col1, style = Stroke(width = sw)); drawCircle(col1, ro * 0.16f, Offset(cx, cy), style = Stroke(width = sw)) }
-                    10 -> { drawPath(starOutline(cx, cy, 8, ro, ro * 0.541f), col1, style = Stroke(width = sw)); drawPath(starOutline(cx, cy, 8, ro * 0.5f, ro * 0.27f), col1.copy(alpha = al * 0.7f), style = Stroke(width = sw)) }
-                    else -> { drawPath(starOutline(cx, cy, 12, ro, ro * 0.5176f), col1, style = Stroke(width = sw)); drawCircle(col1, ro * 0.22f, Offset(cx, cy), style = Stroke(width = sw)); drawCircle(col1.copy(alpha = al * 0.6f), ro * 0.62f, Offset(cx, cy), style = Stroke(width = sw)) }
+    val curPat by rememberUpdatedState(pat)
+    val curBoost by rememberUpdatedState(boost)
+    Spacer(
+        modifier.drawWithCache {
+            val activePat = curPat
+            val activeBoost = curBoost
+            val r = size.minDimension * 0.085f
+            val step = r * 2f
+            val maxD = hypot(size.width, size.height) * 0.95f
+            val sw = size.minDimension * 0.003f
+            val stroke = Stroke(width = sw)
+            val strokes = ArrayList<StarStrokeCmd>()
+            val circles = ArrayList<StarCircleCmd>()
+            if (activePat >= 8) {
+                val ro = size.minDimension * 0.095f
+                val hex = activePat == 9
+                val dx = if (hex) ro * 1.732f else ro * 2f
+                val dy = if (hex) ro * 1.5f else ro * 2f
+                val c0 = (size.width / dx).toInt() + 3; val r0 = (size.height / dy).toInt() + 3
+                for (row in 0..r0) for (col in 0..c0) {
+                    val cx = col * dx + (if (hex && row % 2 == 1) dx / 2 else if (!hex && row % 2 == 1 && activePat == 11) dx / 2 else 0f)
+                    val cy = size.height - row * dy
+                    val al = (0.30f * activeBoost * (1f - hypot(cx, size.height - cy) / maxD).coerceIn(0f, 1f)).coerceAtMost(1f)
+                    if (al < 0.01f) continue
+                    when (activePat) {
+                        8 -> {
+                            strokes.add(StarStrokeCmd(starOutline(cx, cy, 8, ro, ro * 0.7654f), al))
+                            strokes.add(StarStrokeCmd(diamondPath(cx + dx / 2, cy - dy / 2, ro * 0.30f), al))
+                        }
+                        9 -> {
+                            strokes.add(StarStrokeCmd(starOutline(cx, cy, 6, ro * 0.98f, ro * 0.577f), al))
+                            circles.add(StarCircleCmd(cx, cy, ro * 0.16f, al))
+                        }
+                        10 -> {
+                            strokes.add(StarStrokeCmd(starOutline(cx, cy, 8, ro, ro * 0.541f), al))
+                            strokes.add(StarStrokeCmd(starOutline(cx, cy, 8, ro * 0.5f, ro * 0.27f), al * 0.7f))
+                        }
+                        else -> {
+                            strokes.add(StarStrokeCmd(starOutline(cx, cy, 12, ro, ro * 0.5176f), al))
+                            circles.add(StarCircleCmd(cx, cy, ro * 0.22f, al))
+                            circles.add(StarCircleCmd(cx, cy, ro * 0.62f, al * 0.6f))
+                        }
+                    }
+                }
+            } else {
+                val cols = (size.width / step).toInt() + 2; val rows = (size.height / step).toInt() + 2
+                for (row in 0..rows) for (col in 0..cols) {
+                    val cx = col * step; val cy = size.height - row * step
+                    val a = (1f - hypot(cx, size.height - cy) / maxD).coerceIn(0f, 1f)
+                    if (a > 0.03f) {
+                        val al = (0.34f * activeBoost * a).coerceAtMost(1f)
+                        strokes.add(StarStrokeCmd(starPath(cx, cy, r), al))
+                    }
                 }
             }
-            return@Canvas
-        }
-        val cols = (size.width / step).toInt() + 2; val rows = (size.height / step).toInt() + 2
-        for (row in 0..rows) for (col in 0..cols) {
-            val cx = col * step; val cy = size.height - row * step
-            val a = (1f - hypot(cx, size.height - cy) / maxD).coerceIn(0f, 1f)
-            if (a > 0.03f) {
-                val al = (0.34f * boost * a).coerceAtMost(1f)
-                drawPath(starPath(cx, cy, r), Color.White.copy(alpha = al), style = Stroke(width = sw))
+            onDrawBehind {
+                for (cmd in strokes) {
+                    drawPath(cmd.path, Color.White.copy(alpha = cmd.alpha), style = stroke)
+                }
+                for (cmd in circles) {
+                    drawCircle(Color.White.copy(alpha = cmd.alpha), cmd.r, Offset(cmd.cx, cmd.cy), style = stroke)
+                }
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -363,54 +466,80 @@ fun ListPage(s: PrayerState, w: Float) {
 }
 
 @Composable
-fun QiblaPage(w: Float) {
+fun QiblaPage(w: Float, active: Boolean = true) {
     val ctx = LocalContext.current
     var heading by remember { mutableFloatStateOf(0f) }
     val bearing = remember { Prayer.qiblaBearing(ctx) }
-    DisposableEffect(Unit) {
+    DisposableEffect(active) {
+        if (!active) return@DisposableEffect onDispose {}
         val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val r = FloatArray(9)
+        val o = FloatArray(3)
+        var lastHeading = -1f
         val l = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
-                val r = FloatArray(9); SensorManager.getRotationMatrixFromVector(r, e.values)
-                val o = FloatArray(3); SensorManager.getOrientation(r, o)
-                heading = ((Math.toDegrees(o[0].toDouble()) + 360.0) % 360.0).toFloat()
+                SensorManager.getRotationMatrixFromVector(r, e.values)
+                SensorManager.getOrientation(r, o)
+                val newHeading = ((Math.toDegrees(o[0].toDouble()) + 360.0) % 360.0).toFloat()
+                val rawDelta = abs(newHeading - lastHeading)
+                val delta = minOf(rawDelta, 360f - rawDelta)
+                if (lastHeading < 0f || delta >= 0.5f) {
+                    lastHeading = newHeading
+                    heading = newHeading
+                }
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
         if (sensor != null) sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sm.unregisterListener(l) }
     }
-    val needle = bearing - heading
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Text1(T("القبلة", "Qibla"), tx(w * 0.065f, Color(0xFFB9B9BE)), Modifier.align(Alignment.TopCenter).padding(top = (w * 0.085f).dp))
         Box(Modifier.align(Alignment.Center).padding(bottom = (w * 0.07f).dp).size((w * 0.54f).dp)) {
-            Canvas(Modifier.fillMaxSize()) {
-                val c = center
-                drawCircle(Color(0xFF2B2B2E), radius = size.minDimension / 2 - 2f, style = Stroke(width = size.minDimension * 0.008f))
-                rotateScope(needle, c) {
-                    val len = size.minDimension * 0.46f; val half = size.minDimension * 0.055f
-                    val tip = Path().apply { moveTo(c.x, c.y - len); lineTo(c.x + half, c.y); lineTo(c.x - half, c.y); close() }
-                    drawPath(tip, Gold)
-                    // Kaaba above the arrow tip: black cube with a gold band and door
-                    val k = size.minDimension * 0.034f; val ky = c.y - len - k * 1.15f
-                    val cube = Path().apply { moveTo(c.x - k, ky - k * 0.9f); lineTo(c.x + k, ky - k * 0.9f); lineTo(c.x + k, ky + k * 0.9f); lineTo(c.x - k, ky + k * 0.9f); close() }
-                    drawPath(cube, Color(0xFF141414)); drawPath(cube, Gold, style = Stroke(width = k * 0.14f))
-                    drawRect(Gold, Offset(c.x - k, ky - k * 0.45f), Size(k * 2f, k * 0.32f))
-                    drawRect(Gold, Offset(c.x - k * 0.55f, ky - k * 0.45f + k * 0.55f), Size(k * 0.3f, k * 0.62f))
-                    val tail = Path().apply { moveTo(c.x, c.y + len * 0.62f); lineTo(c.x + half, c.y); lineTo(c.x - half, c.y); close() }
-                    drawPath(tail, Color(0xFF3C3C40))
+            Spacer(
+                Modifier.fillMaxSize().drawWithCache {
+                    val ringRadius = size.minDimension / 2 - 2f
+                    val ringStroke = Stroke(width = size.minDimension * 0.008f)
+                    val hubRadius = size.minDimension * 0.045f
+                    val hubStroke = Stroke(width = size.minDimension * 0.016f)
+                    onDrawBehind {
+                        drawCircle(Color(0xFF2B2B2E), radius = ringRadius, style = ringStroke)
+                        drawCircle(Color.Black, radius = hubRadius)
+                        drawCircle(Gold, radius = hubRadius, style = hubStroke)
+                    }
                 }
-                drawCircle(Color.Black, radius = size.minDimension * 0.045f)
-                drawCircle(Gold, radius = size.minDimension * 0.045f, style = Stroke(width = size.minDimension * 0.016f))
-            }
+            )
+            Spacer(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { rotationZ = bearing - heading }
+                    .drawWithCache {
+                        val c = center
+                        val len = size.minDimension * 0.46f
+                        val half = size.minDimension * 0.055f
+                        val tip = Path().apply { moveTo(c.x, c.y - len); lineTo(c.x + half, c.y); lineTo(c.x - half, c.y); close() }
+                        val k = size.minDimension * 0.034f
+                        val ky = c.y - len - k * 1.15f
+                        val cube = Path().apply { moveTo(c.x - k, ky - k * 0.9f); lineTo(c.x + k, ky - k * 0.9f); lineTo(c.x + k, ky + k * 0.9f); lineTo(c.x - k, ky + k * 0.9f); close() }
+                        val cubeStroke = Stroke(width = k * 0.14f)
+                        val tail = Path().apply { moveTo(c.x, c.y + len * 0.62f); lineTo(c.x + half, c.y); lineTo(c.x - half, c.y); close() }
+                        onDrawBehind {
+                            drawPath(tip, Gold)
+                            drawPath(cube, Color(0xFF141414))
+                            drawPath(cube, Gold, style = cubeStroke)
+                            drawRect(Gold, Offset(c.x - k, ky - k * 0.45f), Size(k * 2f, k * 0.32f))
+                            drawRect(Gold, Offset(c.x - k * 0.55f, ky - k * 0.45f + k * 0.55f), Size(k * 0.3f, k * 0.62f))
+                            drawPath(tail, Color(0xFF3C3C40))
+                        }
+                    }
+            )
             val ls = tx(w * 0.062f, Color(0xFFD0D0D4), true)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Box(Modifier.fillMaxSize().rotate(-heading)) {
-                    Text1("N", tx(w * 0.07f, Gold, true), Modifier.align(Alignment.TopCenter).padding(top = (w * 0.035f).dp).rotate(heading))
-                    Text1("E", ls, Modifier.align(Alignment.CenterEnd).padding(end = (w * 0.04f).dp).rotate(heading))
-                    Text1("W", ls, Modifier.align(Alignment.CenterStart).padding(start = (w * 0.04f).dp).rotate(heading))
-                    Text1("S", ls, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.035f).dp).rotate(heading))
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = -heading }) {
+                    Text1("N", tx(w * 0.07f, Gold, true), Modifier.align(Alignment.TopCenter).padding(top = (w * 0.035f).dp).graphicsLayer { rotationZ = heading })
+                    Text1("E", ls, Modifier.align(Alignment.CenterEnd).padding(end = (w * 0.04f).dp).graphicsLayer { rotationZ = heading })
+                    Text1("W", ls, Modifier.align(Alignment.CenterStart).padding(start = (w * 0.04f).dp).graphicsLayer { rotationZ = heading })
+                    Text1("S", ls, Modifier.align(Alignment.BottomCenter).padding(bottom = (w * 0.035f).dp).graphicsLayer { rotationZ = heading })
                 }
             }
         }
@@ -474,7 +603,7 @@ private val density: Float get() = android.content.res.Resources.getSystem().dis
 
 fun openOnPhone(ctx: Context, report: (String) -> Unit) {
     try {
-        val helper = RemoteActivityHelper(ctx, Executors.newSingleThreadExecutor())
+        val helper = RemoteActivityHelper(ctx, Dispatchers.IO.asExecutor())
         val i = Intent(Intent.ACTION_VIEW).addCategory(Intent.CATEGORY_BROWSABLE).setData(Uri.parse("wathakker://open"))
         val f = helper.startRemoteActivity(i)
         f.addListener({
