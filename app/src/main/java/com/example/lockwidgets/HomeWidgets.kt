@@ -33,11 +33,23 @@ object HomeWidgets {
     @JvmField val ovToken = ThreadLocal<String?>()
     @JvmField val ovBase = ThreadLocal<Long?>()
     @JvmField val ovSemi = ThreadLocal<Boolean>()
+    @JvmField val ovLong = ThreadLocal<Boolean>()
     @JvmField val ovGeo = ThreadLocal<FloatArray?>()
     @JvmField val ovFmt = ThreadLocal<String?>()
 
-    @JvmStatic fun ovBegin() { ovSemi.remove(); ovWanted.set(true); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
-    @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long) { if (iqama && ovWanted.get() != null) { ovToken.set(mmss(at - now)); ovBase.set(android.os.SystemClock.elapsedRealtime() + (at - System.currentTimeMillis())) } }
+    @JvmStatic fun ovBegin() { ovSemi.remove(); ovLong.remove(); ovWanted.set(true); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
+    @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long) { ovArm(iqama, at, now, mmss(at - now)) }
+    @JvmStatic fun ovArm(iqama: Boolean, at: Long, now: Long, token: String?) {
+        if (android.os.Build.VERSION.SDK_INT >= 24 && at > now && token != null && ovWanted.get() != null) {
+            ovToken.set(token)
+            ovLong.set((at - now) >= 3_600_000L)
+            ovBase.set(android.os.SystemClock.elapsedRealtime() + (at - System.currentTimeMillis()))
+        } else {
+            ovToken.remove()
+            ovLong.remove()
+            ovBase.remove()
+        }
+    }
     @JvmStatic fun capture(s: String?, cx: Float, cy: Float, w: Float, size: Float, color: Int): Boolean = capture(s, cx, cy, w, size, color, -1)
     @JvmStatic fun capture(s: String?, cx: Float, cy: Float, w: Float, size: Float, color: Int, semi: Int): Boolean {
         val t = ovToken.get()
@@ -90,7 +102,7 @@ object HomeWidgets {
             v.setViewVisibility(box, android.view.View.VISIBLE); v.setViewVisibility(other, android.view.View.GONE); v.setViewVisibility(ch, android.view.View.VISIBLE)
             v.setViewPadding(box, left, top, right, 0); v.setTextViewTextSize(ch, android.util.TypedValue.COMPLEX_UNIT_PX, g[3]); v.setTextColor(ch, g[4].toInt()); v.setChronometerCountDown(ch, true); v.setChronometer(ch, base, f, true)
         } catch (e: Throwable) { android.util.Log.w("WathakkerHome", "overlay failed", e) }
-        finally { ovSemi.remove(); ovWanted.remove(); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
+        finally { ovSemi.remove(); ovLong.remove(); ovWanted.remove(); ovToken.remove(); ovBase.remove(); ovGeo.remove(); ovFmt.remove() }
     }
     @Volatile @JvmField var regularFace: Typeface? = null
     @Volatile @JvmField var boldFace: Typeface? = null
@@ -223,22 +235,42 @@ object HomeWidgets {
         if (t == null) { t = Typeface.createFromAsset(c.assets, "homefonts/expoarabic_" + (if (bold) "semibold" else "medium") + ".ttf"); if (bold) boldFace = t else regularFace = t }
         return t!!
     }
+    private fun fitSizeBounds(s: String, f: Typeface, startPx: Float, minPx: Float, maxWidthPx: Float, layoutWidthPx: Int, checkSingleLine: Boolean, align: Layout.Alignment, d: Float): Float {
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
+        p.typeface = f
+        val step = 0.25f * d
+        fun fits(sz: Float): Boolean {
+            p.textSize = sz
+            if (p.measureText(s) > maxWidthPx) return false
+            if (!checkSingleLine) return true
+            val l = StaticLayout.Builder.obtain(s, 0, s.length, p, layoutWidthPx)
+                .setAlignment(align)
+                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                .setIncludePad(false)
+                .setMaxLines(2)
+                .build()
+            return l.lineCount <= 1
+        }
+        if (startPx <= minPx || fits(startPx)) return startPx
+        var lo = minPx
+        var hi = startPx
+        while (hi - lo > step) {
+            val mid = (lo + hi) * 0.5f
+            if (fits(mid)) lo = mid else hi = mid
+        }
+        return lo
+    }
     @JvmStatic fun fitSize(str: String, f: Typeface, size: Float, width: Float, d: Float, mode: Int): Float {
         try {
             var s = str
-            val t = ovToken.get(); if (t != null) s = s.replace(t, "00:00")
+            val t = ovToken.get(); if (t != null) s = s.replace(t, if (ovLong.get() == true) "00:00:00" else "00:00")
             s = com.example.utils.Digits.forWidget(s as String?) ?: s
-            val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.textSize = size * d
-            if (mode == 0) {
-                while (p.measureText(s) > Math.max(1f, width - 2) * d && p.textSize > 6 * d) p.textSize = p.textSize - .25f * d
-                var l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setIncludePad(false).setMaxLines(2).build()
-                while (l.lineCount > 1 && p.textSize > 6 * d) { p.textSize = p.textSize - .25f * d; l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setIncludePad(false).setMaxLines(2).build() }
-            } else if (mode == 1) {
-                while (p.measureText(s) > width * d && p.textSize > 8 * d * Math.min(1f, size / 12f)) p.textSize = p.textSize - .5f * d
-            } else {
-                while (p.measureText(s) > width * d && p.textSize > 8 * d) p.textSize = p.textSize - .5f * d
+            val align = if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(s, 0, s.length)) Layout.Alignment.ALIGN_OPPOSITE else Layout.Alignment.ALIGN_NORMAL
+            return when (mode) {
+                0 -> fitSizeBounds(s, f, size * d, 6f * d, Math.max(1f, width - 2) * d, Math.max(1, (width * d).toInt()), true, align, d)
+                1 -> fitSizeBounds(s, f, size * d, 8f * d * Math.min(1f, size / 12f), width * d, Math.max(1, (width * d).toInt()), false, align, d)
+                else -> fitSizeBounds(s, f, size * d, 8f * d, width * d, Math.max(1, (width * d).toInt()), false, align, d)
             }
-            return p.textSize
         } catch (e: Throwable) { return size * d }
     }
     @JvmStatic fun text(cv: Canvas, str: String?, x: Float, y: Float, width: Float, size: Float, f: Typeface, color: Int, alignIn: Layout.Alignment, d: Float) {
@@ -246,12 +278,11 @@ object HomeWidgets {
         val tok = ovToken.get()
         if (tok != null && s != null && s.contains(tok) && capture(s, (x + width / 2) * d, y * d, width * d, fitSize(s, f, size, width, d, 0), color, if (f == boldFace || f.isBold) 1 else 0)) return
         s = (com.example.utils.Digits.forWidget(s as String?) ?: s) ?: ""
-        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.textSize = size * d; p.color = color
-        while (p.measureText(s) > Math.max(1f, width - 2) * d && p.textSize > 6 * d) p.textSize = p.textSize - .25f * d
         var align = alignIn
         if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(s, 0, s.length)) { if (align == Layout.Alignment.ALIGN_NORMAL) align = Layout.Alignment.ALIGN_OPPOSITE else if (align == Layout.Alignment.ALIGN_OPPOSITE) align = Layout.Alignment.ALIGN_NORMAL }
-        var l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(2).build()
-        while (l.lineCount > 1 && p.textSize > 6 * d) { p.textSize = p.textSize - .25f * d; l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(2).build() }
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.color = color
+        p.textSize = fitSizeBounds(s, f, size * d, 6f * d, Math.max(1f, width - 2) * d, Math.max(1, (width * d).toInt()), true, align, d)
+        val l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(2).build()
         cv.save(); cv.translate(x * d, y * d - l.height / 2f); l.draw(cv); cv.restore()
     }
     @JvmStatic fun heroText(cv: Canvas, str: String?, x: Float, y: Float, width: Float, size: Float, f: Typeface, color: Int, alignIn: Layout.Alignment, d: Float) {
@@ -259,10 +290,10 @@ object HomeWidgets {
         val tok = ovToken.get()
         if (tok != null && s != null && s.contains(tok) && capture(s, (x + width / 2) * d, y * d, width * d, fitSize(s, f, size, width, d, 1), color, if (f == boldFace || f.isBold) 1 else 0)) return
         s = (com.example.utils.Digits.forWidget(s as String?) ?: s) ?: ""
-        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.textSize = size * d; p.color = color
-        while (p.measureText(s) > width * d && p.textSize > 8 * d * Math.min(1f, size / 12f)) p.textSize = p.textSize - .5f * d
         var align = alignIn
         if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(s, 0, s.length)) { if (align == Layout.Alignment.ALIGN_NORMAL) align = Layout.Alignment.ALIGN_OPPOSITE else if (align == Layout.Alignment.ALIGN_OPPOSITE) align = Layout.Alignment.ALIGN_NORMAL }
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG); p.typeface = f; p.color = color
+        p.textSize = fitSizeBounds(s, f, size * d, 8f * d * Math.min(1f, size / 12f), width * d, Math.max(1, (width * d).toInt()), false, align, d)
         val l = StaticLayout.Builder.obtain(s, 0, s.length, p, Math.max(1, (width * d).toInt())).setAlignment(align).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setMaxLines(1).build()
         cv.save(); cv.translate(x * d, y * d - l.height / 2f); l.draw(cv); cv.restore()
     }
@@ -508,7 +539,12 @@ object HomeWidgets {
     @JvmStatic fun render(c: Context, wd: Int, ht: Int): Bitmap = renderKind(c, "Hero", wd, ht, 0)
     @JvmStatic fun renderKind(c: Context, kind: String, wd: Int, ht: Int, id: Int): Bitmap {
         if (kind == "OneUI") {
-            try { var os = batchState.get(); if (os == null) os = state(c); ovArm(os.iqama, os.at, os.now); return OneUIWidget.render(c, os, wd, ht, id) }
+            try {
+                var os = batchState.get(); if (os == null) os = state(c)
+                val mins = Math.max(0, (os.at - os.now) / 60000)
+                ovArm(os.iqama, os.at, os.now, if (os.iqama) mmss(os.at - os.now) else durText(mins, os.code))
+                return OneUIWidget.render(c, os, wd, ht, id)
+            }
             catch (e: Exception) { android.util.Log.e("WathakkerHome", "OneUI render failed", e) }
         }
         val d = c.resources.displayMetrics.density
@@ -547,9 +583,15 @@ object HomeWidgets {
         val remainC = if (light) 0xffb47a1e.toInt() else 0xffe5b455.toInt(); val trackC = if (light) 0xffc4c4cd.toInt() else 0xff38383e.toInt()
         try {
             var s = batchState.get(); if (s == null) s = state(c)
-            ovArm(s.iqama, s.at, s.now)
-            med = face(c, false, s.rtl); semi = face(c, true, s.rtl)
             val mins = Math.max(0, (s.at - s.now) / 60000)
+            val sec = Math.max(0, (s.at - s.now) / 1000)
+            val ovTok = when (kind) {
+                "Hero", "NextPrayer", "Pill" -> if (s.iqama) mmss(s.at - s.now) else durText(mins, s.code)
+                "Clock" -> if (s.iqama) String.format(Locale.ENGLISH, "%02d:%02d", sec / 60, sec % 60) else String.format(Locale.ENGLISH, "%02d:%02d", sec / 3600, sec / 60 % 60)
+                else -> null
+            }
+            ovArm(s.iqama, s.at, s.now, ovTok)
+            med = face(c, false, s.rtl); semi = face(c, true, s.rtl)
             val pad = Math.min(18f, wd * .06f); val ww = wd - 2 * pad
             val progress = (s.now - s.prev) / Math.max(1, s.at - s.prev).toFloat()
             val remain = if (s.iqama) remPrefix(s.code, ": ") + "⁦" + mmss(s.at - s.now) + "⁩" else remaining(mins, s.code)

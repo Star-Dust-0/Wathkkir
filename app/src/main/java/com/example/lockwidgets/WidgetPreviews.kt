@@ -81,12 +81,9 @@ object WidgetPreviews {
                         else -> { wd = 160; ht = 82 } // 2x1: PrayerBar, DayPrayer, Pill
                     }
                     val v = RemoteViews(c.packageName, res(c, "layout", "home_prayer_art_fit"))
-                    HomeWidgets.ovBegin()
                     val b = HomeWidgets.renderKind(c, kind, wd, ht, 0)
                     try { b.setDensity(1) } catch (e: Throwable) { Log.w("WidgetPreviews", "setDensity failed", e) }
                     v.setImageViewBitmap(res(c, "id", "home_prayer_image"), b)
-                    val pd = c.resources.displayMetrics.density
-                    HomeWidgets.ovApply(c, v, Math.round(wd * pd), Math.round(ht * pd))
                     if (set(m, c, "com.example.widget.${kind}WidgetProvider", v)) ok++
                 } catch (t: Throwable) {
                     Log.e(TAG, "home preview failed: $kind", t)
@@ -102,7 +99,6 @@ object WidgetPreviews {
         for (t in locks) {
             try {
                 val v = RemoteViews(c.packageName, res(c, "layout", "lock_widget_image"))
-                HomeWidgets.ovBegin()
                 val b = LockWidgets.renderSize(c, t, 0, false)
                 v.setImageViewBitmap(res(c, "id", "lock_widget_art"), b)
                 if (set(m, c, t.name, v)) ok++

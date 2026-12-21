@@ -17,17 +17,27 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent == null || intent.action != ACTION) return
         val id = intent.getIntExtra("appWidgetId", -1)
-        var kind: String? = null
-        try {
-            val cn = AppWidgetManager.getInstance(context).getAppWidgetInfo(id).provider
-            val cls = cn.className
-            kind = cls.substring("com.example.widget.".length, cls.length - "WidgetProvider".length)
-        } catch (e: Exception) {
-            Log.w("WathakkerWidgetRefresh", "provider lookup failed for id $id", e)
+        val pending = goAsync()
+        val app = context.applicationContext
+        com.example.lockwidgets.LockWidgets.widgetExecutor.execute {
+            try {
+                var kind: String? = null
+                try {
+                    val cn = AppWidgetManager.getInstance(app).getAppWidgetInfo(id).provider
+                    val cls = cn.className
+                    kind = cls.substring("com.example.widget.".length, cls.length - "WidgetProvider".length)
+                } catch (e: Exception) {
+                    Log.w("WathakkerWidgetRefresh", "provider lookup failed for id $id", e)
+                }
+                val text = HomeWidgets.refreshAllAndText(app, kind ?: "")
+                Log.i("WathakkerWidgetRefresh", "tap id=$id kind=$kind text=$text")
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                pending?.finish()
+            }
         }
-        val text = HomeWidgets.refreshAllAndText(context, kind ?: "")
-        Log.i("WathakkerWidgetRefresh", "tap id=$id kind=$kind text=$text")
-        Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show()
     }
 
     companion object {

@@ -49,36 +49,57 @@ open class LockWidgets : AppWidgetProvider() {
 
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) { for (id in ids) update(c, m, id, javaClass); schedule(c) }
     override fun onEnabled(c: Context) { schedule(c) }
-    override fun onDisabled(c: Context) { schedule(c) }
-    override fun onDeleted(c: Context, ids: IntArray) { for (id in ids) c.getSharedPreferences("lock_tasbih", 0).edit().remove("count_$id").apply(); schedule(c) }
+    override fun onDisabled(c: Context) { if (!anyActive(c)) unwatchLanguage(c); schedule(c) }
+    override fun onDeleted(c: Context, ids: IntArray) { for (id in ids) c.getSharedPreferences("lock_tasbih", 0).edit().remove("count_$id").apply(); if (!anyActive(c)) unwatchLanguage(c); schedule(c) }
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, options: Bundle) { update(c, m, id, javaClass) }
     override fun onReceive(c: Context, `in`: Intent) {
-        val a = `in`.action
-        if (action(c, "TAP") == a) {
-            val id = `in`.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-            val info = AppWidgetManager.getInstance(c).getAppWidgetInfo(id)
-            if (info != null && info.provider == ComponentName(c, Tasbih::class.java)) { val p = c.getSharedPreferences("lock_tasbih", 0); val key = "count_$id"; p.edit().putInt(key, p.getInt(key, 0) + 1).apply(); update(c, AppWidgetManager.getInstance(c), id, Tasbih::class.java) }
-            return
-        }
-        if (action(c, "TICK") == a || action(c, "BOUNDARY") == a) {
-            android.util.Log.i("WathakkerLock", (if (action(c, "BOUNDARY") == a) "boundary fire" else "tick fire") + " t=" + System.currentTimeMillis())
-            // HomeWidgets.updateAll always re-arms the pulse/boundary itself, so no schedule(c) here.
-            val full = action(c, "BOUNDARY") == a || phaseChanged(c); updateAllTick(c, full); HomeWidgets.updateAll(c, !full)
-            if (android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
-                try { com.example.widget.WidgetUpdater.updateFace(c) } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "face widget update failed", t) }
+        val pending = goAsync()
+        val app = c.applicationContext
+        val actionStr = `in`.action
+        val intentCopy = Intent(`in`)
+        widgetExecutor.execute {
+            try {
+                if (action(app, "TAP") == actionStr) {
+                    val id = intentCopy.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+                    val info = AppWidgetManager.getInstance(app).getAppWidgetInfo(id)
+                    if (info != null && info.provider == ComponentName(app, Tasbih::class.java)) {
+                        val p = app.getSharedPreferences("lock_tasbih", 0)
+                        val key = "count_$id"
+                        p.edit().putInt(key, p.getInt(key, 0) + 1).apply()
+                        update(app, AppWidgetManager.getInstance(app), id, Tasbih::class.java)
+                    }
+                    return@execute
+                }
+                if (action(app, "TICK") == actionStr || action(app, "BOUNDARY") == actionStr) {
+                    android.util.Log.i("WathakkerLock", (if (action(app, "BOUNDARY") == actionStr) "boundary fire" else "legacy tick fire") + " t=" + System.currentTimeMillis())
+                    cancelLegacyPulse(app)
+                    val full = action(app, "BOUNDARY") == actionStr || phaseChanged(app)
+                    updateAllTick(app, full)
+                    HomeWidgets.updateAll(app, !full)
+                    if (android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+                        try { com.example.widget.WidgetUpdater.updateFace(app) } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "face widget update failed", t) }
+                    }
+                    return@execute
+                }
+                if (Intent.ACTION_BOOT_COMPLETED == actionStr || Intent.ACTION_TIME_CHANGED == actionStr || Intent.ACTION_TIMEZONE_CHANGED == actionStr || Intent.ACTION_DATE_CHANGED == actionStr || Intent.ACTION_MY_PACKAGE_REPLACED == actionStr) {
+                    updateAll(app)
+                    try { com.example.widget.WidgetUpdater.updateAll(app) } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "home widget updater failed", t) }
+                    return@execute
+                }
+                super.onReceive(app, intentCopy)
+            } finally {
+                pending?.finish()
             }
-            return
         }
-        if (Intent.ACTION_BOOT_COMPLETED == a || Intent.ACTION_TIME_CHANGED == a || Intent.ACTION_TIMEZONE_CHANGED == a || Intent.ACTION_DATE_CHANGED == a || Intent.ACTION_MY_PACKAGE_REPLACED == a) {
-            // WidgetUpdater.updateAll = HomeWidgets.updateAll + face push, and it re-arms the schedule.
-            updateAll(c); try { com.example.widget.WidgetUpdater.updateAll(c) } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "home widget updater failed", t) }; return
-        }
-        super.onReceive(c, `in`)
     }
 
     companion object {
+        @JvmField
+        val widgetExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "wathkkir-widget").apply { isDaemon = true }
+        }
         private val TYPES = arrayOf<Class<*>>(Day::class.java, Tasbih::class.java, Hijri::class.java, Gregorian::class.java, Next::class.java, Bar::class.java, Countdown::class.java, CountdownClean::class.java)
-        /** Lock widgets that paint a ticking countdown/progress and therefore need the per-minute pulse. */
+        /** Lock widgets that paint a ticking countdown/progress. */
         private val DYNAMIC_TYPES = arrayOf<Class<*>>(Next::class.java, Bar::class.java, Countdown::class.java, CountdownClean::class.java)
         private val ALL_HOME = arrayOf("Hero", "NextPrayer", "PrayerBar", "Clock", "Pill", "DayPrayer", "OneUI", "Gregorian", "Hijri", "Iqama", "IqamaSmall", "Schedule", "WideBar")
         /** Home widgets with a ticking countdown/progress; the rest (dates, schedule, day) change only at prayer/midnight boundaries. */
@@ -88,21 +109,40 @@ open class LockWidgets : AppWidgetProvider() {
         private fun lang(c: Context): String = c.getSharedPreferences("app_prefs", 0).getString("language", "ar") ?: "ar"
         private fun rtl(c: Context): Boolean { val x = lang(c); return x.startsWith("ar") || x.startsWith("ur") }
         private fun arabic(c: Context): Boolean = lang(c).startsWith("ar")
-        private var languageListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-        private fun watchLanguage(c: Context) {
-            if (languageListener == null) {
+        @Volatile private var languageListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+        @Synchronized private fun watchLanguage(c: Context) {
+            if (languageListener == null && anyActive(c)) {
                 val app = c.applicationContext
-                languageListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                val l = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                     if ("language" == key || "digits_style" == key) {
-                        updateAll(app)
-                        HomeWidgets.updateAll(app)
+                        if (!anyActive(app)) {
+                            unwatchLanguage(app)
+                            return@OnSharedPreferenceChangeListener
+                        }
+                        widgetExecutor.execute {
+                            updateAll(app)
+                            HomeWidgets.updateAll(app)
+                        }
                     }
                 }
-                app.getSharedPreferences("app_prefs", 0).registerOnSharedPreferenceChangeListener(languageListener)
+                languageListener = l
+                app.getSharedPreferences("app_prefs", 0).registerOnSharedPreferenceChangeListener(l)
             }
         }
+        @Synchronized private fun unwatchLanguage(c: Context) {
+            val l = languageListener ?: return
+            c.applicationContext.getSharedPreferences("app_prefs", 0).unregisterOnSharedPreferenceChangeListener(l)
+            languageListener = null
+        }
         private fun locale(c: Context): Locale = Locale(lang(c))
-        private fun pulse(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700001, Intent(c, LockWidgets::class.java).setAction(action(c, "TICK")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        private fun cancelLegacyPulse(c: Context) {
+            val a = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val pi = PendingIntent.getBroadcast(c, 700001, Intent(c, LockWidgets::class.java).setAction(action(c, "TICK")), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+            if (pi != null) {
+                a.cancel(pi)
+                pi.cancel()
+            }
+        }
         private fun boundaryPi(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700002, Intent(c, LockWidgets::class.java).setAction(action(c, "BOUNDARY")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private fun anyOf(c: Context, types: Array<Class<*>>, homeKinds: Array<String>): Boolean {
             val m = AppWidgetManager.getInstance(c)
@@ -110,14 +150,21 @@ open class LockWidgets : AppWidgetProvider() {
             for (k in homeKinds) if (m.getAppWidgetIds(ComponentName(c, "com.example.widget.${k}WidgetProvider")).isNotEmpty()) return true
             return false
         }
-        /** True while any countdown/progress widget exists; only those justify waking every minute. */
+        /** True while any countdown/progress widget exists. */
         @JvmStatic fun dynamicActive(c: Context): Boolean = anyOf(c, DYNAMIC_TYPES, DYNAMIC_HOME)
         /** True while any lock/home widget instance exists; the boundary alarm is armed only then. */
         @JvmStatic fun anyActive(c: Context): Boolean = anyOf(c, TYPES, ALL_HOME)
         @JvmStatic fun schedule(c: Context) {
-            watchLanguage(c); val a = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            if (!anyActive(c)) { a.cancel(pulse(c)); a.cancel(boundaryPi(c)); return }
-            val now = System.currentTimeMillis(); val minute = (now / 60000 + 1) * 60000
+            val a = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            // Always cancel the legacy 60-second ACTION_TICK alarm from versions <= 4.1.2.
+            cancelLegacyPulse(c)
+            if (!anyActive(c)) {
+                unwatchLanguage(c)
+                a.cancel(boundaryPi(c))
+                return
+            }
+            watchLanguage(c)
+            val now = System.currentTimeMillis()
             // Static widgets (day name, Hijri/Gregorian dates) roll over at midnight even between
             // prayer boundaries, so midnight is always a boundary while any widget exists.
             var target = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
@@ -134,21 +181,9 @@ open class LockWidgets : AppWidgetProvider() {
                 }
             } catch (e: Exception) { android.util.Log.w("WathakkerLock", "Boundary scheduling fallback", e) }
             val canExact = android.os.Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()
-            var pulseExact = true; var boundExact = true
-            // 4.1.0 battery optimization: while the screen is off, use normal non-wakeup RTC (batched
-            // in Doze) instead of setExactAndAllowWhileIdle so the CPU isn't woken every minute with
-            // an invisible home screen. Boundary alarms stay RTC_WAKEUP exact for prayer rollovers.
-            val interactive = try { (c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false } catch (_: Throwable) { true }
-            val pulseOn = dynamicActive(c)
-            if (pulseOn) {
-                if (interactive) {
-                    try { a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) }
-                } else {
-                    try { a.setExact(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.set(AlarmManager.RTC, minute, pulse(c)) }
-                }
-            } else a.cancel(pulse(c))
+            var boundExact = true
             if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
-            android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn interactive=$interactive canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
+            android.util.Log.i("WathakkerLock", "arm boundary target=$target canExact=$canExact boundExact=$boundExact")
         }
         @JvmStatic fun updateAll(c: Context) { com.example.lockwidgets.IqamaMinutes.load(c); com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) }
         /** Minute-pulse update: countdown types every tick, static types only when the phase tracker flags a boundary. */
@@ -279,8 +314,14 @@ open class LockWidgets : AppWidgetProvider() {
                     val lx = com.example.ui.i18n.L10n; val names = arrayOf(lx.t(com.example.ui.i18n.S.PrayerFajr), lx.t(com.example.ui.i18n.S.PrayerShuruq), lx.t(com.example.ui.i18n.S.PrayerDhuhr), lx.t(com.example.ui.i18n.S.PrayerAsr), lx.t(com.example.ui.i18n.S.PrayerMaghrib), lx.t(com.example.ui.i18n.S.PrayerIsha)); if (today.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) names[2] = lx.t(com.example.ui.i18n.S.PrayerJumuah)
                     var iqama = false
                     if (type == Bar::class.java || type == Next::class.java || type == Countdown::class.java || type == CountdownClean::class.java) { val yesterday = today.clone() as Calendar; yesterday.add(Calendar.DAY_OF_MONTH, -1); val window = iqamaWindow(ts, timesCached(c, yesterday), now); if (window != null) { iqama = true; next = window[0].toInt(); prev = window[1]; at = window[2] } }
-                    HomeWidgets.ovArm(iqama, at, now)
                     val target = if (iqama) (if (code.startsWith("ar")) "إقامة الصلاة" else PrayerPhase.iqamaFor(code, names[next])) else names[next]
+                    val minsRemain = Math.max(0, (at - now) / 60000)
+                    val ovTok = when (type) {
+                        Countdown::class.java, CountdownClean::class.java -> if (iqama) HomeWidgets.mmss(at - now) else String.format(Locale.ENGLISH, "%02d:%02d", minsRemain / 60, minsRemain % 60)
+                        Next::class.java -> if (iqama) HomeWidgets.mmss(at - now) else HomeWidgets.durText(minsRemain, code)
+                        else -> null
+                    }
+                    HomeWidgets.ovArm(iqama, at, now, ovTok)
                     if (type == Prayers::class.java) {
                         val indexes = intArrayOf(0, 2, 3, 4, 5); val cell = (w - 2 * pad) / 5
                         for (j in 0 until 5) { val i = indexes[j]; val x = if (rtl) w - pad - cell * (j + .5f) else pad + cell * (j + .5f); centered(cv, names[i], x, 20 * d, paint(medium, 7f, d, INK), cell - 1 * d); centered(cv, time(ts[i], l), x, 34 * d, paint(bold, 8f, d, INK), cell - 1 * d); if (i == next) { val marker = Paint(Paint.ANTI_ALIAS_FLAG); marker.color = INK; cv.drawRoundRect(RectF(x - cell * .35f, 41 * d, x + cell * .35f, 42.5f * d), d, d, marker) } }
