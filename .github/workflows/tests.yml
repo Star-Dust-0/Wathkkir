@@ -1,17 +1,22 @@
 name: Unit tests
-# Automatic quality gate: the pinned prayer-time regression, the widget cache-key test,
-# the dhikr tag-link test and the DND restore test run on every push to main and every PR,
-# so a regression lands red before anyone builds a release.
+# Automatic quality gate: runs phase verification (unit tests, lint, debug/release builds)
+# with ::error:: annotations so failures are visible even without log-blob access.
 on:
   push:
-    branches: [main]
+    branches: [main, release/4.2]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: 'Verification phase to run (phase1, phase2, phase3)'
+        required: false
+        default: 'phase1'
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,5 +26,92 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - name: Phone unit tests
-        run: gradle :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
+      - name: Restore the Robolectric android-all jar
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-14-10818077-i7-v1
+      - name: Prefetch the Robolectric android-all jar
+        run: |
+          set -e
+          REL=org/robolectric/android-all-instrumented/14-robolectric-10818077-i7
+          JAR=android-all-instrumented-14-robolectric-10818077-i7.jar
+          mkdir -p "$HOME/.m2/repository/$REL"
+          if [ ! -s "$HOME/.m2/repository/$REL/$JAR" ]; then
+            for HOST in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+              if curl -fsSL --connect-timeout 15 --max-time 480 --retry 2 --retry-delay 3 --retry-all-errors -o "$HOME/.m2/repository/$REL/$JAR" "$HOST/$REL/$JAR"; then break; fi
+              rm -f "$HOME/.m2/repository/$REL/$JAR"
+            done
+          fi
+          test -s "$HOME/.m2/repository/$REL/$JAR"
+      - name: Create debug keystore
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+      - name: Run phase verification
+        env:
+          PHASE: ${{ inputs.phase || 'phase1' }}
+        run: |
+          set -o pipefail
+          GRADLE_ARGS=(--no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -Djava.awt.headless=true")
+          case "$PHASE" in
+            phase1)
+              APP_TASKS=(:app:testDebugUnitTest :app:assembleDebug)
+              WEAR_TASKS=(-PwithWear :wear:testDebugUnitTest :wear:assembleDebug :wear:assembleRelease)
+              ;;
+            phase2)
+              APP_TASKS=(:app:lintDebug :app:testDebugUnitTest :app:assembleRelease)
+              WEAR_TASKS=(-PwithWear :wear:lintDebug :wear:testDebugUnitTest :wear:assembleRelease)
+              ;;
+            phase3)
+              APP_TASKS=(:core-prayer:test :app:lintRelease :app:testDebugUnitTest :app:assembleRelease)
+              WEAR_TASKS=(-PwithWear :wear:lintRelease :wear:testDebugUnitTest :wear:assembleRelease)
+              ;;
+            *)
+              echo "::error::Unknown phase: $PHASE"
+              exit 1
+              ;;
+          esac
+          emit_errors() {
+            grep -E "^e: |FAILED|Exception|AssertionError|Execution failed|ERROR:|error:" /tmp/ci.log | head -40 | while IFS= read -r line; do
+              echo "::error::${line:0:400}"
+            done || true
+            python3 - << 'PY' || true
+          import glob, xml.etree.ElementTree as ET
+          count = 0
+          for path in sorted(glob.glob("app/build/reports/lint-results-*.xml") + glob.glob("wear/build/reports/lint-results-*.xml")):
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              for issue in root.findall("issue"):
+                  sev = issue.attrib.get("severity", "")
+                  if sev not in ("Error", "Fatal"):
+                      continue
+                  loc = issue.find("location")
+                  f = loc.attrib.get("file", "") if loc is not None else ""
+                  line = loc.attrib.get("line", "") if loc is not None else ""
+                  msg = issue.attrib.get("message", "").replace("\n", " ")[:300]
+                  lid = issue.attrib.get("id", "Lint")
+                  loc_part = f"file={f}" + (f",line={line}" if line else "")
+                  print(f"::error {loc_part}::[{lid}] {msg}")
+                  count += 1
+                  if count >= 40:
+                      raise SystemExit(0)
+          PY
+          }
+          echo "=== Running $PHASE (app): ${APP_TASKS[*]} ==="
+          if ! gradle "${APP_TASKS[@]}" "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/ci.log; then
+            emit_errors
+            exit 1
+          fi
+          echo "=== Running $PHASE (wear): ${WEAR_TASKS[*]} ==="
+          if ! gradle "${WEAR_TASKS[@]}" "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/ci.log; then
+            emit_errors
+            exit 1
+          fi
+      - name: Show unit test results
+        if: always()
+        run: find . -path '*/build/test-results/*.xml' -exec grep -H '<testsuite ' {} \; || true
