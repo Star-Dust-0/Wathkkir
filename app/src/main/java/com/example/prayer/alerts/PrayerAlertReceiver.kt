@@ -142,15 +142,10 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             )
             builder.setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setContentIntent(fsIntent)
-                .setFullScreenIntent(fsIntent, true)
-            try {
-                context.startActivity(
-                    Intent(context, com.example.prayer.PrayerAlertActivity::class.java)
-                        .putExtra(PrayerAlertScheduler.EXTRA_PRAYER, prayer)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                )
-            } catch (e: Exception) {
-                android.util.Log.w("PrayerAlertReceiver", "could not launch PrayerAlertActivity", e)
+            if (Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()) {
+                builder.setFullScreenIntent(fsIntent, true)
+            } else {
+                android.util.Log.w("PrayerAlertReceiver", "full-screen intent permission denied; posting alarm notification")
             }
         }
         // 4.0: posting the alert can fail (a channel problem, a bad translation, an OEM quirk). The
