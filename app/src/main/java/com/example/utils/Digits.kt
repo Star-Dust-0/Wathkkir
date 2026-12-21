@@ -74,16 +74,22 @@ object Digits {
         return if (t == s.text) s else AnnotatedString(t, s.spanStyles, s.paragraphStyles)
     }
 
-    /** One place that rewrites digits (1:1 characters): Latin 0-9 and Hindi-Indic U+0660..0669 (Persian/Urdu forms untouched). */
+    private val arabZero: Char by lazy {
+        java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("ar-u-nu-arab")).zeroDigit
+    }
+    private val latinZero: Char = '0'
+
+    /** Locale-aware 1:1 digit mapping derived from DecimalFormatSymbols (preserves AnnotatedString span indices). */
     private fun convert(s: String, hindi: Boolean): String {
+        val arabEnd = arabZero + 9
         var needs = false
-        for (c in s) if ((c in '0'..'9') || (c in '\u0660'..'\u0669')) { needs = true; break }
+        for (c in s) if ((c in '0'..'9') || (c in arabZero..arabEnd)) { needs = true; break }
         if (!needs) return s
         val sb = StringBuilder(s.length)
         for (c in s) {
             sb.append(
-                if (hindi && c in '0'..'9') ('\u0660' + (c - '0'))
-                else if (!hindi && c in '\u0660'..'\u0669') ('0' + (c - '\u0660'))
+                if (hindi && c in '0'..'9') (arabZero + (c - latinZero))
+                else if (!hindi && c in arabZero..arabEnd) (latinZero + (c - arabZero))
                 else c
             )
         }

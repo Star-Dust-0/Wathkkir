@@ -11,7 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +38,7 @@ import com.example.utils.NotifPrefs
  */
 @Composable
 fun NotifModeScreen(viewModel: MainViewModel, onBack: () -> Unit) {
-    val alertMode: Int by viewModel.alertMode.collectAsState()
+    val alertMode: Int by viewModel.alertMode.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     val options = listOf(
         Triple(NotifPrefs.MODE_SOUND_VIBRATE, L10n.t(S.NotifModeSound), Icons.Outlined.VolumeUp),

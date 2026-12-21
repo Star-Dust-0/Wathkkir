@@ -3,7 +3,7 @@ package com.example
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,14 +14,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.example.fajr.data.FajrPreferences
 import com.example.ui.screens.MainScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.MainViewModel
 import com.example.widget.WidgetUpdater
 import com.example.lockwidgets.HomeWidgets
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private val mainViewModel: MainViewModel by viewModels()
 
     override fun onResume() {
@@ -42,13 +45,18 @@ class MainActivity : ComponentActivity() {
         com.example.lockwidgets.IqamaMinutes.load(this)
         com.example.utils.UpdateChecker.init(this)
         com.example.utils.UpdateChecker.autoCheck(this)
-        WidgetUpdater.updateAll(this)
-        com.example.prayer.alerts.PrayerAlertScheduler.scheduleAll(this)
+        FajrPreferences.preload(this)
+        lifecycleScope.launch {
+            FajrPreferences(this@MainActivity).awaitLoaded()
+            WidgetUpdater.updateAll(this@MainActivity)
+            com.example.prayer.alerts.PrayerAlertScheduler.scheduleAll(this@MainActivity)
+        }
         handleIntent(intent)
         enableEdgeToEdge()
         setContent {
-            val appFont by mainViewModel.appFont.collectAsState()
+            val appFont by mainViewModel.appFont.collectAsStateWithLifecycle()
             val dark = ThemeSettings.isDark()
+            val dynamicColor by ThemeSettings.dynamicColor.collectAsStateWithLifecycle()
             val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
             var onb by remember { mutableStateOf(com.example.ui.Onboarding.isPending(this@MainActivity)) }
             LaunchedEffect(Unit) {
@@ -64,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            MyApplicationTheme(fontChoice = appFont, darkTheme = dark, dynamicColor = false) {
+            MyApplicationTheme(fontChoice = appFont, darkTheme = dark, dynamicColor = dynamicColor) {
                 MainScreen(mainViewModel)
                 com.example.ui.screens.UpdateProgressScreen()
                 if (onb) com.example.ui.Onboarding.Host { onb = false } else com.example.ui.PermissionFlow.Host()

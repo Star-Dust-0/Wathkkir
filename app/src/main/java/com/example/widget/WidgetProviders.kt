@@ -11,6 +11,19 @@ abstract class BaseWathakkerWidgetProvider : AppWidgetProvider() {
     /** The HomeWidgets family name of this provider, e.g. "Hero" for HeroWidgetProvider. */
     private val kind: String get() = javaClass.simpleName.removeSuffix("WidgetProvider")
 
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        val pending = goAsync()
+        val app = context.applicationContext
+        val intentCopy = android.content.Intent(intent)
+        com.example.lockwidgets.LockWidgets.widgetExecutor.execute {
+            try {
+                super.onReceive(app, intentCopy)
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
+
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle?) {
         // A resize only affects this widget family, so only it is redrawn.
         HomeWidgets.updateAll(context, false, kind)

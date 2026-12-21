@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -12,14 +14,12 @@ import java.util.Date
 import java.util.Locale
 
 /** Strips tashkeel/tatweel and unifies alef/yaa/taa-marbuta so search works on vocalised text. */
-fun normalizeArabic(s: String): String =
-    s.replace(Regex("[\\u064B-\\u0652\\u0670\\u06D6-\\u06ED\\u0640]"), "")
-        .replace(Regex("[\\u0622\\u0623\\u0625\\u0671]"), "\u0627")
-        .replace('\u0649', '\u064A')
-        .replace('\u0629', '\u0647')
+fun normalizeArabic(s: String): String = normalizeArabicText(s)
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class HisnViewModel(application: Application) : AndroidViewModel(application) {
-    private val dao = AppDatabase.getDatabase(application).hisnDao()
+    private val db = AppDatabase.getDatabase(application)
+    private val dao = db.hisnDao()
 
     private val today: String get() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
@@ -38,8 +38,6 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
 
     val chapters: StateFlow<List<HisnChapter>> = dao.chapters()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allItems: StateFlow<List<HisnItem>> = dao.allItems()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val itemCounts: StateFlow<Map<Int, Int>> = dao.itemCounts().map { l -> l.associate { it.chapterId to it.itemCount } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     val favorites: StateFlow<List<HisnFavorite>> = dao.favorites()
@@ -47,9 +45,45 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
     val readToday: StateFlow<Set<Int>> = dao.chaptersReadOn(today).map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
+    private val debouncedQuery: Flow<String> = _query
+        .map { it.trim() }
+        .debounce(200L)
+        .distinctUntilChanged()
+
+    private val matchedItemChapterIds: Flow<Pair<String, Set<Int>>> = debouncedQuery
+        .mapLatest { raw ->
+            val q = normalizeArabic(raw)
+            if (q.isBlank()) "" to emptySet()
+            else q to dao.searchChapterIdsByItemText(q).toSet()
+        }
+        .onStart { emit("" to emptySet()) }
+        .flowOn(Dispatchers.Default)
+
+    val filteredChapters: StateFlow<List<HisnChapter>> = combine(
+        chapters,
+        favorites,
+        _onlyFavorites,
+        _library,
+        matchedItemChapterIds
+    ) { allChapters, allFavs, onlyFav, lib, queryAndHits ->
+        val favChapterIds = allFavs.filter { it.itemId == 0 }.mapTo(HashSet()) { it.chapterId }
+        val book = allChapters.filter { it.library == lib }
+        val (q, hitIds) = queryAndHits
+        if (q.isBlank()) {
+            if (onlyFav) book.filter { favChapterIds.contains(it.id) } else book
+        } else {
+            val matches = book.filter { normalizeArabic(it.name).contains(q) || hitIds.contains(it.id) }
+            matches.sortedByDescending { favChapterIds.contains(it.id) }
+        }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun itemsForChapter(chapterId: Int): Flow<List<HisnItem>> = dao.itemsForChapter(chapterId)
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            try { HisnImporter.ensureImported(getApplication(), dao) } catch (e: Exception) { android.util.Log.w("HisnViewModel", "hisn import failed", e) }
+            try { HisnImporter.ensureImported(getApplication(), db) } catch (e: Exception) { android.util.Log.w("HisnViewModel", "hisn import failed", e) }
         }
     }
 

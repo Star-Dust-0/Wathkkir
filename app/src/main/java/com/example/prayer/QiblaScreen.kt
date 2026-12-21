@@ -127,6 +127,8 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val sensorWakeup = remember { kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+
     DisposableEffect(isResumed) {
         if (!isResumed) return@DisposableEffect onDispose {}
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -135,8 +137,10 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
         val mag = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
         val rotMatrix = FloatArray(9)
         val orient = FloatArray(3)
-        var grav: FloatArray? = null
-        var geom: FloatArray? = null
+        val gravBuf = FloatArray(3)
+        val geomBuf = FloatArray(3)
+        var hasGrav = false
+        var hasGeom = false
         val listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
                 if (e.accuracy > 0 && accuracy != e.accuracy) accuracy = e.accuracy
@@ -145,14 +149,14 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                     SensorManager.getRotationMatrixFromVector(rotMatrix, e.values)
                     have = true
                 } else if (e.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-                    grav = e.values.clone()
+                    System.arraycopy(e.values, 0, gravBuf, 0, minOf(3, e.values.size))
+                    hasGrav = true
                 } else if (e.sensor.type == Sensor.TYPE_MAGNETIC_FIELD) {
-                    geom = e.values.clone()
+                    System.arraycopy(e.values, 0, geomBuf, 0, minOf(3, e.values.size))
+                    hasGeom = true
                 }
-                val g = grav
-                val m = geom
-                if (!have && g != null && m != null) {
-                    have = SensorManager.getRotationMatrix(rotMatrix, null, g, m)
+                if (!have && hasGrav && hasGeom) {
+                    have = SensorManager.getRotationMatrix(rotMatrix, null, gravBuf, geomBuf)
                 }
                 if (!have) return
                 SensorManager.getOrientation(rotMatrix, orient)
@@ -161,9 +165,9 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                 SensorTargetHolder.value = if (t.isNaN()) {
                     deg
                 } else {
-                    // light sensor-domain circular low-pass before the frame loop
                     (t + 0.35f * circularDelta(t, deg) + 360f) % 360f
                 }
+                sensorWakeup.trySend(Unit)
             }
 
             override fun onAccuracyChanged(sensor: Sensor, acc: Int) {
@@ -173,11 +177,11 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
         SensorTargetHolder.value = Float.NaN
         var registered = false
         if (rv != null) {
-            registered = sm.registerListener(listener, rv, SensorManager.SENSOR_DELAY_GAME)
+            registered = sm.registerListener(listener, rv, SensorManager.SENSOR_DELAY_UI)
         }
         if (!registered && accel != null && mag != null) {
-            val a = sm.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
-            val b = sm.registerListener(listener, mag, SensorManager.SENSOR_DELAY_GAME)
+            val a = sm.registerListener(listener, accel, SensorManager.SENSOR_DELAY_UI)
+            val b = sm.registerListener(listener, mag, SensorManager.SENSOR_DELAY_UI)
             registered = a && b
             if (!registered) sm.unregisterListener(listener)
         }
@@ -185,23 +189,25 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
         onDispose { sm.unregisterListener(listener) }
     }
 
-    // Frame-synced smoothing: pauses automatically when app is backgrounded.
+    // Frame-synced smoothing: suspends completely when settled (abs(d) < 0.02f) until next sensor event.
     LaunchedEffect(isResumed) {
         if (!isResumed) return@LaunchedEffect
         var lastNs = 0L
         while (true) {
+            var settled = false
             withFrameNanos { ns ->
                 val target = SensorTargetHolder.value
                 if (!target.isNaN()) {
-                    if (lastNs == 0L) displayDeg = target // first fix: snap, no sweep
+                    if (lastNs == 0L) displayDeg = target
                     val dt = if (lastNs == 0L) 0.016f
                         else ((ns - lastNs) / 1_000_000_000f).coerceIn(0.001f, 0.1f)
                     lastNs = ns
                     val d = circularDelta(displayDeg, target)
                     if (abs(d) < 0.02f) {
                         if (displayDeg != target) displayDeg = target
+                        settled = true
                     } else {
-                        val k = 1f - exp(-dt / 0.09f) // tau = 90ms
+                        val k = 1f - exp(-dt / 0.09f)
                         displayDeg = (displayDeg + k * d + 360f) % 360f
                     }
                     val ri = displayDeg.roundToInt().mod(360)
@@ -211,7 +217,12 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                     if (al != aligned) aligned = al
                 } else {
                     lastNs = ns
+                    settled = true
                 }
+            }
+            if (settled) {
+                sensorWakeup.receive()
+                lastNs = 0L
             }
         }
     }
@@ -222,7 +233,12 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
             if (com.example.utils.AppHaptics.enabled) {
                 try {
                     val v = context.getSystemService(Vibrator::class.java)
-                    v?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        v?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        v?.vibrate(60L)
+                    }
                 } catch (t: Throwable) { android.util.Log.w("QiblaScreen", "operation failed", t) }
             }
             buzzed = true
@@ -246,6 +262,7 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
         }
     }
 
+    val arrowPath = remember { Path() }
     OneUIScreen(title = L10n.t(S.QiblaTitle), onBack = onBack) {
         item(key = "dial") {
             Box(
@@ -324,13 +341,14 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                     val aw = 10.dp.toPx()
                     val ah = 13.dp.toPx()
                     val tipY = c.y - r * 0.76f
-                    val arrow = Path().apply {
+                    arrowPath.apply {
+                        reset()
                         moveTo(c.x, tipY)
                         lineTo(c.x - aw, tipY - ah)
                         lineTo(c.x + aw, tipY - ah)
                         close()
                     }
-                    drawPath(arrow, ringColor)
+                    drawPath(arrowPath, ringColor)
                     drawLine(
                         ringColor,
                         Offset(c.x, tipY),

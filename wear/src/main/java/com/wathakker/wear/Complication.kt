@@ -1,26 +1,29 @@
 package com.wathakker.wear
 
-import android.app.AlarmManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
+import androidx.wear.watchface.complications.data.CountDownTimeReference
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
-import androidx.wear.watchface.complications.data.CountDownTimeReference
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.data.TimeDifferenceComplicationText
 import androidx.wear.watchface.complications.data.TimeDifferenceStyle
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import androidx.wear.watchface.complications.datasource.ComplicationDataTimeline
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
-import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import androidx.wear.watchface.complications.datasource.TimeInterval
+import androidx.wear.watchface.complications.datasource.TimelineEntry
+import java.time.Instant
+import java.util.Calendar
 
 /** Remaining time to the next prayer, with a progress ring on faces that draw one. Tapping opens the five prayer circles. */
-open class PrayerComplicationService : SuspendingComplicationDataSourceService() {
+open class PrayerComplicationService : ComplicationDataSourceService() {
 
     private fun tap(): PendingIntent = PendingIntent.getActivity(
         this, 0,
@@ -31,7 +34,7 @@ open class PrayerComplicationService : SuspendingComplicationDataSourceService()
     /** 0 = remaining countdown (and ranged ring); other values are the extra types, see [buildKind]. */
     open val kind: Int get() = 0
 
-    /** Provider class name used for the minute-pulse PendingIntent; debug previews spoof a real provider. */
+    /** Provider class name used for logging; debug previews spoof a real provider. */
     open val selfName: String get() = javaClass.name
 
     /** Countdown text style; previews override to compare native renderings. */
@@ -40,30 +43,26 @@ open class PrayerComplicationService : SuspendingComplicationDataSourceService()
     // locale (7-char dual limit -> hour-ceil single unit), so STOPWATCH replaced it.
     open val cdStyle: TimeDifferenceStyle get() = TimeDifferenceStyle.STOPWATCH
 
-    fun build(type: ComplicationType, s: PrayerState, preview: Boolean = false, iq: Prayer.Iqama? = null): ComplicationData? = if (kind == 0) buildMain(type, s, preview, iq) else buildKind(kind, type, s, preview, iq)
+    fun build(type: ComplicationType, s: PrayerState, preview: Boolean = false, iq: Prayer.Iqama? = null): ComplicationData? =
+        if (kind == 0) buildMain(type, s, preview, iq) else buildKind(kind, type, s, preview, iq)
 
     private fun txt(t: String) = PlainComplicationText.Builder(t).build()
 
     /** 1 greg date, 2 hijri date, 3 greg+hijri (long), 4 next prayer time, 8 upcoming prayer countdown. */
     fun buildKind(k: Int, type: ComplicationType, s: PrayerState, preview: Boolean = false, iq: Prayer.Iqama? = null): ComplicationData? {
-        val cd = txt("-")
         fun short(text: androidx.wear.watchface.complications.data.ComplicationText, title: String?, d: String): ComplicationData =
             ShortTextComplicationData.Builder(text, txt(d)).apply { if (title != null) setTitle(txt(title)) }.setTapAction(tap()).build()
         if (k == 3) {
             if (type != ComplicationType.LONG_TEXT) return null
             return androidx.wear.watchface.complications.data.LongTextComplicationData.Builder(
-                txt(Prayer.gregDate(s.now)), txt(T("التاريخ", "Date"))).setTitle(txt(Prayer.hijri(s.now))).setTapAction(tap()).build()
+                txt(Prayer.gregDate(s.now)), txt(T("التاريخ", "Date"))
+            ).setTitle(txt(Prayer.hijri(s.now))).setTapAction(tap()).build()
         }
         if (type != ComplicationType.SHORT_TEXT) return null
-        val cal = java.util.Calendar.getInstance().apply { timeInMillis = s.now }
-        // System-rendered countdown (no per-minute provider wakeups). The system renderer rounds the
-        // remaining time UP to the smallest displayed unit (AOSP TimeDifferenceText.roundUpToUnit), so
-        // the reference end is shifted one minute back: ceil(d-60s) equals the floor-to-minutes value
-        // the rest of the app shows, changing at the same instants. MINUTES keeps seconds hidden;
-        // displayAsNow=false renders "0 min" (localized) during the final minute like previewCountdown.
+        val cal = Calendar.getInstance().apply { timeInMillis = s.now }
         fun down(at: Long) = nativeCountdown(at)
         return when (k) {
-            1 -> short(txt(cal.get(java.util.Calendar.DAY_OF_MONTH).toString()), Prayer.gregDate(s.now).substringAfter(' '), T("التاريخ الميلادي", "Gregorian date"))
+            1 -> short(txt(cal.get(Calendar.DAY_OF_MONTH).toString()), Prayer.gregDate(s.now).substringAfter(' '), T("التاريخ الميلادي", "Gregorian date"))
             2 -> short(txt(Prayer.hijriDay(s.now)), Prayer.hijriMonth(s.now), T("التاريخ الهجري", "Hijri date"))
             4 -> short(txt(Prayer.time12(s.next.at).substringBefore(' ')), s.next.name, T("موعد الصلاة القادمة", "Next prayer time"))
             8 -> if (iq != null) short(down(iq.at), T("الإقامة", "Iqama"), T("العد التنازلي للإقامة", "Iqama countdown"))
@@ -76,7 +75,10 @@ open class PrayerComplicationService : SuspendingComplicationDataSourceService()
         // During an iqama window: title "إقامة <prayer>" and a floor-minute countdown to the iqama time.
         val countdown = nativeCountdown(iq?.at ?: s.next.at)
         val title = PlainComplicationText.Builder(if (iq != null) T("الإقامة", "Iqama") else s.next.name).build()
-        val desc = PlainComplicationText.Builder(if (iq != null) T("الوقت المتبقي لإقامة ", "Time left until iqama of ") + iq.prayer.name else T("الوقت المتبقي لصلاة ", "Time left until ") + s.next.name).build()
+        val desc = PlainComplicationText.Builder(
+            if (iq != null) T("الوقت المتبقي لإقامة ", "Time left until iqama of ") + iq.prayer.name
+            else T("الوقت المتبقي لصلاة ", "Time left until ") + s.next.name
+        ).build()
         return when (type) {
             ComplicationType.RANGED_VALUE -> {
                 val total = (((iq?.at ?: s.next.at) - (iq?.prayer?.at ?: s.prev.at)) / 60000f).coerceAtLeast(1f)
@@ -97,13 +99,10 @@ open class PrayerComplicationService : SuspendingComplicationDataSourceService()
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? = build(type, Prayer.compute(this), preview = true)
 
-    /** Native-first deviation: the platform evaluates ring progress from its clock.
-     * Never encode the large epoch as a float: subtract instants before conversion.
-     * The static fallback is retained for hosts without dynamic expression support.
-     */
+    /** Native-first deviation: the platform evaluates ring progress from its clock. */
     @androidx.annotation.RequiresApi(33)
     internal fun nativeRing(start: Long, end: Long): androidx.wear.protolayout.expression.DynamicBuilders.DynamicFloat {
-        val D = androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant.withSecondsPrecision(java.time.Instant.ofEpochMilli(start))
+        val D = androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant.withSecondsPrecision(Instant.ofEpochMilli(start))
         val now = androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant.platformTimeWithSecondsPrecision()
         val elapsed = D.durationUntil(now).toIntSeconds().asFloat().div(60f)
         val maximum = ((end - start) / 60000f).coerceAtLeast(1f)
@@ -114,89 +113,116 @@ open class PrayerComplicationService : SuspendingComplicationDataSourceService()
     /** Native countdown text; host renders and advances it without waking this provider. */
     internal fun nativeCountdown(target: Long) = TimeDifferenceComplicationText.Builder(
         cdStyle,
-        CountDownTimeReference(java.time.Instant.ofEpochMilli(target - 60_000L))
+        CountDownTimeReference(Instant.ofEpochMilli(target - 60_000L))
     ).setMinimumTimeUnit(java.util.concurrent.TimeUnit.MINUTES).setDisplayAsNow(false).build()
 
     /**
-     * Push fresh data when the current countdown target passes (prayer or iqama time).
-     *
-     * One PendingIntent PER TARGET (identity carries the target in the action), so a request
-     * computed after a target passed but before its boundary fired - the adhan/iqama crossover
-     * - arms a SEPARATE alarm instead of overwriting the pending earlier one. At most a couple
-     * of one-shot boundary alarms ever coexist; each fires once and is gone, and a stale one
-     * (after prayer-time changes) fires a harmless extra refresh. No persisted marker: nothing
-     * can suppress re-arming when alarms are absent (force-stop removes alarms; the next
-     * request simply arms again).
+     * Build a native [ComplicationDataTimeline] covering upcoming prayer, iqama, and midnight
+     * transitions over the next 24 hours so the watch face switches automatically without waking
+     * this provider via exact alarms.
      */
-    internal fun scheduleBoundary(target: Long) {
-        val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pi = PendingIntent.getBroadcast(this, 8002,
-            Intent(this, ComplicationBoundaryReceiver::class.java).setAction("boundary_" + target),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        try { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target + 2000, pi) }
-        catch (_: SecurityException) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target + 2000, pi) }
-        android.util.Log.i("WathakkerCd", "boundary arm target=$target")
-    }
+    fun buildTimeline(type: ComplicationType, now: Long = System.currentTimeMillis()): ComplicationDataTimeline? {
+        val defaultState = Prayer.compute(this, now)
+        val defaultIq = Prayer.iqamaNow(this, now)
+        val defaultData = build(type, defaultState, iq = defaultIq) ?: return null
+        val entries = ArrayList<TimelineEntry>()
+        val nextMidnight = Calendar.getInstance().apply {
+            timeInMillis = now
+            add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
 
-    /** User-approved battery-policy deviation: no recurring minute wake. */
-    internal fun cancelLegacyMinutePulse() {
-        val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pi = PendingIntent.getBroadcast(this, 8001,
-            Intent(this, ComplicationTickReceiver::class.java).setAction("tick_" + selfName).putExtra("cls", selfName),
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-        if (pi != null) { am.cancel(pi); pi.cancel() }
-    }
-
-    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
-        val s = Prayer.compute(this)
-        val iq = Prayer.iqamaNow(this)
-        Log.i("WathakkerCd", "request cls=$selfName id=${request.complicationInstanceId} type=${request.complicationType}")
         if (kind in 1..3) {
-            // Date complications: refresh at the next local midnight (UPDATE_PERIOD is 0,
-            // so without a boundary they would show yesterday's date for hours).
-            val cal = java.util.Calendar.getInstance()
-            cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-            cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0)
-            cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0)
-            scheduleBoundary(cal.timeInMillis)
+            val endToday = nextMidnight.coerceAtLeast(now + 1_000L)
+            entries.add(TimelineEntry(TimeInterval(Instant.ofEpochMilli(now), Instant.ofEpochMilli(endToday)), defaultData))
+            val tomorrowSample = endToday + 1_000L
+            val tomorrowData = build(type, Prayer.compute(this, tomorrowSample), iq = null)
+            if (tomorrowData != null) {
+                entries.add(
+                    TimelineEntry(
+                        TimeInterval(Instant.ofEpochMilli(endToday), Instant.ofEpochMilli(endToday + DAY_MS)),
+                        tomorrowData
+                    )
+                )
+            }
+            return ComplicationDataTimeline(defaultData, entries)
         }
-        if (kind == 0 || kind == 4 || kind == 8) {
-            scheduleBoundary(iq?.at ?: s.next.at)
-            cancelLegacyMinutePulse()
+
+        val horizon = now + DAY_MS
+        val boundaries = collectPrayerBoundaries(this, now, horizon, MAX_TIMELINE_INTERVALS)
+        val marks = ArrayList<Long>(boundaries.size + 2)
+        marks.add(now)
+        for (b in boundaries) if (b > marks.last()) marks.add(b)
+        if (marks.size == 1) marks.add(horizon)
+
+        for (i in 0 until marks.size - 1) {
+            val start = marks[i]
+            val end = marks[i + 1]
+            if (end <= start) continue
+            val sampleAt = (start + 1_000L).coerceAtMost(end)
+            val s = Prayer.compute(this, sampleAt)
+            val iq = Prayer.iqamaNow(this, sampleAt)
+            val data = build(type, s, iq = iq) ?: continue
+            entries.add(TimelineEntry(TimeInterval(Instant.ofEpochMilli(start), Instant.ofEpochMilli(end)), data))
         }
-        return build(request.complicationType, s, iq = iq)
+        return ComplicationDataTimeline(defaultData, entries)
+    }
+
+    override fun onComplicationRequest(request: ComplicationRequest, listener: ComplicationRequestListener) {
+        val timeline = buildTimeline(request.complicationType)
+        Log.i("WathakkerCd", "timeline request cls=$selfName id=${request.complicationInstanceId} type=${request.complicationType} entries=${timeline?.timelineEntries?.size ?: 0}")
+        if (timeline != null) listener.onComplicationDataTimeline(timeline)
+        else listener.onComplicationData(null)
+    }
+
+    companion object {
+        internal const val DAY_MS = 86_400_000L
+        private const val MAX_TIMELINE_INTERVALS = 18
+
+        internal fun collectPrayerBoundaries(c: Context, now: Long, horizon: Long, maxIntervals: Int): List<Long> {
+            val set = java.util.TreeSet<Long>()
+            val cal = Calendar.getInstance()
+            val nextMidnight = Calendar.getInstance().apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            if (nextMidnight in (now + 1)..horizon) set.add(nextMidnight)
+
+            val todaySlots = Prayer.compute(c, now).today
+            val tomorrowSlots = Prayer.compute(c, now + DAY_MS).today
+            for (sl in todaySlots + tomorrowSlots) {
+                if (sl.at in (now + 1)..horizon) set.add(sl.at)
+                if (sl.id == 1) continue
+                val mins = Prayer.iqamaMinutes(c, sl.id)
+                if (mins <= 0) continue
+                cal.timeInMillis = sl.at
+                if (sl.id == 2 && cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) continue
+                val iqEnd = sl.at + mins * 60_000L
+                if (iqEnd in (now + 1)..horizon) set.add(iqEnd)
+            }
+            val list = set.toList()
+            return if (list.size > maxIntervals) list.subList(0, maxIntervals) else list
+        }
     }
 }
 
 /** Full refresh fan-out including the main ranged/countdown provider. */
 internal val ALL_COMPLICATION_CLASSES = listOf(
     PrayerComplicationService::class.java, DateGregComplication::class.java, DateHijriComplication::class.java, DateBothComplication::class.java,
-    NextTimeComplication::class.java, UpcomingCountdownComplication::class.java)
+    NextTimeComplication::class.java, UpcomingCountdownComplication::class.java
+)
 
 /** Ask the host to re-query every complication. No-op when no face hosts them. */
 internal fun requestAllComplications(c: Context) {
     for (cls in ALL_COMPLICATION_CLASSES)
         ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, cls)).requestUpdateAll()
-}
-
-class ComplicationTickReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) {
-        val cls = i.getStringExtra("cls") ?: return
-        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pi = PendingIntent.getBroadcast(c, 8001,
-            Intent(c, ComplicationTickReceiver::class.java).setAction("tick_" + cls).putExtra("cls", cls),
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-        if (pi != null) { am.cancel(pi); pi.cancel() }
-        Log.i("WathakkerCd", "legacy minute pulse discarded cls=$cls")
-    }
-}
-
-/** Fires when a countdown target passes; pulls fresh data so the next prayer/iqama target is served. */
-class ComplicationBoundaryReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) {
-        Log.i("WathakkerCd", "boundary fire action=" + i.action)
-        requestAllComplications(c)
-    }
 }
 
 class DateGregComplication : PrayerComplicationService() { override val kind get() = 1 }

@@ -400,6 +400,7 @@ fun FajrSettingsContent(
                     OneUISwitch(state.isVibrationEnabled, onToggleVibration)
                 }
                 Spacer(Modifier.height(12.dp))
+                var sliderVolume by remember(state.alarmVolume) { androidx.compose.runtime.mutableFloatStateOf(state.alarmVolume.toFloat()) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -410,15 +411,16 @@ fun FajrSettingsContent(
                         Spacer(Modifier.width(8.dp))
                         Text("مستوى صوت المنبه", color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Text("${state.alarmVolume}%", color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("${sliderVolume.toInt()}%", color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 Slider(
-                    value = state.alarmVolume.toFloat(),
-                    onValueChange = { onSetVolume(it.toInt()) },
+                    value = sliderVolume,
+                    onValueChange = { sliderVolume = it },
+                    onValueChangeFinished = { onSetVolume(sliderVolume.toInt()) },
                     valueRange = 10f..100f
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("مدة الغفوة", color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("المدة القصوى للتنبيه", color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(1, 3, 5, 10).forEach { mins ->

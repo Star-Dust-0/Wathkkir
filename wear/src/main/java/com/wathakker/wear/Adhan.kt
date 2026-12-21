@@ -109,10 +109,21 @@ class BootReceiver : BroadcastReceiver() {
     // changes must push a refresh here; otherwise a baked countdown target could stay
     // stale for hours after travel or a clock change.
     override fun onReceive(c: Context, i: Intent) {
-        android.util.Log.i("WathakkerCd", "bootreceiver action=" + i.action)
+        val action = i.action ?: return
+        if (action !in ALLOWED_ACTIONS) return
+        android.util.Log.i("WathakkerCd", "bootreceiver action=$action")
         requestAllComplications(c)
         try { androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
         Adhan.schedule(c)
+    }
+
+    private companion object {
+        val ALLOWED_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED
+        )
     }
 }
 

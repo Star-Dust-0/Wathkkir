@@ -13,8 +13,8 @@ import kotlin.math.sin
 object WidgetPatterns {
     @JvmField val IDS = intArrayOf(1, 8, 9, 10, 11)
 
-    private fun star(cx: Float, cy: Float, n: Int, ro: Float, ri: Float): Path {
-        val p = Path()
+    private fun star(p: Path, cx: Float, cy: Float, n: Int, ro: Float, ri: Float): Path {
+        p.reset()
         for (i in 0 until 2 * n) {
             val a = -Math.PI / 2 + i * Math.PI / n
             val rr = if (i % 2 == 0) ro else ri
@@ -30,13 +30,14 @@ object WidgetPatterns {
     @JvmStatic
     fun draw(cv: Canvas, pat: Int, w: Float, h: Float, ro: Float, p: Paint) {
         if (pat <= 0) return
+        val path = Path()
         if (pat == 1) {
             val step = ro * 2f
             var cy = h
             while (cy > -ro) {
                 var cx = 0f
                 while (cx < w + ro) {
-                    cv.drawPath(star(cx, cy, 8, ro, ro * 0.7654f), p)
+                    cv.drawPath(star(path, cx, cy, 8, ro, ro * 0.7654f), p)
                     cx += step
                 }
                 cy -= step
@@ -54,24 +55,24 @@ object WidgetPatterns {
                 val cy = h - row * dy
                 when (pat) {
                     8 -> {
-                        cv.drawPath(star(cx, cy, 8, ro, ro * 0.7654f), p)
-                        val dm = Path()
+                        cv.drawPath(star(path, cx, cy, 8, ro, ro * 0.7654f), p)
                         val qx = cx + dx / 2
                         val qy = cy - dy / 2
                         val q = ro * 0.30f
-                        dm.moveTo(qx, qy - q); dm.lineTo(qx + q, qy); dm.lineTo(qx, qy + q); dm.lineTo(qx - q, qy); dm.close()
-                        cv.drawPath(dm, p)
+                        path.reset()
+                        path.moveTo(qx, qy - q); path.lineTo(qx + q, qy); path.lineTo(qx, qy + q); path.lineTo(qx - q, qy); path.close()
+                        cv.drawPath(path, p)
                     }
                     9 -> {
-                        cv.drawPath(star(cx, cy, 6, ro * 0.98f, ro * 0.577f), p)
+                        cv.drawPath(star(path, cx, cy, 6, ro * 0.98f, ro * 0.577f), p)
                         cv.drawCircle(cx, cy, ro * 0.16f, p)
                     }
                     10 -> {
-                        cv.drawPath(star(cx, cy, 8, ro, ro * 0.541f), p)
-                        cv.drawPath(star(cx, cy, 8, ro * 0.5f, ro * 0.27f), p)
+                        cv.drawPath(star(path, cx, cy, 8, ro, ro * 0.541f), p)
+                        cv.drawPath(star(path, cx, cy, 8, ro * 0.5f, ro * 0.27f), p)
                     }
                     else -> {
-                        cv.drawPath(star(cx, cy, 12, ro, ro * 0.5176f), p)
+                        cv.drawPath(star(path, cx, cy, 12, ro, ro * 0.5176f), p)
                         cv.drawCircle(cx, cy, ro * 0.22f, p)
                         cv.drawCircle(cx, cy, ro * 0.62f, p)
                     }

@@ -23,6 +23,16 @@ import kotlinx.coroutines.flow.Flow
 const val HISN_LIBRARY = "hisn"
 const val NAWAWI_LIBRARY = "nawawi"
 
+private val TASHKEEL_TATWEEL_REGEX = Regex("[\\u064B-\\u0652\\u0670\\u06D6-\\u06ED\\u0640]")
+private val ALEF_VARIANTS_REGEX = Regex("[\\u0622\\u0623\\u0625\\u0671]")
+
+/** Strips tashkeel/tatweel and unifies alef/yaa/taa-marbuta so search works on vocalised text. */
+fun normalizeArabicText(s: String): String =
+    s.replace(TASHKEEL_TATWEEL_REGEX, "")
+        .replace(ALEF_VARIANTS_REGEX, "\u0627")
+        .replace('\u0649', '\u064A')
+        .replace('\u0629', '\u0647')
+
 @Entity(tableName = "hisn_chapter")
 data class HisnChapter(
     @PrimaryKey val id: Int,
@@ -40,7 +50,8 @@ data class HisnItem(
     val count: Int,
     val fadl: String,
     val source: String,
-    val hokm: String
+    val hokm: String,
+    @ColumnInfo(defaultValue = "") val normalizedText: String = ""
 )
 
 /** itemId == 0 means the whole chapter is a favorite. */
@@ -51,7 +62,7 @@ data class HisnFavorite(
     val itemId: Int = 0
 )
 
-@Entity(tableName = "hisn_read")
+@Entity(tableName = "hisn_read", indices = [Index(value = ["dateString", "chapterId"])])
 data class HisnRead(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val chapterId: Int,
@@ -66,8 +77,11 @@ interface HisnDao {
     @Query("SELECT * FROM hisn_chapter ORDER BY `order`")
     fun chapters(): Flow<List<HisnChapter>>
 
-    @Query("SELECT * FROM hisn_item ORDER BY chapterId, `order`")
-    fun allItems(): Flow<List<HisnItem>>
+    @Query("SELECT * FROM hisn_item WHERE chapterId = :chapterId ORDER BY `order`")
+    fun itemsForChapter(chapterId: Int): Flow<List<HisnItem>>
+
+    @Query("SELECT DISTINCT chapterId FROM hisn_item WHERE normalizedText LIKE '%' || :q || '%'")
+    suspend fun searchChapterIdsByItemText(q: String): List<Int>
 
     @Query("SELECT chapterId, COUNT(*) AS itemCount FROM hisn_item GROUP BY chapterId")
     fun itemCounts(): Flow<List<ChapterItemCount>>

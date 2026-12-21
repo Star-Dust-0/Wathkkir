@@ -10,10 +10,10 @@ android {
 
   defaultConfig {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
-    minSdk = 23
+    minSdk = 24
     targetSdk = 36
-    versionCode = 95
-    versionName = "4.1.2"
+    versionCode = 104200
+    versionName = "4.2.0"
   }
 
   signingConfigs {
@@ -30,8 +30,8 @@ android {
   buildTypes {
     release {
       isMinifyEnabled = true
-      // Do NOT enable isShrinkResources: HomeWidgets/LockWidgets/WidgetPreviews load layouts
-      // dynamically via resources.getIdentifier(...), which resource shrinking strips.
+      isShrinkResources = true
+      // All widget layouts/IDs use static R.* refs; res/raw/keep.xml preserves CI-injected adhan_* files.
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
@@ -52,10 +52,11 @@ ksp {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-  options.compilerArgs.addAll(listOf("-Xmaxerrs", "200000", "-Xmaxwarns", "50", "-Xlint:none"))
+  options.compilerArgs.addAll(listOf("-Xmaxerrs", "200000", "-Xmaxwarns", "50"))
 }
 
 dependencies {
+  implementation(project(":core-prayer"))
   ksp(libs.androidx.room.compiler)
   implementation(platform("androidx.compose:compose-bom:${providers.gradleProperty("composeBom").getOrElse("2025.09.00")}"))
   implementation(libs.androidx.activity.compose)
@@ -67,6 +68,8 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
+  implementation(libs.androidx.appcompat)
+  implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)

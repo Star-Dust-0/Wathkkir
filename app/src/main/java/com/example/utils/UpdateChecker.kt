@@ -103,9 +103,10 @@ object UpdateChecker {
         val app = c.applicationContext
         thread(name = "update-check", isDaemon = true) {
             var next: State = State.Failed
+            var conn: HttpURLConnection? = null
             try {
                 val p = sp(app)
-                val conn = URL(API).openConnection() as HttpURLConnection
+                conn = URL(API).openConnection() as HttpURLConnection
                 conn.connectTimeout = 8000; conn.readTimeout = 8000
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
                 conn.setRequestProperty("User-Agent", "Wathkkir")
@@ -126,11 +127,12 @@ object UpdateChecker {
                         next = if (newer(latest, currentVersion(app))) State.Available(latest) else State.UpToDate
                     }
                 }
-                conn.disconnect()
                 // The day counts only when GitHub answered, so a failed try is retried at the next open.
                 if (next !is State.Failed) p.edit().putString(K_DAY, today()).apply()
             } catch (t: Throwable) {
                 android.util.Log.w("UpdateChecker", "check failed", t)
+            } finally {
+                try { conn?.disconnect() } catch (_: Throwable) {}
             }
             state = next
             inFlight = false
@@ -163,10 +165,14 @@ object UpdateChecker {
         return null
     }
 
-    /** Only GitHub's own https hosts are ever downloaded from. */
+    /** Only this repo's official GitHub release download URLs and GitHub asset CDN hosts are allowed. */
     internal fun safeUrl(u: String): Boolean = try {
         val x = URL(u)
-        x.protocol == "https" && (x.host == "github.com" || x.host.endsWith(".githubusercontent.com") || x.host.endsWith(".github.com"))
+        x.protocol == "https" && (
+            (x.host == "github.com" && x.path.startsWith("/Star-Dust-0/Wathkkir/releases/download/")) ||
+            x.host == "objects.githubusercontent.com" ||
+            x.host == "release-assets.githubusercontent.com"
+        )
     } catch (_: Throwable) { false }
 
     internal fun newer(candidate: String, current: String): Boolean {

@@ -1,6 +1,6 @@
 package com.example.ui.theme
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.app.Activity
 import android.os.Build
@@ -113,8 +113,8 @@ fun MyApplicationTheme(
         typography = getTypography(fontChoice)
     ) {
         val appCtx = LocalContext.current.applicationContext
-        androidx.compose.runtime.remember { com.example.FontScaleSettings.init(appCtx) }
-        val userScale by com.example.FontScaleSettings.scale.collectAsState()
+        androidx.compose.runtime.remember(appCtx) { com.example.FontScaleSettings.init(appCtx); true }
+        val userScale by com.example.FontScaleSettings.scale.collectAsStateWithLifecycle()
         val baseDensity = androidx.compose.ui.platform.LocalDensity.current
         CompositionLocalProvider(
             LocalLayoutDirection provides (if (L10n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
@@ -132,9 +132,9 @@ fun MyApplicationTheme(
 @androidx.compose.runtime.Composable
 fun AppFontScaled(content: @androidx.compose.runtime.Composable () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val userScale by com.example.FontScaleSettings.scale.collectAsState()
+    val userScale by com.example.FontScaleSettings.scale.collectAsStateWithLifecycle()
     val dm = ctx.resources.displayMetrics
-    val sys = ctx.resources.configuration.fontScale
+    val sys = androidx.compose.ui.platform.LocalConfiguration.current.fontScale
     CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dm.density, sys * userScale),
         content = content

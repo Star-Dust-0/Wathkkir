@@ -81,7 +81,12 @@ class PrayerAlertActivity : ComponentActivity() {
             (getSystemService(KEYGUARD_SERVICE) as KeyguardManager).requestDismissKeyguard(this, null)
         } else {
             @Suppress("DEPRECATION")
-            window.addFlags(6815872)
+            window.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                    android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
+                    android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            )
         }
         prayer = intent.getIntExtra("prayer_index", -1)
         val nameKey = when (prayer) {
@@ -101,6 +106,8 @@ class PrayerAlertActivity : ComponentActivity() {
         }
     }
 
+    private var audioFocusHandle: Any? = null
+
     private fun startAlertEffects() {
         val prefs = FajrPreferences(this)
         val silent = prayer in 0..5 && PrayerAlertStore.alertSilent(this, prayer)
@@ -110,16 +117,36 @@ class PrayerAlertActivity : ComponentActivity() {
                 val tone = if (prayer in 0..5) PrayerAlertStore.alertTone(this, prayer) else ""
                 val uri = if (tone.isBlank()) RingtoneHelper(this).getValidRingtoneUri(prefs) else android.net.Uri.parse(tone)
                 val volume = prefs.alarmVolume / 100.0f
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                audioFocusHandle = RingtoneHelper.requestAlarmFocus(this, attrs)
                 mp = MediaPlayer()
-                mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                mediaPlayer = mp
+                mp.setAudioAttributes(attrs)
                 mp.setDataSource(this, uri)
                 mp.isLooping = true
                 mp.setVolume(volume, volume)
-                mp.prepare()
-                mp.start()
-                mediaPlayer = mp
+                mp.setOnPreparedListener { prepared ->
+                    if (mediaPlayer === prepared) prepared.start()
+                }
+                mp.setOnErrorListener { failed, what, extra ->
+                    android.util.Log.w("PrayerAlertActivity", "MediaPlayer error what=$what extra=$extra")
+                    if (mediaPlayer === failed) {
+                        mediaPlayer = null
+                        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+                        audioFocusHandle = null
+                    }
+                    try { failed.release() } catch (_: Throwable) {}
+                    true
+                }
+                mp.prepareAsync()
             } catch (e: Exception) {
+                if (mediaPlayer === mp) mediaPlayer = null
                 try { mp?.release() } catch (_: Throwable) {}
+                RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+                audioFocusHandle = null
                 android.util.Log.w("PrayerAlertActivity", "operation failed", e)
             }
         }
@@ -160,6 +187,8 @@ class PrayerAlertActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.util.Log.w("PrayerAlertActivity", "operation failed", e)
         }
+        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+        audioFocusHandle = null
         try {
             vibrator?.cancel()
             vibrator = null
@@ -195,10 +224,11 @@ fun PrayerAlertScreen(prayerName: String, subtitle: String = L10n.t(S.PrayerNowF
         val amPmSdf = if (L10n.lang.code == "ar") SimpleDateFormat("a", loc) else null
         val dateSdf = SimpleDateFormat("EEEE, d MMMM yyyy", loc)
         while (true) {
-            val now = Date()
-            currentTimeStr = timeSdf.format(now) + " " + (amPmSdf?.format(now) ?: if (java.util.Calendar.getInstance().get(java.util.Calendar.AM_PM) == 0) L10n.t(S.AmMarker) else L10n.t(S.PmMarker))
+            val nowMs = System.currentTimeMillis()
+            val now = Date(nowMs)
+            currentTimeStr = timeSdf.format(now) + " " + (amPmSdf?.format(now) ?: if (java.util.Calendar.getInstance().apply { timeInMillis = nowMs }.get(java.util.Calendar.AM_PM) == 0) L10n.t(S.AmMarker) else L10n.t(S.PmMarker))
             currentDateStr = dateSdf.format(now)
-            delay(1000L)
+            delay((60_000L - (nowMs % 60_000L)).coerceAtLeast(100L))
         }
     }
 

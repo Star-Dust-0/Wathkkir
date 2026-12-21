@@ -21,9 +21,6 @@ object WidgetPreviews {
     @Volatile
     private var running = false
 
-    private fun res(c: Context, type: String, name: String): Int =
-        c.resources.getIdentifier(name, type, c.packageName)
-
     /** Regenerates the previews once per app version, language and light/dark mode. */
     @JvmStatic
     fun maybeGenerate(ctx: Context) {
@@ -53,7 +50,9 @@ object WidgetPreviews {
 
     private fun pkgVersion(c: Context): Long =
         try {
-            c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
+                c.packageManager.getPackageInfo(c.packageName, 0)
+            )
         } catch (e: Exception) {
             0
         }
@@ -61,6 +60,7 @@ object WidgetPreviews {
     /** Returns how many previews were accepted by the system. */
     @JvmStatic
     fun generate(c: Context): Int {
+        if (android.os.Build.VERSION.SDK_INT < 35) return 0
         com.example.utils.Digits.refresh(c)
         val m = AppWidgetManager.getInstance(c)
         val st = HomeWidgets.state(c)
@@ -80,14 +80,15 @@ object WidgetPreviews {
                         "NextPrayer" -> { wd = 160; ht = 90 } // 3.3.3: default footprint now 2 wide x 1 tall (his spec)
                         else -> { wd = 160; ht = 82 } // 2x1: PrayerBar, DayPrayer, Pill
                     }
-                    val v = RemoteViews(c.packageName, res(c, "layout", "home_prayer_art_fit"))
-                    HomeWidgets.ovBegin()
+                    val v = RemoteViews(c.packageName, com.example.R.layout.home_prayer_art_fit)
                     val b = HomeWidgets.renderKind(c, kind, wd, ht, 0)
-                    try { b.setDensity(1) } catch (e: Throwable) { Log.w("WidgetPreviews", "setDensity failed", e) }
-                    v.setImageViewBitmap(res(c, "id", "home_prayer_image"), b)
-                    val pd = c.resources.displayMetrics.density
-                    HomeWidgets.ovApply(c, v, Math.round(wd * pd), Math.round(ht * pd))
-                    if (set(m, c, "com.example.widget.${kind}WidgetProvider", v)) ok++
+                    try {
+                        try { b.setDensity(1) } catch (e: Throwable) { Log.w("WidgetPreviews", "setDensity failed", e) }
+                        v.setImageViewBitmap(com.example.R.id.home_prayer_image, b)
+                        if (set(m, c, "com.example.widget.${kind}WidgetProvider", v)) ok++
+                    } finally {
+                        if (!b.isRecycled) b.recycle()
+                    }
                 } catch (t: Throwable) {
                     Log.e(TAG, "home preview failed: $kind", t)
                 }
@@ -101,11 +102,14 @@ object WidgetPreviews {
         )
         for (t in locks) {
             try {
-                val v = RemoteViews(c.packageName, res(c, "layout", "lock_widget_image"))
-                HomeWidgets.ovBegin()
+                val v = RemoteViews(c.packageName, com.example.R.layout.lock_widget_image)
                 val b = LockWidgets.renderSize(c, t, 0, false)
-                v.setImageViewBitmap(res(c, "id", "lock_widget_art"), b)
-                if (set(m, c, t.name, v)) ok++
+                try {
+                    v.setImageViewBitmap(com.example.R.id.lock_widget_art, b)
+                    if (set(m, c, t.name, v)) ok++
+                } finally {
+                    if (!b.isRecycled) b.recycle()
+                }
             } catch (e: Throwable) {
                 Log.e(TAG, "lock preview failed: ${t.simpleName}", e)
             }
@@ -114,6 +118,7 @@ object WidgetPreviews {
     }
 
     private fun set(m: AppWidgetManager, c: Context, cls: String, v: RemoteViews): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 35) return false
         val cn = ComponentName(c, cls)
         var cats = 0
         for (i in m.getInstalledProvidersForPackage(c.packageName, null)) {

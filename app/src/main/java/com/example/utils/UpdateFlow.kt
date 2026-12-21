@@ -88,14 +88,22 @@ object UpdateFlow {
         val s = state
         if (s is State.Ready && a != null) { installer.install(app, fileFor(app, a.version)); return }
         if (a == null || running || !UpdateChecker.allowed) { if (a == null) state = State.Failed; return }
+        if (a.sha256.isNullOrBlank()) {
+            android.util.Log.w("UpdateFlow", "refusing update without sha256 digest")
+            state = State.Failed
+            return
+        }
         running = true; cancelled = false
         state = State.Downloading(0, 0, a.size)
         progressScreen = true
         thread(name = "update-download", isDaemon = true) {
             val part = File(dir(app), "Wathkkir-phone-${a.version}.apk.part")
             val out = fileFor(app, a.version)
+            var conn: HttpURLConnection? = null
             try {
-                val conn = URL(a.url).openConnection() as HttpURLConnection
+                val needed = if (a.size > 0) a.size + 10L * 1024 * 1024 else 50L * 1024 * 1024
+                if (dir(app).usableSpace < needed) throw IllegalStateException("insufficient storage")
+                conn = URL(a.url).openConnection() as HttpURLConnection
                 current = conn
                 conn.connectTimeout = 15000; conn.readTimeout = 15000
                 conn.setRequestProperty("User-Agent", "Wathkkir")
@@ -117,10 +125,10 @@ object UpdateFlow {
                         }
                     }
                 }
-                conn.disconnect()
                 if (a.size > 0 && done != a.size) throw IllegalStateException("size $done != ${a.size}")
                 val sha = md.digest().joinToString("") { "%02x".format(it) }
-                if (a.sha256 != null && sha != a.sha256) throw IllegalStateException("sha256 mismatch")
+                if (a.sha256.isNullOrBlank() || sha != a.sha256) throw IllegalStateException("sha256 mismatch")
+                if (!verifyApkSignature(app, part)) throw SecurityException("APK signature mismatch")
                 if (out.exists()) out.delete()
                 if (!part.renameTo(out)) throw IllegalStateException("could not store the file")
                 state = State.Ready(a.version)
@@ -132,7 +140,47 @@ object UpdateFlow {
                 part.delete(); progressScreen = false
                 if (cancelled) state = State.Idle
                 else { android.util.Log.w("UpdateFlow", "download failed", t); state = State.Failed }
-            } finally { current = null; running = false }
+            } finally {
+                try { conn?.disconnect() } catch (_: Throwable) {}
+                current = null; running = false
+            }
+        }
+    }
+
+    private fun signerDigests(info: android.content.pm.PackageInfo?): Set<String> {
+        if (info == null) return emptySet()
+        val sigs = if (android.os.Build.VERSION.SDK_INT >= 28) {
+            val s = info.signingInfo ?: return emptySet()
+            if (s.hasMultipleSigners()) s.apkContentsSigners else (s.signingCertificateHistory ?: s.apkContentsSigners)
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        } ?: return emptySet()
+        val md = MessageDigest.getInstance("SHA-256")
+        return sigs.map { sig ->
+            md.reset()
+            md.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
+    }
+
+    private fun verifyApkSignature(context: Context, apk: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            val flags = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION")
+                android.content.pm.PackageManager.GET_SIGNATURES
+            }
+            val archiveInfo = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return false
+            if (archiveInfo.packageName != context.packageName) return false
+            val installedInfo = pm.getPackageInfo(context.packageName, flags)
+            val archiveSigners = signerDigests(archiveInfo)
+            val installedSigners = signerDigests(installedInfo)
+            archiveSigners.isNotEmpty() && installedSigners.isNotEmpty() && archiveSigners.intersect(installedSigners).isNotEmpty()
+        } catch (t: Throwable) {
+            android.util.Log.w("UpdateFlow", "signature verification failed", t)
+            false
         }
     }
 

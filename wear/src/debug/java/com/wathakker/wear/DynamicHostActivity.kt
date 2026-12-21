@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.collect
 /** Debug-only AndroidX reference host. Not the manufacturer's watchface service. */
 class DynamicHostActivity:Activity() {
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
+ @android.annotation.SuppressLint("RestrictedApi")
  override fun onCreate(b:Bundle?) {
   super.onCreate(b)
   val now=System.currentTimeMillis();val a=Slot(0,"Start",now-60000);val z=Slot(2,"Target",now+180000)

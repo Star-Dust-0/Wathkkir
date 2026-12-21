@@ -70,23 +70,21 @@ class FajrAlarmReceiver : BroadcastReceiver() {
                 notificationManager.deleteNotificationChannel("fajr_alarm_channel")
             }
 
-            val notification = NotificationCompat.Builder(context, FAJR_CHANNEL)
+            val canFullScreen = Build.VERSION.SDK_INT < 34 || notificationManager.canUseFullScreenIntent()
+            val builder = NotificationCompat.Builder(context, FAJR_CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_prayer)
                 .setContentTitle(L10n.rtl(L10n.t(S.FajrPrayer)))
                 .setContentText(L10n.rtl(L10n.t(S.FajrNow)))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setContentIntent(fullScreenPendingIntent)
-                .setFullScreenIntent(fullScreenPendingIntent, true)
                 .setAutoCancel(true)
-                .build()
-            notificationManager.notify(FajrAlarmScheduler.ALARM_REQUEST_CODE, notification)
-
-            try {
-                context.startActivity(alarmIntent)
-            } catch (e: Exception) {
-                Log.w(TAG, "could not launch FajrAlarmActivity", e)
+            if (canFullScreen) {
+                builder.setFullScreenIntent(fullScreenPendingIntent, true)
+            } else {
+                Log.w(TAG, "full-screen intent permission denied; posting high-priority alarm notification")
             }
+            notificationManager.notify(FajrAlarmScheduler.ALARM_REQUEST_CODE, builder.build())
         } catch (t: Throwable) {
             Log.w(TAG, "posting Fajr alarm notification failed", t)
         } finally {

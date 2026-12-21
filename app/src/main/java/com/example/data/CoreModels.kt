@@ -27,7 +27,7 @@ data class DhikrWithTags(
     val tags: List<Tag> = emptyList()
 )
 
-@Entity(tableName = "dhikr_history")
+@Entity(tableName = "dhikr_history", indices = [Index("timestamp"), Index("dateString")])
 data class DhikrHistory(@PrimaryKey(autoGenerate = true) val historyId: Long = 0, val dhikrId: Int, val timestamp: Long = System.currentTimeMillis(), val dateString: String)
 
 class Converters {
