@@ -1,29 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <plurals name="azkar_count">
-        <item quantity="one">1 dhikr</item>
+        <item quantity="one">%d dhikr</item>
+        <item quantity="many">%d azkar</item>
         <item quantity="other">%d azkar</item>
     </plurals>
     <plurals name="reads_count">
-        <item quantity="one">1 lecture</item>
+        <item quantity="one">%d lecture</item>
+        <item quantity="many">%d lectures</item>
         <item quantity="other">%d lectures</item>
     </plurals>
     <plurals name="days_count">
-        <item quantity="one">1 jour</item>
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
     </plurals>
     <plurals name="reminders_count">
-        <item quantity="one">1 rappel actif</item>
+        <item quantity="one">%d rappel actif</item>
+        <item quantity="many">%d rappels actifs</item>
         <item quantity="other">%d rappels actifs</item>
     </plurals>
     <plurals name="tags_count">
+        <item quantity="one">%d catégorie</item>
+        <item quantity="many">%d catégories</item>
         <item quantity="other">%d catégories</item>
     </plurals>
     <plurals name="tasbeeh_count">
+        <item quantity="one">%d tasbeeh</item>
+        <item quantity="many">%d tasbeeh</item>
         <item quantity="other">%d tasbeeh</item>
     </plurals>
     <plurals name="minutes_count">
-        <item quantity="one">1 minute</item>
+        <item quantity="one">%d minute</item>
+        <item quantity="many">%d minutes</item>
         <item quantity="other">%d minutes</item>
     </plurals>
 </resources>
