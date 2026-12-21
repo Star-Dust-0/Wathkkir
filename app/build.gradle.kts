@@ -56,6 +56,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 dependencies {
+  implementation(project(":core-prayer"))
   ksp(libs.androidx.room.compiler)
   implementation(platform("androidx.compose:compose-bom:${providers.gradleProperty("composeBom").getOrElse("2025.09.00")}"))
   implementation(libs.androidx.activity.compose)
