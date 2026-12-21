@@ -1,5 +1,17 @@
 # Changelog — سجل التغييرات
 
+## [Phone 4.2.1 / Watch 2.1.0] — 2026-12-21 (Widget Hotfix)
+
+### إصلاح عاجل في 4.2.1 (الهاتف)
+- **استعادة خط Expo Arabic وصيغة «ساعات ودقائق» بلا ثوانٍ في الويدجيتس**: قصر استخدام الـ `Chronometer` الأصلي على **نافذة الإقامة فقط** (كما كان قبل 4.2.0)، لأن لانشر النظام يتجاهل الخط المخصّص داخل `RemoteViews` ويفرض صيغة الثواني `H:MM:SS`. يُرسَم الوقت المتبقي بين الصلوات الآن بخط **Expo Arabic** الأصلي داخل الصورة بلا ثوانٍ.
+- **الحفاظ على توفير البطارية دون إيقاظ Doze**: إعادة نبضة التحديث الدقيق غير الموقظة (`AlarmManager.RTC` وليس `RTC_WAKEUP`) أثناء إضاءة الشاشة فقط، وتجميعها دون إيقاظ المعالج عند إطفاء الشاشة، مع الإبقاء الكامل على `goAsync()` و`widgetExecutor` وتقليص استهلاك الذاكرة والبحث الثنائي وبقية تحسينات 4.2.0.
+
+### Hotfix in 4.2.1 (Phone)
+- **Restored Expo Arabic font & minute-only countdown on widgets**: scoped the native `Chronometer` overlay back to the **iqama window only** (as before 4.2.0), since system launchers ignore custom fonts inside `RemoteViews` and force `H:MM:SS` seconds. Between prayers, remaining time is now rendered directly in the bitmap using the real **Expo Arabic** typeface with no seconds.
+- **Battery-friendly updates without Doze wakeups**: restored the non-wakeup `AlarmManager.RTC` minute tick (exact while screen is interactive, non-wakeup batched when screen is off), keeping `goAsync()`, `widgetExecutor`, reduced bitmap memory, binary search text fitting, and all other 4.2.0 improvements.
+
+---
+
 ## [Phone 4.2.0 / Watch 2.1.0] — 2026-12-21 (3-Phase Modernization & Hardening)
 
 ### ما الجديد في الإصدار 4.2.0 (الهاتف) و 2.1.0 (الساعة)
