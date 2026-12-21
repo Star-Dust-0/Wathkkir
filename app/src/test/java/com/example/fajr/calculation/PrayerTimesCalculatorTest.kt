@@ -138,4 +138,44 @@ class PrayerTimesCalculatorTest {
         close(t.maghrib, 17, 17, "maghrib")
         close(t.isha, 18, 38, "isha")
     }
+
+    @Test
+    fun polarLatitudesProduceFiniteTimes() {
+        val tz = TimeZone.getTimeZone("UTC")
+        val cal = calendarAt(tz, 2026, 6, 21)
+        for (lat in doubleArrayOf(90.0, -90.0)) {
+            val t = PrayerTimesCalculator.calculateAll(cal, lat, 0.0, CalculationMethod.EGYPTIAN, 1, 0, null, tz)
+            assertTrue("expected non-zero times at lat=$lat", t.dhuhr > 0L)
+            assertTrue("expected fajr < sunrise at lat=$lat", t.fajr < t.sunrise)
+            assertTrue("expected maghrib < isha at lat=$lat", t.maghrib < t.isha)
+        }
+    }
+
+    @Test
+    fun explicitTimeZoneIgnoresJvmDefault() {
+        val prevDefault = TimeZone.getDefault()
+        try {
+            val cairo = TimeZone.getTimeZone("Africa/Cairo")
+            val ny = TimeZone.getTimeZone("America/New_York")
+            TimeZone.setDefault(cairo)
+            val calCairo = calendarAt(cairo, 2026, 1, 15)
+            val expected = PrayerTimesCalculator.calculateAll(calCairo, 30.0444, 31.2357, CalculationMethod.EGYPTIAN, 1, 0, null)
+
+            TimeZone.setDefault(ny)
+            val actual = PrayerTimesCalculator.calculateAll(calCairo, 30.0444, 31.2357, CalculationMethod.EGYPTIAN, 1, 0, null, cairo)
+            assertEquals(expected, actual)
+        } finally {
+            TimeZone.setDefault(prevDefault)
+        }
+    }
+
+    @Test
+    fun dstSpringForwardIsConsistentAcrossAnchorHours() {
+        val ny = TimeZone.getTimeZone("America/New_York")
+        val calMidnight = Calendar.getInstance(ny).apply { clear(); set(2026, 2, 8, 0, 0, 0) }
+        val calNoon = Calendar.getInstance(ny).apply { clear(); set(2026, 2, 8, 12, 0, 0) }
+        val a = PrayerTimesCalculator.calculateAll(calMidnight, 40.7128, -74.0060, CalculationMethod.ISNA, 1, 0, null, ny)
+        val b = PrayerTimesCalculator.calculateAll(calNoon, 40.7128, -74.0060, CalculationMethod.ISNA, 1, 0, null, ny)
+        assertEquals(b, a)
+    }
 }

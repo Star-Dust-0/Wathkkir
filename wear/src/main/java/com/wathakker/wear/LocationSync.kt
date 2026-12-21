@@ -60,10 +60,14 @@ object LocationSync {
     }
 
     internal fun saveFromMap(c: Context, m: com.google.android.gms.wearable.DataMap) {
+        if (!m.containsKey("lat") || !m.containsKey("lon")) return
+        val lat = m.getDouble("lat")
+        val lon = m.getDouble("lon")
+        if (lat.isNaN() || lon.isNaN() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return
         save(
             c = c,
-            lat = m.getDouble("lat"),
-            lon = m.getDouble("lon"),
+            lat = lat,
+            lon = lon,
             city = m.getString("city"),
             h24 = m.getBoolean("h24", false),
             lang = m.getString("lang"),

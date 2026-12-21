@@ -138,6 +138,10 @@ class MainActivity : ComponentActivity() {
         }
     )
 
+    private val permLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(ambientObserver)
@@ -148,8 +152,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("perm_asked", false) && !intent.hasExtra("page")) {
             prefs.edit().putBoolean("perm_asked", true).apply()
-            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { }
-                .launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.POST_NOTIFICATIONS))
+            permLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.POST_NOTIFICATIONS))
         }
         startPage = intent.getIntExtra("page", 0)
         startSub = intent.getIntExtra("sub", 0)
