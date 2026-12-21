@@ -71,8 +71,7 @@ open class LockWidgets : AppWidgetProvider() {
                     return@execute
                 }
                 if (action(app, "TICK") == actionStr || action(app, "BOUNDARY") == actionStr) {
-                    android.util.Log.i("WathakkerLock", (if (action(app, "BOUNDARY") == actionStr) "boundary fire" else "legacy tick fire") + " t=" + System.currentTimeMillis())
-                    cancelLegacyPulse(app)
+                    android.util.Log.i("WathakkerLock", (if (action(app, "BOUNDARY") == actionStr) "boundary fire" else "tick fire") + " t=" + System.currentTimeMillis())
                     val full = action(app, "BOUNDARY") == actionStr || phaseChanged(app)
                     updateAllTick(app, full)
                     HomeWidgets.updateAll(app, !full)
@@ -134,14 +133,7 @@ open class LockWidgets : AppWidgetProvider() {
             languageListener = null
         }
         private fun locale(c: Context): Locale = Locale(lang(c))
-        private fun cancelLegacyPulse(c: Context) {
-            val a = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val pi = PendingIntent.getBroadcast(c, 700001, Intent(c, LockWidgets::class.java).setAction(action(c, "TICK")), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-            if (pi != null) {
-                a.cancel(pi)
-                pi.cancel()
-            }
-        }
+        private fun pulse(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700001, Intent(c, LockWidgets::class.java).setAction(action(c, "TICK")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private fun boundaryPi(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700002, Intent(c, LockWidgets::class.java).setAction(action(c, "BOUNDARY")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private fun anyOf(c: Context, types: Array<Class<*>>, homeKinds: Array<String>): Boolean {
             val m = AppWidgetManager.getInstance(c)
@@ -155,16 +147,16 @@ open class LockWidgets : AppWidgetProvider() {
         @JvmStatic fun anyActive(c: Context): Boolean = anyOf(c, TYPES, ALL_HOME)
         @JvmStatic fun schedule(c: Context) {
             val a = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            // Always cancel the legacy 60-second ACTION_TICK alarm from versions <= 4.1.2.
-            cancelLegacyPulse(c)
             if (!anyActive(c)) {
                 unwatchLanguage(c)
                 HomeWidgets.clearCaches()
+                a.cancel(pulse(c))
                 a.cancel(boundaryPi(c))
                 return
             }
             watchLanguage(c)
             val now = System.currentTimeMillis()
+            val minute = (now / 60000 + 1) * 60000
             // Static widgets (day name, Hijri/Gregorian dates) roll over at midnight even between
             // prayer boundaries, so midnight is always a boundary while any widget exists.
             var target = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
@@ -181,9 +173,21 @@ open class LockWidgets : AppWidgetProvider() {
                 }
             } catch (e: Exception) { android.util.Log.w("WathakkerLock", "Boundary scheduling fallback", e) }
             val canExact = android.os.Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()
-            var boundExact = true
+            var pulseExact = true; var boundExact = true
+            // Non-wakeup RTC keeps the real Expo Arabic bitmap countdown (no seconds) fresh while the
+            // screen is on without waking the CPU from Doze while the screen is off. Boundary alarms
+            // stay RTC_WAKEUP exact for prayer, iqama, and midnight rollovers.
+            val interactive = try { (c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false } catch (_: Throwable) { true }
+            val pulseOn = dynamicActive(c)
+            if (pulseOn) {
+                if (interactive) {
+                    try { a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) }
+                } else {
+                    try { a.setExact(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.set(AlarmManager.RTC, minute, pulse(c)) }
+                }
+            } else a.cancel(pulse(c))
             if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
-            android.util.Log.i("WathakkerLock", "arm boundary target=$target canExact=$canExact boundExact=$boundExact")
+            android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn interactive=$interactive canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
         }
         @JvmStatic fun updateAll(c: Context) { com.example.lockwidgets.IqamaMinutes.load(c); com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) }
         /** Minute-pulse update: countdown types every tick, static types only when the phase tracker flags a boundary. */
@@ -317,13 +321,7 @@ open class LockWidgets : AppWidgetProvider() {
                     var iqama = false
                     if (type == Bar::class.java || type == Next::class.java || type == Countdown::class.java || type == CountdownClean::class.java) { val yesterday = today.clone() as Calendar; yesterday.add(Calendar.DAY_OF_MONTH, -1); val window = iqamaWindow(ts, timesCached(c, yesterday), now); if (window != null) { iqama = true; next = window[0].toInt(); prev = window[1]; at = window[2] } }
                     val target = if (iqama) (if (code.startsWith("ar")) "إقامة الصلاة" else PrayerPhase.iqamaFor(code, names[next])) else names[next]
-                    val minsRemain = Math.max(0, (at - now) / 60000)
-                    val ovTok = when (type) {
-                        Countdown::class.java, CountdownClean::class.java -> if (iqama) HomeWidgets.mmss(at - now) else String.format(Locale.ENGLISH, "%02d:%02d", minsRemain / 60, minsRemain % 60)
-                        Next::class.java -> if (iqama) HomeWidgets.mmss(at - now) else HomeWidgets.durText(minsRemain, code)
-                        else -> null
-                    }
-                    HomeWidgets.ovArm(iqama, at, now, ovTok)
+                    HomeWidgets.ovArm(iqama, at, now)
                     if (type == Prayers::class.java) {
                         val indexes = intArrayOf(0, 2, 3, 4, 5); val cell = (w - 2 * pad) / 5
                         for (j in 0 until 5) { val i = indexes[j]; val x = if (rtl) w - pad - cell * (j + .5f) else pad + cell * (j + .5f); centered(cv, names[i], x, 20 * d, paint(medium, 7f, d, INK), cell - 1 * d); centered(cv, time(ts[i], l), x, 34 * d, paint(bold, 8f, d, INK), cell - 1 * d); if (i == next) { val marker = Paint(Paint.ANTI_ALIAS_FLAG); marker.color = INK; cv.drawRoundRect(RectF(x - cell * .35f, 41 * d, x + cell * .35f, 42.5f * d), d, d, marker) } }

@@ -3,7 +3,7 @@ name: Unit tests
 # with ::error:: annotations so failures are visible even without log-blob access.
 on:
   push:
-    branches: [main, release/4.2]
+    branches: [main, release/4.2, 'hotfix/**']
   pull_request:
   workflow_dispatch:
     inputs:
