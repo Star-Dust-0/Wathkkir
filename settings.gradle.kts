@@ -22,8 +22,9 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "My Application"
+rootProject.name = "Wathkkir"
 
+include(":core-prayer")
 include(":app")
 
 // Wear OS watch app: only part of the build when asked for, so phone builds are unaffected.

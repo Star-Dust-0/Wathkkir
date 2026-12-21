@@ -61,6 +61,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
 }
 
 dependencies {
+  implementation(project(":core-prayer"))
   debugImplementation("androidx.wear.protolayout:protolayout-expression-pipeline:1.3.0")
   implementation(platform("androidx.compose:compose-bom:${providers.gradleProperty("composeBom").getOrElse("2025.10.01")}"))
   implementation(libs.androidx.core.ktx)
