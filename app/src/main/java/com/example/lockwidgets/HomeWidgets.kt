@@ -19,6 +19,9 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.widget.RemoteViews
+import androidx.annotation.FontRes
+import androidx.core.content.res.ResourcesCompat
+import com.example.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -58,9 +61,34 @@ object HomeWidgets {
         ovFmt.set(s.replace(t, "%s"))
         return true
     }
+    private val OV_VT = intArrayOf(
+        R.id.ov_vt0, R.id.ov_vt1, R.id.ov_vt2, R.id.ov_vt3, R.id.ov_vt4, R.id.ov_vt5, R.id.ov_vt6,
+        R.id.ov_vt7, R.id.ov_vt8, R.id.ov_vt9, R.id.ov_vt10, R.id.ov_vt11, R.id.ov_vt12
+    )
+    private val OV_VB = intArrayOf(
+        R.id.ov_vb0, R.id.ov_vb1, R.id.ov_vb2, R.id.ov_vb3, R.id.ov_vb4, R.id.ov_vb5, R.id.ov_vb6,
+        R.id.ov_vb7, R.id.ov_vb8, R.id.ov_vb9, R.id.ov_vb10, R.id.ov_vb11, R.id.ov_vb12
+    )
+    private val OV_HL = intArrayOf(
+        R.id.ov_hl0, R.id.ov_hl1, R.id.ov_hl2, R.id.ov_hl3, R.id.ov_hl4, R.id.ov_hl5, R.id.ov_hl6,
+        R.id.ov_hl7, R.id.ov_hl8, R.id.ov_hl9, R.id.ov_hl10, R.id.ov_hl11, R.id.ov_hl12
+    )
+    private val OV_HR = intArrayOf(
+        R.id.ov_hr0, R.id.ov_hr1, R.id.ov_hr2, R.id.ov_hr3, R.id.ov_hr4, R.id.ov_hr5, R.id.ov_hr6,
+        R.id.ov_hr7, R.id.ov_hr8, R.id.ov_hr9, R.id.ov_hr10, R.id.ov_hr11, R.id.ov_hr12
+    )
     @JvmStatic fun ovBits(c: Context, v: RemoteViews, prefix: String, value: Int) {
-        var `val` = Math.max(0, Math.min(8191, value))
-        for (i in 0 until 13) { val id = res(c, "id", prefix + i); if (id != 0) v.setViewVisibility(id, if ((`val` shr i) and 1 != 0) android.view.View.VISIBLE else android.view.View.GONE) }
+        val ids = when (prefix) {
+            "ov_vt" -> OV_VT
+            "ov_vb" -> OV_VB
+            "ov_hl" -> OV_HL
+            "ov_hr" -> OV_HR
+            else -> return
+        }
+        val `val` = Math.max(0, Math.min(8191, value))
+        for (i in ids.indices) {
+            v.setViewVisibility(ids[i], if ((`val` shr i) and 1 != 0) android.view.View.VISIBLE else android.view.View.GONE)
+        }
     }
     /** Scale-free overlay: the text box is the same fraction of the displayed widget as the bitmap's text line (height 1.2 x size, the Expo Arabic line height), so it follows whatever scale or letterbox the launcher applies to the image. Chronometer keeps ticking natively. */
     @JvmStatic fun ovFrac(c: Context, v: RemoteViews, g: FloatArray, f: String, base: Long, W: Int, H: Int) {
@@ -74,11 +102,12 @@ object HomeWidgets {
         val vt = Math.round(Math.max(0f, topf) * tv); val vb = Math.round(Math.max(0f, tv - 256f - vt)); val hl = Math.round(Math.max(0f, leftf) * th); val hr = Math.round(Math.max(0f, th - 256f - hl))
         ovBits(c, v, "ov_vt", vt); ovBits(c, v, "ov_vb", vb); ovBits(c, v, "ov_hl", hl); ovBits(c, v, "ov_hr", hr)
         val semi = g[5] > 0
-        val ch = res(c, "id", if (semi) "ov_f_semi" else "ov_f_med"); val other = res(c, "id", if (semi) "ov_f_med" else "ov_f_semi"); val stub = res(c, "id", "ov_stub")
-        val b0 = res(c, "id", "ov_box"); val m0 = res(c, "id", "ov_chrono_med"); val s0 = res(c, "id", "ov_chrono_semi")
-        if (b0 != 0) v.setViewVisibility(b0, android.view.View.GONE)
-        if (m0 != 0) v.setViewVisibility(m0, android.view.View.GONE)
-        if (s0 != 0) v.setViewVisibility(s0, android.view.View.GONE)
+        val ch = if (semi) R.id.ov_f_semi else R.id.ov_f_med
+        val other = if (semi) R.id.ov_f_med else R.id.ov_f_semi
+        val stub = R.id.ov_stub
+        v.setViewVisibility(R.id.ov_box, android.view.View.GONE)
+        v.setViewVisibility(R.id.ov_chrono_med, android.view.View.GONE)
+        v.setViewVisibility(R.id.ov_chrono_semi, android.view.View.GONE)
         v.setViewVisibility(stub, android.view.View.VISIBLE); v.setViewVisibility(other, android.view.View.GONE); v.setViewVisibility(ch, android.view.View.VISIBLE)
         v.setTextColor(ch, g[4].toInt()); v.setChronometerCountDown(ch, true); v.setChronometer(ch, base, f, true)
     }
@@ -86,18 +115,17 @@ object HomeWidgets {
         try {
             val g = ovGeo.get(); val f = ovFmt.get(); val base = ovBase.get()
             if (g == null || f == null || base == null || android.os.Build.VERSION.SDK_INT < 24) {
-                val st0 = res(c, "id", "ov_stub"); if (st0 != 0) v.setViewVisibility(st0, android.view.View.GONE)
-                val b0 = res(c, "id", "ov_box"); val m0 = res(c, "id", "ov_chrono_med"); val s0 = res(c, "id", "ov_chrono_semi")
-                if (b0 != 0) v.setViewVisibility(b0, android.view.View.GONE)
-                if (m0 != 0) { v.setViewVisibility(m0, android.view.View.GONE); try { v.setChronometer(m0, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {} }
-                if (s0 != 0) { v.setViewVisibility(s0, android.view.View.GONE); try { v.setChronometer(s0, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {} }
+                v.setViewVisibility(R.id.ov_stub, android.view.View.GONE)
+                v.setViewVisibility(R.id.ov_box, android.view.View.GONE)
+                v.setViewVisibility(R.id.ov_chrono_med, android.view.View.GONE); try { v.setChronometer(R.id.ov_chrono_med, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {}
+                v.setViewVisibility(R.id.ov_chrono_semi, android.view.View.GONE); try { v.setChronometer(R.id.ov_chrono_semi, android.os.SystemClock.elapsedRealtime(), null, false) } catch (t: Throwable) {}
                 return
             }
-            if (large(c) && g.size > 5 && g[5] >= 0 && android.os.Build.VERSION.SDK_INT >= 26 && W > 0 && H > 0 && res(c, "id", "ov_stub") != 0) { ovFrac(c, v, g, f, base, W, H); return }
+            if (large(c) && g.size > 5 && g[5] >= 0 && android.os.Build.VERSION.SDK_INT >= 26 && W > 0 && H > 0) { ovFrac(c, v, g, f, base, W, H); return }
             /* phones use the exact 3.4.0 overlay below: One UI Home renders the scale-free autosize overlay ~40% small (position fine), while the fixed-pixel Chronometer matched the bitmap there; the fractional overlay stays the large-screen path (accepted tablet rendering). */
-            val st1 = res(c, "id", "ov_stub"); if (st1 != 0) v.setViewVisibility(st1, android.view.View.GONE)
+            v.setViewVisibility(R.id.ov_stub, android.view.View.GONE)
             val semi = if (g.size > 5 && g[5] >= 0) g[5] > 0 else (g[3] >= 20 * c.resources.displayMetrics.density || ovSemi.get() == true)
-            val box = res(c, "id", "ov_box"); val ch = res(c, "id", if (semi) "ov_chrono_semi" else "ov_chrono_med"); val other = res(c, "id", if (semi) "ov_chrono_med" else "ov_chrono_semi")
+            val box = R.id.ov_box; val ch = if (semi) R.id.ov_chrono_semi else R.id.ov_chrono_med; val other = if (semi) R.id.ov_chrono_med else R.id.ov_chrono_semi
             val left = Math.max(0, Math.round(g[0] - g[2] / 2)); val right = Math.max(0, Math.round(W - g[0] - g[2] / 2)); val top = Math.max(0, Math.round(g[1] - g[3] * 0.62f))
             v.setViewVisibility(box, android.view.View.VISIBLE); v.setViewVisibility(other, android.view.View.GONE); v.setViewVisibility(ch, android.view.View.VISIBLE)
             v.setViewPadding(box, left, top, right, 0); v.setTextViewTextSize(ch, android.util.TypedValue.COMPLEX_UNIT_PX, g[3]); v.setTextColor(ch, g[4].toInt()); v.setChronometerCountDown(ch, true); v.setChronometer(ch, base, f, true)
@@ -132,7 +160,6 @@ object HomeWidgets {
         else { val mins = Math.max(0, (s.at - s.now) / 60000); t = if (s.iqama) remPrefix(s.code, ": ") + ltrIsolate(mmss(s.at - s.now)) else remaining(mins, s.code) }
         return com.example.utils.Digits.forWidget(t as String?) ?: t
     }
-    @JvmStatic fun res(c: Context, t: String, n: String): Int = c.resources.getIdentifier(n, t, c.packageName)
     @JvmStatic fun open(c: Context, prayer: Boolean): PendingIntent { val i = Intent().setClassName(c.packageName, "com.example.MainActivity").setAction(if (prayer) "com.wathakker.locktest.OPEN_PRAYER" else Intent.ACTION_MAIN).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP); return PendingIntent.getActivity(c, if (prayer) 91212 else 91213, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
     @JvmStatic @Synchronized fun updateAll(c: Context) { updateAll(c, false, null) }
     @JvmStatic @Synchronized fun updateAll(c: Context, pulseOnly: Boolean) { updateAll(c, pulseOnly, null) }
@@ -161,17 +188,16 @@ object HomeWidgets {
     private val pendingBitmaps = ThreadLocal<MutableList<Bitmap>?>()
     @JvmStatic fun view(c: Context, kind: String, id: Int, wd: Int, ht: Int, one: Boolean): RemoteViews {
         ensureTrimRegistered(c)
-        val v = RemoteViews(c.packageName, res(c, "layout", if (one) "home_prayer_art_fit" else "home_prayer_art"))
+        val v = RemoteViews(c.packageName, if (one) R.layout.home_prayer_art_fit else R.layout.home_prayer_art)
         ovBegin()
         val ob = renderKind(c, kind, wd, ht, id)
         pendingBitmaps.get()?.add(ob)
         if (one) try { ob.setDensity(1) } catch (e: Throwable) { android.util.Log.w("WathakkerHome", "setDensity failed", e) }
-        v.setImageViewBitmap(res(c, "id", "home_prayer_image"), ob)
+        v.setImageViewBitmap(R.id.home_prayer_image, ob)
         ovApply(c, v, (wd * c.resources.displayMetrics.density).toInt(), (ht * c.resources.displayMetrics.density).toInt())
-        val rt = res(c, "id", "home_prayer_root")
         val pi = tapIntent(c, kind, id)
-        v.setOnClickPendingIntent(res(c, "id", "home_prayer_image"), pi)
-        if (one && rt != 0) v.setOnClickPendingIntent(rt, pi)
+        v.setOnClickPendingIntent(R.id.home_prayer_image, pi)
+        if (one) v.setOnClickPendingIntent(R.id.home_prayer_root, pi)
         return v
     }
     @JvmStatic fun slackKey(z: android.util.SizeF): android.util.SizeF = android.util.SizeF(Math.max(1f, z.width - 3f), Math.max(1f, z.height - 3f))
@@ -242,12 +268,15 @@ object HomeWidgets {
     @JvmStatic fun ar(c: Context): Boolean = lang(c).startsWith("ar")
     @JvmStatic fun rtl(c: Context): Boolean { val x = lang(c); return x.startsWith("ar") || x.startsWith("ur") }
     private val assetFontCache = java.util.concurrent.ConcurrentHashMap<String, Typeface>()
+    private val resFontCache = java.util.concurrent.ConcurrentHashMap<Int, Typeface>()
     @JvmStatic fun cachedAssetFont(c: Context, assetPath: String): Typeface =
         assetFontCache.getOrPut(assetPath) { Typeface.createFromAsset(c.assets, assetPath) }
+    @JvmStatic fun cachedResFont(c: Context, @FontRes fontRes: Int): Typeface =
+        resFontCache.getOrPut(fontRes) { ResourcesCompat.getFont(c, fontRes) ?: Typeface.DEFAULT }
     @JvmStatic fun face(c: Context, bold: Boolean): Typeface = face(c, bold, rtl(c))
     @JvmStatic fun face(c: Context, bold: Boolean, rtl: Boolean): Typeface {
         if (!rtl) return Typeface.create(if (bold) "sans-serif" else "sans-serif-medium", if (bold) Typeface.BOLD else Typeface.NORMAL)
-        val t = cachedAssetFont(c, "homefonts/expoarabic_" + (if (bold) "semibold" else "medium") + ".ttf")
+        val t = cachedResFont(c, if (bold) R.font.expoarabic_semibold else R.font.expoarabic_medium)
         if (bold) boldFace = t else regularFace = t
         return t
     }
@@ -415,6 +444,7 @@ object HomeWidgets {
         recycleDistinct(mesh)
         recycleDistinct(real, mesh)
         recycleDistinct(light, mesh, real)
+        resFontCache.clear()
     }
     @JvmStatic fun nightMode(c: Context): Boolean = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     /** Translucent tint laid over the blurred wallpaper so text stays readable: dark smoke at night, milky white by day. */

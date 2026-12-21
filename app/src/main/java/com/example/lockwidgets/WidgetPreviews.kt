@@ -21,9 +21,6 @@ object WidgetPreviews {
     @Volatile
     private var running = false
 
-    private fun res(c: Context, type: String, name: String): Int =
-        c.resources.getIdentifier(name, type, c.packageName)
-
     /** Regenerates the previews once per app version, language and light/dark mode. */
     @JvmStatic
     fun maybeGenerate(ctx: Context) {
@@ -83,11 +80,11 @@ object WidgetPreviews {
                         "NextPrayer" -> { wd = 160; ht = 90 } // 3.3.3: default footprint now 2 wide x 1 tall (his spec)
                         else -> { wd = 160; ht = 82 } // 2x1: PrayerBar, DayPrayer, Pill
                     }
-                    val v = RemoteViews(c.packageName, res(c, "layout", "home_prayer_art_fit"))
+                    val v = RemoteViews(c.packageName, com.example.R.layout.home_prayer_art_fit)
                     val b = HomeWidgets.renderKind(c, kind, wd, ht, 0)
                     try {
                         try { b.setDensity(1) } catch (e: Throwable) { Log.w("WidgetPreviews", "setDensity failed", e) }
-                        v.setImageViewBitmap(res(c, "id", "home_prayer_image"), b)
+                        v.setImageViewBitmap(com.example.R.id.home_prayer_image, b)
                         if (set(m, c, "com.example.widget.${kind}WidgetProvider", v)) ok++
                     } finally {
                         if (!b.isRecycled) b.recycle()
@@ -105,10 +102,10 @@ object WidgetPreviews {
         )
         for (t in locks) {
             try {
-                val v = RemoteViews(c.packageName, res(c, "layout", "lock_widget_image"))
+                val v = RemoteViews(c.packageName, com.example.R.layout.lock_widget_image)
                 val b = LockWidgets.renderSize(c, t, 0, false)
                 try {
-                    v.setImageViewBitmap(res(c, "id", "lock_widget_art"), b)
+                    v.setImageViewBitmap(com.example.R.id.lock_widget_art, b)
                     if (set(m, c, t.name, v)) ok++
                 } finally {
                     if (!b.isRecycled) b.recycle()
