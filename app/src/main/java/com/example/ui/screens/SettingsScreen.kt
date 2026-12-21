@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.MoreTime
@@ -85,6 +86,7 @@ fun SettingsScreen(
     var showLockWidgets by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
     val themeMode by ThemeSettings.mode.collectAsStateWithLifecycle()
+    val dynamicColor by ThemeSettings.dynamicColor.collectAsStateWithLifecycle()
     val themeTitle = when (themeMode) {
         ThemeSettings.LIGHT -> L10n.t(S.Light)
         ThemeSettings.DARK -> L10n.t(S.Dark)
@@ -110,6 +112,8 @@ fun SettingsScreen(
         onAppPermissions = onNavigateToAppPermissions,
         fontTitle = appFont.localizedTitle(),
         themeTitle = themeTitle,
+        dynamicColor = dynamicColor,
+        onDynamicColor = { ThemeSettings.setDynamicColor(contextApp, it) },
         onBack = onBack,
         onVibration = { viewModel.updateVibrationEnabled(it) },
         toneSummary = toneSummary,
@@ -211,6 +215,8 @@ fun SettingsContent(
     vibration: Boolean,
     fontTitle: String,
     themeTitle: String,
+    dynamicColor: Boolean = false,
+    onDynamicColor: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     onVibration: (Boolean) -> Unit,
     toneSummary: String,
@@ -382,6 +388,16 @@ fun SettingsContent(
                     trailing = { ChevronIcon() },
                     onClick = onPickTheme
                 )
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    OneUIDivider(70.dp)
+                    OneUIRow(
+                        title = L10n.t(S.DynamicColorTitle),
+                        summary = L10n.t(S.DynamicColorSub),
+                        leading = { OneUIIconBadge(Icons.Outlined.Palette) },
+                        trailing = { OneUISwitch(dynamicColor, onDynamicColor) },
+                        onClick = { onDynamicColor(!dynamicColor) }
+                    )
+                }
                 OneUIDivider(70.dp)
                 OneUIRow(
                     title = L10n.t(S.Language),
