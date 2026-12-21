@@ -26,7 +26,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("tasbeeh_prefs", 0)
     private val appPrefs = application.getSharedPreferences("app_prefs", 0)
     private val db = AppDatabase.getDatabase(application)
-    private val repository = DhikrRepository(db.dhikrDao(), db.tagDao(), db.historyDao())
+    private val repository = DhikrRepository(db, db.dhikrDao(), db.tagDao(), db.historyDao())
     private val alarmScheduler = AlarmScheduler(application)
     init { NotifPrefs.migrate(application) }
     private val _language = MutableStateFlow(appPrefs.getString("language", "ar") ?: "ar")
@@ -56,8 +56,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedDhikrFromNotification = MutableStateFlow<Dhikr?>(null)
     val selectedDhikrFromNotification = _selectedDhikrFromNotification.asStateFlow()
     private val sharing = SharingStarted.WhileSubscribed(5000)
-    val allHistory = repository.allHistory.stateIn(viewModelScope, sharing, emptyList())
-    val stats = repository.allHistory.map(::calculateStats).stateIn(viewModelScope, sharing, DhikrStats())
+    val allHistory = repository.getRecentHistory(50).stateIn(viewModelScope, sharing, emptyList())
+    val stats: StateFlow<DhikrStats> = run {
+        val cal = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+        val todayMs = cal.timeInMillis
+        val weekMs = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -6) }.timeInMillis
+        val monthMs = (cal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
+        combine(
+            repository.getHistoryCountSince(todayMs),
+            repository.getHistoryCountSince(weekMs),
+            repository.getHistoryCountSince(monthMs),
+            repository.totalHistoryCount,
+            combine(repository.distinctReadDates, repository.topReadDhikr) { d, t -> d to t }
+        ) { today, week, month, total, datesAndTop ->
+            val dates = datesAndTop.first.toHashSet()
+            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val check = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+            if (!dates.contains(sdf.format(check.time))) check.add(Calendar.DAY_OF_YEAR, -1)
+            var streak = 0
+            while (dates.contains(sdf.format(check.time))) { streak++; check.add(Calendar.DAY_OF_YEAR, -1) }
+            DhikrStats(today, week, month, total, streak, datesAndTop.second.map { it.dhikrId to it.cnt })
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, sharing, DhikrStats())
+    }
     val allDhikr = repository.allDhikr.stateIn(viewModelScope, sharing, emptyList())
     val favoriteDhikr = repository.favoriteDhikr.stateIn(viewModelScope, sharing, emptyList())
     val enabledDhikr = repository.enabledDhikr.stateIn(viewModelScope, sharing, emptyList())
@@ -135,28 +155,4 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearSelectedDhikrFromNotification() { _selectedDhikrFromNotification.value = null }
     fun markAsRead(dhikrId: Int) { viewModelScope.launch { repository.markAsRead(dhikrId) } }
     fun markAsRead(dhikr: Dhikr) = markAsRead(dhikr.id)
-
-    private fun calculateStats(historyList: List<DhikrHistory>): DhikrStats {
-        if (historyList.isEmpty()) return DhikrStats()
-        val cal = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
-        val today = cal.timeInMillis
-        val week = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -6) }.timeInMillis
-        val month = (cal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
-        val counts = linkedMapOf<Int, Int>()
-        val dates = linkedSetOf<String>()
-        var tc = 0; var wc = 0; var mc = 0
-        for (item in historyList) {
-            if (item.timestamp >= today) tc++
-            if (item.timestamp >= week) wc++
-            if (item.timestamp >= month) mc++
-            counts[item.dhikrId] = (counts[item.dhikrId] ?: 0) + 1
-            dates.add(item.dateString)
-        }
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val check = cal.clone() as Calendar
-        if (!dates.contains(sdf.format(check.time))) check.add(Calendar.DAY_OF_YEAR, -1)
-        var streak = 0
-        while (dates.contains(sdf.format(check.time))) { streak++; check.add(Calendar.DAY_OF_YEAR, -1) }
-        return DhikrStats(tc, wc, mc, historyList.size, streak, counts.toList().sortedByDescending { it.second })
-    }
 }

@@ -78,28 +78,41 @@ object HijriEvents {
         scheduleAll(context)
     }
 
-    /** Schedules the next upcoming notification for every enabled occasion.
-     *  Call on toggle and when the calendar screen opens (no boot hook yet). */
+    /** Schedules the next upcoming notification for every enabled occasion. */
     fun scheduleAll(context: Context) {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val enabled = sp.getStringSet(KEY_ENABLED, emptySet()) ?: emptySet()
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // cancel anything we scheduled before (request code = stable hash)
+        if (enabled.isEmpty()) {
+            for (o in FIXED) am.cancel(pending(context, o, null))
+            return
+        }
         val now = System.currentTimeMillis()
+        val offsetDays = PrayerAdjustments.hijriOffsetDays(context)
         val scan = Calendar.getInstance()
+        val shifted = Calendar.getInstance()
+        val islamic = android.icu.util.IslamicCalendar().apply {
+            setCalculationType(android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA)
+        }
         val found = mutableMapOf<String, Long>()
         // find next occurrence of each enabled occasion within ~400 days
         for (i in 0..400) {
-            val day = (scan.clone() as Calendar).apply { add(Calendar.DATE, i) }
-            for (o in forDay(context, day)) {
-                if (o.id in enabled && !found.containsKey(o.id)) {
-                    val t = (day.clone() as Calendar).apply {
+            if (found.size >= enabled.size) break
+            shifted.timeInMillis = scan.timeInMillis
+            if (offsetDays != 0) shifted.add(Calendar.DATE, offsetDays)
+            islamic.timeInMillis = shifted.timeInMillis
+            val hm = islamic.get(Calendar.MONTH) + 1
+            val hd = islamic.get(Calendar.DAY_OF_MONTH)
+            for (o in FIXED) {
+                if (o.hijriMonth == hm && o.hijriDay == hd && o.id in enabled && !found.containsKey(o.id)) {
+                    val fireAt = scan.apply {
                         set(Calendar.HOUR_OF_DAY, 9); set(Calendar.MINUTE, 0)
                         set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                     }.timeInMillis
-                    if (t > now) found[o.id] = t
+                    if (fireAt > now) found[o.id] = fireAt
                 }
             }
+            scan.add(Calendar.DATE, 1)
         }
         for (o in FIXED) {
             val pi = pending(context, o, null)

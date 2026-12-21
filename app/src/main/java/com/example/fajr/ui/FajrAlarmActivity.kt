@@ -224,21 +224,43 @@ class FajrAlarmActivity : ComponentActivity() {
         }
     }
 
+    private var audioFocusHandle: Any? = null
+
     private fun startAlarmEffects(prefs: FajrPreferences) {
         var mp: MediaPlayer? = null
         try {
             val uri = RingtoneHelper(this).getValidRingtoneUri(prefs)
             val volume = prefs.alarmVolume / 100.0f
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            audioFocusHandle = RingtoneHelper.requestAlarmFocus(this, attrs)
             mp = MediaPlayer()
-            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            mediaPlayer = mp
+            mp.setAudioAttributes(attrs)
             mp.setDataSource(this, uri)
             mp.isLooping = true
             mp.setVolume(volume, volume)
-            mp.prepare()
-            mp.start()
-            mediaPlayer = mp
+            mp.setOnPreparedListener { prepared ->
+                if (mediaPlayer === prepared) prepared.start()
+            }
+            mp.setOnErrorListener { failed, what, extra ->
+                android.util.Log.w("FajrAlarmActivity", "MediaPlayer error what=$what extra=$extra")
+                if (mediaPlayer === failed) {
+                    mediaPlayer = null
+                    RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+                    audioFocusHandle = null
+                }
+                try { failed.release() } catch (_: Throwable) {}
+                true
+            }
+            mp.prepareAsync()
         } catch (e: Exception) {
+            if (mediaPlayer === mp) mediaPlayer = null
             try { mp?.release() } catch (_: Throwable) {}
+            RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+            audioFocusHandle = null
             android.util.Log.w("FajrAlarmActivity", "operation failed", e)
         }
         if (prefs.isVibrationEnabled) {
@@ -287,6 +309,8 @@ class FajrAlarmActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.util.Log.w("FajrAlarmActivity", "operation failed", e)
         }
+        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+        audioFocusHandle = null
         try {
             vibrator?.cancel()
             vibrator = null

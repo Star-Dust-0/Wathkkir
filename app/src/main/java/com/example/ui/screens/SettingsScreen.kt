@@ -34,7 +34,7 @@ import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,18 +73,18 @@ fun SettingsScreen(
     onNavigateToIqamaGrace: (() -> Unit)? = null
 ) {
     val contextApp = LocalContext.current.applicationContext
-    val vibration by viewModel.vibrationEnabled.collectAsState()
-    val vibrationOnly by viewModel.vibrationOnly.collectAsState()
-    val alertMode: Int by viewModel.alertMode.collectAsState()
-    val toneState by viewModel.notificationSound.collectAsState()
+    val vibration by viewModel.vibrationEnabled.collectAsStateWithLifecycle()
+    val vibrationOnly by viewModel.vibrationOnly.collectAsStateWithLifecycle()
+    val alertMode: Int by viewModel.alertMode.collectAsStateWithLifecycle()
+    val toneState by viewModel.notificationSound.collectAsStateWithLifecycle()
     val toneSummary = remember(toneState) { com.example.utils.NotifPrefs.toneTitle(contextApp) ?: L10n.t(S.Default) }
-    val appFont by viewModel.appFont.collectAsState()
+    val appFont by viewModel.appFont.collectAsStateWithLifecycle()
     var showFontPicker by remember { mutableStateOf(false) }
-    val fontScale by com.example.FontScaleSettings.scale.collectAsState()
+    val fontScale by com.example.FontScaleSettings.scale.collectAsStateWithLifecycle()
     var showThemePicker by remember { mutableStateOf(false) }
     var showLockWidgets by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
-    val themeMode by ThemeSettings.mode.collectAsState()
+    val themeMode by ThemeSettings.mode.collectAsStateWithLifecycle()
     val themeTitle = when (themeMode) {
         ThemeSettings.LIGHT -> L10n.t(S.Light)
         ThemeSettings.DARK -> L10n.t(S.Dark)

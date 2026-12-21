@@ -1,10 +1,13 @@
 package com.example.fajr.sound
 
 import android.content.Context
-import android.media.MediaPlayer
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import com.example.fajr.data.FajrPreferences
 import com.example.ui.i18n.L10n
@@ -14,6 +17,8 @@ import com.example.ui.i18n.S
 // historical helper method signatures and FajrAlarmActivity playback path.
 class RingtoneHelper(private val context: Context) {
     private var mediaPlayer: MediaPlayer? = null
+    private var focusHandle: Any? = null
+
     fun getValidRingtoneUri(prefs: FajrPreferences): Uri {
         if (prefs.ringtoneUri.isNotEmpty()) {
             val uri = Uri.parse(prefs.ringtoneUri)
@@ -23,6 +28,7 @@ class RingtoneHelper(private val context: Context) {
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             ?: Settings.System.DEFAULT_ALARM_ALERT_URI
     }
+
     fun getRingtoneTitle(uri: Uri): String {
         try {
             context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
@@ -35,14 +41,86 @@ class RingtoneHelper(private val context: Context) {
         } catch (e: Exception) { android.util.Log.w("RingtoneHelper", "ringtone failed", e) }
         return L10n.t(S.DefaultAlarmTone)
     }
+
     fun playPreview(uri: Uri, volume: Float) {
         stopPreview()
         try {
-            mediaPlayer = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                setDataSource(context, uri); setVolume(volume, volume); prepare(); start()
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            focusHandle = requestAlarmFocus(context, attrs)
+            val mp = MediaPlayer()
+            mediaPlayer = mp
+            mp.setAudioAttributes(attrs)
+            mp.setDataSource(context, uri)
+            mp.setVolume(volume, volume)
+            mp.setOnPreparedListener { prepared ->
+                if (mediaPlayer === prepared) prepared.start()
             }
-        } catch (e: Exception) { android.util.Log.w("RingtoneHelper", "preview failed", e); stopPreview() }
+            mp.setOnErrorListener { _, _, _ ->
+                stopPreview()
+                true
+            }
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            android.util.Log.w("RingtoneHelper", "preview failed", e)
+            stopPreview()
+        }
     }
-    fun stopPreview() { try { mediaPlayer?.stop(); mediaPlayer?.release() } catch (e: Exception) { android.util.Log.w("RingtoneHelper", "operation failed", e) } finally { mediaPlayer = null } }
+
+    fun stopPreview() {
+        try {
+            mediaPlayer?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("RingtoneHelper", "operation failed", e)
+        } finally {
+            mediaPlayer = null
+            abandonAlarmFocus(context, focusHandle)
+            focusHandle = null
+        }
+    }
+
+    companion object {
+        fun requestAlarmFocus(context: Context, attrs: AudioAttributes): Any? {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return null
+            return try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                        .setAudioAttributes(attrs)
+                        .setAcceptsDelayedFocusGain(false)
+                        .setOnAudioFocusChangeListener { }
+                        .build()
+                    am.requestAudioFocus(req)
+                    req
+                } else {
+                    val listener = AudioManager.OnAudioFocusChangeListener { }
+                    @Suppress("DEPRECATION")
+                    am.requestAudioFocus(listener, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                    listener
+                }
+            } catch (t: Throwable) {
+                android.util.Log.w("RingtoneHelper", "audio focus request failed", t)
+                null
+            }
+        }
+
+        fun abandonAlarmFocus(context: Context, handle: Any?) {
+            if (handle == null) return
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && handle is AudioFocusRequest) {
+                    am.abandonAudioFocusRequest(handle)
+                } else if (handle is AudioManager.OnAudioFocusChangeListener) {
+                    @Suppress("DEPRECATION")
+                    am.abandonAudioFocus(handle)
+                }
+            } catch (t: Throwable) {
+                android.util.Log.w("RingtoneHelper", "audio focus abandon failed", t)
+            }
+        }
+    }
 }

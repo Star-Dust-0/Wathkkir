@@ -14,7 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.screens.MainScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.MainViewModel
@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
         enableEdgeToEdge()
         setContent {
-            val appFont by mainViewModel.appFont.collectAsState()
+            val appFont by mainViewModel.appFont.collectAsStateWithLifecycle()
             val dark = ThemeSettings.isDark()
             val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
             var onb by remember { mutableStateOf(com.example.ui.Onboarding.isPending(this@MainActivity)) }

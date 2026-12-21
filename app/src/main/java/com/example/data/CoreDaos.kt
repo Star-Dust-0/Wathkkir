@@ -18,10 +18,14 @@ interface DhikrDao {
     @Query("UPDATE dhikr_table SET readCount = readCount + 1, lastReadTime = :time WHERE id = :id") suspend fun markAsRead(id: Int, time: Long = System.currentTimeMillis())
 }
 
+data class DhikrReadCount(val dhikrId: Int, val cnt: Int)
+
 @Dao
 interface HistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertHistory(history: DhikrHistory)
     @Query("SELECT * FROM dhikr_history ORDER BY timestamp DESC") fun getAllHistory(): Flow<List<DhikrHistory>>
+    @Query("SELECT * FROM dhikr_history ORDER BY timestamp DESC LIMIT :limit") fun getRecentHistory(limit: Int): Flow<List<DhikrHistory>>
+    @Query("SELECT dhikrId, COUNT(*) AS cnt FROM dhikr_history GROUP BY dhikrId ORDER BY cnt DESC") fun getTopReadDhikr(): Flow<List<DhikrReadCount>>
     @Query("SELECT COUNT(*) FROM dhikr_history WHERE timestamp >= :startTime") fun getCountSince(startTime: Long): Flow<Int>
     @Query("SELECT DISTINCT dateString FROM dhikr_history ORDER BY dateString DESC") fun getDistinctReadDates(): Flow<List<String>>
     @Query("SELECT COUNT(*) FROM dhikr_history") fun getTotalCount(): Flow<Int>
