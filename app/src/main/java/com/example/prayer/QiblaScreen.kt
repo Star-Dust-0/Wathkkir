@@ -233,7 +233,12 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
             if (com.example.utils.AppHaptics.enabled) {
                 try {
                     val v = context.getSystemService(Vibrator::class.java)
-                    v?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        v?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        v?.vibrate(60L)
+                    }
                 } catch (t: Throwable) { android.util.Log.w("QiblaScreen", "operation failed", t) }
             }
             buzzed = true

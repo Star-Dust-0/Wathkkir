@@ -142,7 +142,14 @@ class EventReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val name = intent.getStringExtra("event_name") ?: return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val chId = com.example.utils.NotifPrefs.configureChannel(context, nm, NotificationChannel("event_reminders_channel", "مناسبات هجرية", NotificationManager.IMPORTANCE_DEFAULT))
+        val chId = if (android.os.Build.VERSION.SDK_INT >= 26) {
+            com.example.utils.NotifPrefs.configureChannel(
+                context, nm,
+                NotificationChannel("event_reminders_channel", "مناسبات هجرية", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        } else {
+            "event_reminders_channel"
+        }
         nm.notify(
             (System.currentTimeMillis() % 100000).toInt(),
             NotificationCompat.Builder(context, chId)

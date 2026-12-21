@@ -130,13 +130,15 @@ object AppPermissions {
                     } catch (t: Throwable) { openAppDetails(c) }
                 }))
         }
-        list.add(Item("install", Icons.Outlined.GetApp, S.PermInstallTitle, S.PermInstallWhy,
-            { c -> if (c.packageManager.canRequestPackageInstalls()) State.GRANTED else State.NOT_GRANTED },
-            { c, _ ->
-                try {
-                    c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (t: Throwable) { openAppDetails(c) }
-            }))
+        if (Build.VERSION.SDK_INT >= 26) {
+            list.add(Item("install", Icons.Outlined.GetApp, S.PermInstallTitle, S.PermInstallWhy,
+                { c -> if (c.packageManager.canRequestPackageInstalls()) State.GRANTED else State.NOT_GRANTED },
+                { c, _ ->
+                    try {
+                        c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (t: Throwable) { openAppDetails(c) }
+                }))
+        }
         if (Build.VERSION.SDK_INT <= 32) {
             list.add(Item("files", Icons.Outlined.FolderOpen, S.PermFilesTitle, S.PermFilesBody,
                 { runtimeState(it, Manifest.permission.READ_EXTERNAL_STORAGE) }, runtimeAct(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))))
