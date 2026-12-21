@@ -6,8 +6,8 @@ only produces an APK artifact, and publishing is a separate decision by the owne
 ## Branches
 
 - `main` holds the code of the last published release.
-- `release/<version>` is where a new version is prepared (now `release/4.1`, `versionName "4.1.0"`,
-  `versionCode 93`, and Watch `versionName "2.0.0"`, `versionCode 77`). Fixes and the CI scripts for that version land here first.
+- `release/<version>` is where a new version is prepared (now `release/4.2`, `versionName "4.2.0"`,
+  `versionCode 104200`, and Watch `versionName "2.1.0"`, `versionCode 202100`). Fixes and the CI scripts for that version land here first.
 - `hotfix/<version>` is cut from `main` to fix a released version.
 
 ## Adhan recordings are not in git
@@ -44,8 +44,8 @@ contain failed checks.
 Publishing means a GitHub release plus merging the version branch into `main`. Both need the
 owner's go-ahead.
 
-4.1.0 (Phone) and 2.0.0 (Watch) are documented in `CHANGELOG.md` and published with signed
-`Wathkkir-phone-4.1.0.apk` and `Wathkkir-watch-2.0.0.apk`.
+4.2.0 (Phone, `versionCode 104200`) and 2.1.0 (Watch, `versionCode 202100`) are documented in `CHANGELOG.md` and published with signed
+`Wathkkir-phone-4.2.0.apk` and `Wathkkir-watch-2.1.0.apk`.
 
 ## Changelog published with 4.0.1
 
