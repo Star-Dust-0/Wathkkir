@@ -179,13 +179,26 @@ open class LockWidgets : AppWidgetProvider() {
             // stay RTC_WAKEUP exact for prayer, iqama, and midnight rollovers.
             val interactive = try { (c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false } catch (_: Throwable) { true }
             val pulseOn = dynamicActive(c)
-            if (pulseOn) {
-                if (interactive) {
-                    try { a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c)) }
+            if (interactive && pulseOn) {
+                if (canExact) {
+                    try {
+                        a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c))
+                    } catch (e: SecurityException) {
+                        pulseExact = false
+                        a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
+                    }
                 } else {
-                    try { a.setExact(AlarmManager.RTC, minute, pulse(c)) } catch (e: SecurityException) { pulseExact = false; a.set(AlarmManager.RTC, minute, pulse(c)) }
+                    pulseExact = false
+                    a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
                 }
-            } else a.cancel(pulse(c))
+            } else if (!interactive && anyOf(c, DYNAMIC_TYPES, emptyArray())) {
+                // AOD/lock-screen widgets may still be visible; update them inexactly and sparsely.
+                pulseExact = false
+                a.set(AlarmManager.RTC, now + 15 * 60_000L, pulse(c))
+            } else {
+                // Home-screen widgets are not visible while the display is off.
+                a.cancel(pulse(c))
+            }
             if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
             android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn interactive=$interactive canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
         }
@@ -241,8 +254,11 @@ open class LockWidgets : AppWidgetProvider() {
             com.example.utils.Digits.refresh(c)
             val v = RemoteViews(c.packageName, com.example.R.layout.lock_widget_image)
             val opts = m.getAppWidgetOptions(id); val min = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 123); val max = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, min); val tiny = min > 0 && max <= 80 && (type == Hijri::class.java || type == Gregorian::class.java || type == Next::class.java)
-            HomeWidgets.ovBegin(); val bmp = renderSize(c, type, id, tiny)
+            HomeWidgets.ovBegin()
+            var rendered: Bitmap? = null
             try {
+                val bmp = renderSize(c, type, id, tiny)
+                rendered = bmp
                 v.setImageViewBitmap(com.example.R.id.lock_widget_art, bmp); HomeWidgets.ovApply(c, v, bmp.width, bmp.height)
                 v.setInt(com.example.R.id.lock_widget_art, "setLayoutDirection", if (rtl(c)) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
                 val tapPi = if (type == Tasbih::class.java) {
@@ -255,7 +271,9 @@ open class LockWidgets : AppWidgetProvider() {
                 v.setOnClickPendingIntent(com.example.R.id.lock_widget_art, tapPi)
                 m.updateAppWidget(id, v)
             } finally {
-                if (!bmp.isRecycled) bmp.recycle()
+                rendered?.let { if (!it.isRecycled) it.recycle() }
+                HomeWidgets.ovSemi.remove(); HomeWidgets.ovLong.remove(); HomeWidgets.ovWanted.remove()
+                HomeWidgets.ovToken.remove(); HomeWidgets.ovBase.remove(); HomeWidgets.ovGeo.remove(); HomeWidgets.ovFmt.remove()
             }
         }
         /** Call the app's own calculator/preferences so all widgets agree with its prayer screen. */

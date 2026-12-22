@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 /** Strips tashkeel/tatweel and unifies alef/yaa/taa-marbuta so search works on vocalised text. */
@@ -22,6 +23,8 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = db.hisnDao()
 
     private val today: String get() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    private val todayFlow = MutableStateFlow(today)
+    fun refreshToday() { todayFlow.value = today }
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -42,7 +45,8 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     val favorites: StateFlow<List<HisnFavorite>> = dao.favorites()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val readToday: StateFlow<Set<Int>> = dao.chaptersReadOn(today).map { it.toSet() }
+    val readToday: StateFlow<Set<Int>> = todayFlow
+        .flatMapLatest { date -> dao.chaptersReadOn(date).map { it.toSet() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     private val debouncedQuery: Flow<String> = _query
@@ -82,6 +86,18 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
     fun itemsForChapter(chapterId: Int): Flow<List<HisnItem>> = dao.itemsForChapter(chapterId)
 
     init {
+        viewModelScope.launch {
+            while (true) {
+                refreshToday()
+                val now = Calendar.getInstance()
+                val nextMidnight = (now.clone() as Calendar).apply {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                kotlinx.coroutines.delay((nextMidnight - System.currentTimeMillis()).coerceAtLeast(1_000L))
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             try { HisnImporter.ensureImported(getApplication(), db) } catch (e: Exception) { android.util.Log.w("HisnViewModel", "hisn import failed", e) }
         }

@@ -57,7 +57,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.fajr.data.FajrPreferences
 import com.example.fajr.sound.RingtoneHelper
 import com.example.prayer.alerts.PrayerAlertScheduler
 import com.example.prayer.alerts.PrayerAlertStore
@@ -108,7 +107,6 @@ fun PrayerAlertDialog(prayer: Int, prayerName: String, onDismiss: () -> Unit) {
         PrayerAlertScheduler.scheduleAll(context)
     }
 
-    val prefs = remember(tick) { FajrPreferences(context) }
     val enabled = remember(tick) { PrayerAlertStore.isEnabled(context, prayer) }
     val offset = remember(tick) { PrayerAlertStore.offsetMinutes(context, prayer) }
     val iqama = remember(tick) { PrayerAlertStore.iqamaReminder(context, prayer) }

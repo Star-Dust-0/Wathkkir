@@ -255,7 +255,7 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                     item { SectionHeader(w, T("عام", "General")) }
                     item { M3RowButton(w, T("الأذونات", "Permissions"), null, { go(4) }) }
                     item {
-                        M3RowButton(w, T("فتح في الجهاز", "Open on phone"), null, { openOnPhone(ctx) {} }) {
+                        M3RowButton(w, T("فتح في الجهاز", "Open on phone"), null, { openOnPhone(ctx) { message -> android.widget.Toast.makeText(ctx, message, android.widget.Toast.LENGTH_SHORT).show() } }) {
                             ExternalIcon(w, SoftGrey)
                         }
                     }

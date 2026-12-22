@@ -80,6 +80,42 @@ object Prayer {
         return t.mapIndexed { i, v -> Slot(i, ns[i], v) }
     }
 
+    /** Precompute the three day windows once for a 24-hour complication/tile timeline. */
+    internal fun timelineDays(c: Context, now: Long): Triple<List<Slot>, List<Slot>, List<Slot>> {
+        Loc.refresh(c)
+        return Triple(day(c, -1, now), day(c, 0, now), day(c, 1, now))
+    }
+
+    private fun sameLocalDate(a: Long, b: Long): Boolean {
+        val ca = Calendar.getInstance(TimeZone.getDefault()).apply { timeInMillis = a }
+        val cb = Calendar.getInstance(TimeZone.getDefault()).apply { timeInMillis = b }
+        return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) &&
+            ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
+    }
+
+    internal fun stateAt(now: Long, yesterday: List<Slot>, today: List<Slot>, tomorrow: List<Slot>): PrayerState {
+        val all = yesterday + today + tomorrow
+        val next = all.firstOrNull { it.at > now } ?: tomorrow.first()
+        val prev = all.lastOrNull { it.at <= now } ?: yesterday.last()
+        val currentDay = if (sameLocalDate(now, tomorrow.first().at)) tomorrow else today
+        return PrayerState(now, currentDay, prev, next, tomorrow.first())
+    }
+
+    internal fun iqamaAt(c: Context, now: Long, yesterday: List<Slot>, today: List<Slot>, tomorrow: List<Slot>): Iqama? {
+        val cal = Calendar.getInstance(TimeZone.getDefault())
+        val relevantDays = if (sameLocalDate(now, tomorrow.first().at)) today + tomorrow else yesterday + today
+        for (slot in relevantDays) {
+            if (slot.id == 1 || slot.at > now) continue
+            val minutes = iqamaMinutes(c, slot.id)
+            if (minutes <= 0) continue
+            cal.timeInMillis = slot.at
+            if (slot.id == 2 && cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) continue
+            val at = slot.at + minutes * 60_000L
+            if (now <= at) return Iqama(slot, at)
+        }
+        return null
+    }
+
     /** One prayer's iqama window: [prayer] is the adhan slot, [at] is the iqama time. */
     data class Iqama(val prayer: Slot, val at: Long)
 
@@ -186,6 +222,8 @@ object Prayer {
     fun hijriMonth(ms: Long): String = (if (Loc.en) hijriMonthsEn else hijriMonths)[hijriDate(ms).get(java.time.temporal.ChronoField.MONTH_OF_YEAR) - 1]
 
     /** Initial great-circle bearing to the Kaaba, degrees 0..360. */
+    fun coordinates(c: Context): Pair<Double, Double> = coords(c)
+
     fun qiblaBearing(c: Context): Float {
         val (lat, lon) = coords(c)
         val kLat = Math.toRadians(21.4225); val kLon = Math.toRadians(39.8262)

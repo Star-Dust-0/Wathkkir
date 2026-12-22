@@ -25,6 +25,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -212,7 +213,7 @@ fun WearApp(
             }
         }
     }
-    val state = remember(now / 20000) { Prayer.compute(ctx, now) }
+    val state = remember(now / 60_000L) { Prayer.compute(ctx, now) }
     val appDir = if (langTick >= 0 && Loc.en) LayoutDirection.Ltr else LayoutDirection.Rtl
     val colorScheme = remember(WTheme.idx) {
         ColorScheme(
@@ -271,8 +272,8 @@ fun WearApp(
                                     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                                         CompositionLocalProvider(LocalLayoutDirection provides appDir) {
                                             when (page) {
-                                                0 -> MainPage(state, now, w)
-                                                1 -> ListPage(state, w)
+                                                0 -> MainPage(state, now, w, isAmbient)
+                                                1 -> ListPage(state, w, isAmbient)
                                                 2 -> QiblaPage(w, active = pager.currentPage == 2 && isResumed && !isAmbient)
                                                 else -> SettingsPage(
                                                     w = w,
@@ -413,17 +414,17 @@ fun StarField(modifier: Modifier, pat: Int = starPattern, boost: Float = 1f) {
 }
 
 @Composable
-fun MainPage(s: PrayerState, now: Long, w: Float) {
+fun MainPage(s: PrayerState, now: Long, w: Float, isAmbient: Boolean = false) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        StarField(Modifier.fillMaxSize())
-        Text1(Prayer.weekday(now), tx(w * 0.062f, SoftGrey), Modifier.align(Alignment.TopStart).padding(start = (w * 0.24f).dp, top = (w * 0.12f).dp))
+        if (!isAmbient) StarField(Modifier.fillMaxSize())
+        Text1(Prayer.weekday(now), tx(w * 0.062f, if (isAmbient) Color.LightGray else SoftGrey), Modifier.align(Alignment.TopStart).padding(start = (w * 0.24f).dp, top = (w * 0.12f).dp))
         Text1(Prayer.gregDate(now), tx(w * 0.062f, SoftGrey), Modifier.align(Alignment.TopEnd).padding(end = (w * 0.24f).dp, top = (w * 0.12f).dp))
         Text1(Prayer.hijri(now), tx(w * 0.055f, SoftGrey), Modifier.align(Alignment.TopCenter).padding(top = (w * 0.205f).dp))
         Column(Modifier.align(Alignment.Center).padding(top = (w * 0.13f).dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text1(s.next.name, tx(w * 0.15f, Color.White, true))
             Text1(Prayer.time12(s.next.at), tx(w * 0.095f, Color.White))
             Spacer(Modifier.height((w * 0.035f).dp))
-            Text1(T("متبقي ", "Time left ") + Prayer.remainingText(s.next.at - now), tx(w * 0.062f, Gold))
+            Text1(T("متبقي ", "Time left ") + Prayer.remainingText(s.next.at - now), tx(w * 0.062f, if (isAmbient) Color.White else Gold))
         }
     }
 }
@@ -434,7 +435,7 @@ fun Text1(t: String, style: TextStyle, modifier: Modifier = Modifier, maxLines: 
 }
 
 @Composable
-fun ListPage(s: PrayerState, w: Float) {
+fun ListPage(s: PrayerState, w: Float, isAmbient: Boolean = false) {
     val nextIdx = s.today.indexOfFirst { it.at == s.next.at }.let { if (it < 0) 0 else it }
     // item 0 is the title, prayers are items 1..6
     val listState = androidx.wear.compose.foundation.lazy.rememberScalingLazyListState(initialCenterItemIndex = nextIdx + 1)
@@ -446,11 +447,11 @@ fun ListPage(s: PrayerState, w: Float) {
                 val isNext = slot.at == s.next.at
                 val past = slot.at <= s.now
                 Row(
-                    Modifier.fillMaxWidth().height((w * 0.19f).dp).clip(RoundedCornerShape(50)).then(if (isNext) Modifier.background(WTheme.cur.brush()) else Modifier.background(Pill))
+                    Modifier.fillMaxWidth().height((w * 0.19f).dp).clip(RoundedCornerShape(50)).then(if (isAmbient) Modifier.border(1.dp, Color.DarkGray, RoundedCornerShape(50)) else if (isNext) Modifier.background(WTheme.cur.brush()) else Modifier.background(Pill))
                         .padding(horizontal = (w * 0.065f).dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val c = if (isNext) Ink else if (past) SoftGrey else Color.White
+                    val c = if (isAmbient) Color.White else if (isNext) Ink else if (past) SoftGrey else Color.White
                     Text1(slot.name, tx(w * 0.07f, c, isNext))
                     Spacer(Modifier.weight(1f).widthIn(min = (w * 0.07f).dp))
                     Text1(Prayer.time12(slot.at), tx(w * 0.066f, c, isNext))
@@ -464,7 +465,17 @@ fun ListPage(s: PrayerState, w: Float) {
 fun QiblaPage(w: Float, active: Boolean = true) {
     val ctx = LocalContext.current
     var heading by remember { mutableFloatStateOf(0f) }
-    val bearing = remember { Prayer.qiblaBearing(ctx) }
+    var locationRevision by remember { mutableIntStateOf(0) }
+    DisposableEffect(ctx) {
+        val prefs = ctx.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key in setOf("lat", "lon", "gps_lat", "gps_lon", "locmode")) locationRevision++
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val coordinates = remember(ctx, locationRevision) { Prayer.coordinates(ctx) }
+    val bearing = remember(coordinates.first, coordinates.second) { Prayer.qiblaBearing(ctx) }
     DisposableEffect(active) {
         if (!active) return@DisposableEffect onDispose {}
         val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -546,19 +557,23 @@ fun QiblaPage(w: Float, active: Boolean = true) {
 }
 
 @Composable
-fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color = Color.Black) {
+fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color = Color.Black, isAmbient: Boolean = false) {
     val anim = remember { Animatable(0f) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            anim.snapTo(0f)
-            anim.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
-        } else anim.snapTo(0f)
+    LaunchedEffect(visible, isAmbient) {
+        when {
+            !visible -> anim.snapTo(0f)
+            isAmbient -> anim.snapTo(1f)
+            else -> {
+                anim.snapTo(0f)
+                anim.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
+            }
+        }
     }
     val ids = listOf(0, 2, 3, 4, 5)  // clockwise from the top: Fajr, Dhuhr, Asr, Maghrib, Isha
     val slots = ids.map { id -> if (id == 0 && s.next.at == s.nextFajrTomorrow.at) s.nextFajrTomorrow else s.today[id] }
     val d = w * 0.295f
     val rad = w * 0.285f
-    Box(Modifier.fillMaxSize().background(bg)) {
+    Box(Modifier.fillMaxSize().background(if (isAmbient) Color.Black else bg)) {
         slots.forEachIndexed { i, slot ->
             val ang = Math.toRadians(-90.0 + i * 72.0)
             val tx0 = (cos(ang) * rad).toFloat(); val ty0 = (sin(ang) * rad - w * 0.012f).toFloat()
@@ -573,7 +588,9 @@ fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     val sw = size.minDimension * 0.045f
-                    if (isNext) {
+                    if (isAmbient) {
+                        drawCircle(Color.White.copy(alpha = if (isNext) 0.9f else 0.45f), radius = size.minDimension / 2 - sw / 2, style = Stroke(width = sw * 0.55f))
+                    } else if (isNext) {
                         drawCircle(WTheme.cur.brush())
                         drawArc(Ink, -90f, 360f * s.progress, false, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(width = sw * 0.6f, cap = StrokeCap.Round))
                     } else if (past) {
@@ -583,11 +600,11 @@ fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color
                         drawCircle(Color(0xFF2A2A2D))
                     }
                 }
-                val c = if (isNext) Ink else if (past) Color(0xFFC9C9CE) else Color.White
+                val c = if (isAmbient) Color.White else if (isNext) Ink else if (past) Color(0xFFC9C9CE) else Color.White
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text1(slot.name, tx(w * 0.05f, c, true))
                     Text1(if (past) Prayer.time24(slot.at) else Prayer.hhmm(slot.at - now), tx(w * 0.078f, c))
-                    Text1(if (past) T("مضت", "Passed") else T("متبقية", "Left"), tx(w * 0.042f, if (isNext) Ink else SoftGrey))
+                    Text1(if (past) T("مضت", "Passed") else T("متبقية", "Left"), tx(w * 0.042f, if (isAmbient) Color.LightGray else if (isNext) Ink else SoftGrey))
                 }
             }
         }

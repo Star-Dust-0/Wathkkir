@@ -202,8 +202,16 @@ class LocationManagerHelper(private val context: Context) {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             var bestFallback: Location? = null
+            val deadline = android.os.SystemClock.elapsedRealtime() + FIX_TIMEOUT_MS
             for (provider in providers) {
-                val loc = requestCurrentLocationApi30(lm, provider)
+                val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                if (remaining <= 0L) break
+                val providerBudget = when (provider) {
+                    LocationManager.FUSED_PROVIDER -> 5_000L
+                    LocationManager.NETWORK_PROVIDER -> 4_000L
+                    else -> 6_000L
+                }.coerceAtMost(remaining)
+                val loc = requestCurrentLocationApi30(lm, provider, providerBudget)
                 if (loc != null) {
                     if (LocationPolicy.isAcceptable(ageMs(loc), loc.hasAccuracy(), loc.accuracy)) {
                         return loc
@@ -216,11 +224,11 @@ class LocationManagerHelper(private val context: Context) {
             }
             return bestFallback
         }
-        return requestFixLegacy(lm, providers)
+        return requestFixLegacy(lm, providers, android.os.SystemClock.elapsedRealtime() + FIX_TIMEOUT_MS)
     }
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun requestCurrentLocationApi30(lm: LocationManager, provider: String): Location? =
+    private suspend fun requestCurrentLocationApi30(lm: LocationManager, provider: String, timeoutMs: Long): Location? =
         suspendCancellableCoroutine { cont ->
             val cancel = CancellationSignal()
             val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -239,7 +247,7 @@ class LocationManagerHelper(private val context: Context) {
                 handler.postDelayed({
                     cancel.cancel()
                     finish(null)
-                }, FIX_TIMEOUT_MS)
+                }, timeoutMs)
                 cont.invokeOnCancellation {
                     handler.removeCallbacksAndMessages(null)
                     cancel.cancel()
@@ -253,7 +261,7 @@ class LocationManagerHelper(private val context: Context) {
             }
         }
 
-    private suspend fun requestFixLegacy(lm: LocationManager, providers: List<String>): Location? =
+    private suspend fun requestFixLegacy(lm: LocationManager, providers: List<String>, deadlineElapsedMs: Long): Location? =
         suspendCancellableCoroutine { cont ->
             val handler = android.os.Handler(android.os.Looper.getMainLooper())
             val done = AtomicBoolean(false)
@@ -299,10 +307,11 @@ class LocationManagerHelper(private val context: Context) {
                 finish(null)
                 return@suspendCancellableCoroutine
             }
+            val remaining = (deadlineElapsedMs - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
             handler.postDelayed({
-                Log.w("LocationHelper", "fix timed out after ${FIX_TIMEOUT_MS}ms; providers=$providers")
+                Log.w("LocationHelper", "fix timed out after ${FIX_TIMEOUT_MS}ms total; providers=$providers")
                 finish(bestFallback)
-            }, FIX_TIMEOUT_MS)
+            }, remaining)
             cont.invokeOnCancellation { finish(null) }
         }
 

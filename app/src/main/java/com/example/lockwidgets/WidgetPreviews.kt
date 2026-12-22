@@ -35,7 +35,7 @@ object WidgetPreviews {
             if (running) return
             running = true
         }
-        Thread({
+        LockWidgets.widgetExecutor.execute {
             try {
                 val ok = generate(c)
                 Log.i(TAG, "generated previews ok=$ok")
@@ -45,7 +45,7 @@ object WidgetPreviews {
             } finally {
                 synchronized(WidgetPreviews::class.java) { running = false }
             }
-        }, "widget-previews").start()
+        }
     }
 
     private fun pkgVersion(c: Context): Long =

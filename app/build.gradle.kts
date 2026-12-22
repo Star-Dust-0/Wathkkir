@@ -12,8 +12,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 24
     targetSdk = 36
-    versionCode = 104201
-    versionName = "4.2.1"
+    versionCode = 104202
+    versionName = "4.2.2"
   }
 
   signingConfigs {
@@ -46,6 +46,8 @@ android {
   lint { abortOnError = true }
 }
 
+// Generate a compile-time static raw-resource lookup from resources present in this build.
+// Approved adhan assets are supplied by release workflows, not committed to the repository.
 // Room writes its schema JSON here so migrations are reviewable and testable.
 ksp {
   arg("room.schemaLocation", "$projectDir/schemas")

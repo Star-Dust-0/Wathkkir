@@ -3,13 +3,23 @@ package com.example.widget
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.example.lockwidgets.LockWidgets
 
 class FaceWidgetReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_REQUEST) {
             val pageId = intent.getStringExtra("pageId")
             if (pageId != null) {
-                WidgetUpdater.pushFaceWidget(context, pageId)
+                val pending = goAsync()
+                LockWidgets.widgetExecutor.execute {
+                    try {
+                        WidgetUpdater.pushFaceWidget(context.applicationContext, pageId)
+                    } catch (t: Throwable) {
+                        android.util.Log.w("FaceWidgetReceiver", "face widget update failed", t)
+                    } finally {
+                        pending.finish()
+                    }
+                }
             }
         }
     }
