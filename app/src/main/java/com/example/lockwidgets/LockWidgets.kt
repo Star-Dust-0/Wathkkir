@@ -5,10 +5,13 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.appwidget.AppWidgetProviderInfo
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
+import androidx.core.content.ContextCompat
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -108,6 +111,7 @@ open class LockWidgets : AppWidgetProvider() {
         private fun rtl(c: Context): Boolean { val x = lang(c); return x.startsWith("ar") || x.startsWith("ur") }
         private fun arabic(c: Context): Boolean = lang(c).startsWith("ar")
         @Volatile private var languageListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+        @Volatile private var screenStateReceiver: BroadcastReceiver? = null
         @Synchronized private fun watchLanguage(c: Context) {
             if (languageListener == null && anyActive(c)) {
                 val app = c.applicationContext
@@ -132,6 +136,44 @@ open class LockWidgets : AppWidgetProvider() {
             c.applicationContext.getSharedPreferences("app_prefs", 0).unregisterOnSharedPreferenceChangeListener(l)
             languageListener = null
         }
+        @Synchronized private fun watchScreenState(c: Context) {
+            val app = c.applicationContext
+            if (!dynamicActive(app)) {
+                unwatchScreenState(app)
+                return
+            }
+            if (screenStateReceiver != null) return
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (intent.action != Intent.ACTION_SCREEN_ON && intent.action != Intent.ACTION_USER_PRESENT) return
+                    val appContext = context.applicationContext
+                    if (!dynamicActive(appContext)) return
+                    widgetExecutor.execute {
+                        if (!dynamicActive(appContext)) return@execute
+                        val full = phaseChanged(appContext)
+                        updateAllTick(appContext, full)
+                        HomeWidgets.updateAll(appContext, !full)
+                        schedule(appContext)
+                    }
+                }
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenStateReceiver = receiver
+        }
+        @Synchronized private fun unwatchScreenState(c: Context) {
+            val receiver = screenStateReceiver ?: return
+            try {
+                c.applicationContext.unregisterReceiver(receiver)
+            } catch (e: IllegalArgumentException) {
+                android.util.Log.w("WathakkerLock", "screen-state receiver was already unregistered", e)
+            } finally {
+                screenStateReceiver = null
+            }
+        }
         private fun locale(c: Context): Locale = Locale(lang(c))
         private fun pulse(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700001, Intent(c, LockWidgets::class.java).setAction(action(c, "TICK")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private fun boundaryPi(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700002, Intent(c, LockWidgets::class.java).setAction(action(c, "BOUNDARY")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -149,12 +191,14 @@ open class LockWidgets : AppWidgetProvider() {
             val a = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             if (!anyActive(c)) {
                 unwatchLanguage(c)
+                unwatchScreenState(c)
                 HomeWidgets.clearCaches()
                 a.cancel(pulse(c))
                 a.cancel(boundaryPi(c))
                 return
             }
             watchLanguage(c)
+            watchScreenState(c)
             val now = System.currentTimeMillis()
             val minute = (now / 60000 + 1) * 60000
             // Static widgets (day name, Hijri/Gregorian dates) roll over at midnight even between
@@ -179,24 +223,34 @@ open class LockWidgets : AppWidgetProvider() {
             // stay RTC_WAKEUP exact for prayer, iqama, and midnight rollovers.
             val interactive = try { (c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false } catch (_: Throwable) { true }
             val pulseOn = dynamicActive(c)
-            if (interactive && pulseOn) {
-                if (canExact) {
-                    try {
-                        a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c))
-                    } catch (e: SecurityException) {
+            if (pulseOn) {
+                if (interactive) {
+                    if (canExact) {
+                        try {
+                            a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c))
+                        } catch (e: SecurityException) {
+                            pulseExact = false
+                            a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
+                        }
+                    } else {
                         pulseExact = false
                         a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
                     }
                 } else {
-                    pulseExact = false
-                    a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
+                    // Non-wakeup RTC is deferred by Doze, then delivered promptly when the display wakes.
+                    if (canExact) {
+                        try {
+                            a.setExact(AlarmManager.RTC, minute, pulse(c))
+                        } catch (e: SecurityException) {
+                            pulseExact = false
+                            a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
+                        }
+                    } else {
+                        pulseExact = false
+                        a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
+                    }
                 }
-            } else if (!interactive && anyOf(c, DYNAMIC_TYPES, emptyArray())) {
-                // AOD/lock-screen widgets may still be visible; update them inexactly and sparsely.
-                pulseExact = false
-                a.set(AlarmManager.RTC, now + 15 * 60_000L, pulse(c))
             } else {
-                // Home-screen widgets are not visible while the display is off.
                 a.cancel(pulse(c))
             }
             if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
