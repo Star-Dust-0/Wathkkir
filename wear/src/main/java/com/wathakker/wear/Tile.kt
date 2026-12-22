@@ -111,8 +111,12 @@ open class PrayerTileService : TileService() {
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val now = System.currentTimeMillis()
-        val (yesterdaySlots, todaySlots, tomorrowSlots) = Prayer.timelineDays(this, now)
-        val s = Prayer.stateAt(now, yesterdaySlots, todaySlots, tomorrowSlots)
+        val days = Prayer.timelineDays(this, now)
+        val yesterdaySlots = days.yesterday
+        val todaySlots = days.today
+        val tomorrowSlots = days.tomorrow
+        val dayAfterTomorrowSlots = days.dayAfterTomorrow
+        val s = Prayer.stateAt(now, yesterdaySlots, todaySlots, tomorrowSlots, dayAfterTomorrowSlots)
         val iq = Prayer.iqamaAt(this, now, yesterdaySlots, todaySlots, tomorrowSlots)
         val native = requestParams.deviceConfiguration.rendererSchemaVersion.let { it.major > 1 || (it.major == 1 && it.minor >= 200) }
         val timeline: TimelineBuilders.Timeline
@@ -125,7 +129,7 @@ open class PrayerTileService : TileService() {
                         .build()
                 )
             val horizon = now + PrayerComplicationService.DAY_MS
-            val boundaries = PrayerComplicationService.collectPrayerBoundaries(this, now, horizon, 14, todaySlots, tomorrowSlots)
+            val boundaries = PrayerComplicationService.collectPrayerBoundaries(this, now, horizon, 14, todaySlots, tomorrowSlots, dayAfterTomorrowSlots)
             val marks = ArrayList<Long>(boundaries.size + 2)
             marks.add(now)
             for (b in boundaries) if (b > marks.last()) marks.add(b)
@@ -135,7 +139,7 @@ open class PrayerTileService : TileService() {
                 val end = marks[i + 1]
                 if (end <= start) continue
                 val sampleAt = (start + 1_000L).coerceAtMost(end)
-                val es = Prayer.stateAt(sampleAt, yesterdaySlots, todaySlots, tomorrowSlots)
+                val es = Prayer.stateAt(sampleAt, yesterdaySlots, todaySlots, tomorrowSlots, dayAfterTomorrowSlots)
                 val eiq = Prayer.iqamaAt(this, sampleAt, yesterdaySlots, todaySlots, tomorrowSlots)
                 tlBuilder.addTimelineEntry(
                     TimelineBuilders.TimelineEntry.Builder()
