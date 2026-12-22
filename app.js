@@ -10,11 +10,11 @@
     'nav.faq': 'FAQ',
     'nav.download': 'Download',
 
-    'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.3',
+    'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.4',
     'hero.title': 'Wathkkir',
     'hero.tag': 'Your prayers and your remembrance, through your day and your night.',
     'hero.sub': 'Accurate prayer times for where you are, adhan and iqama alerts for each prayer on its own, a Qibla compass, and an adhkar library with a prayer tracker. Fully Arabic-first, in eleven languages.',
-    'hero.cta1': 'Download version 4.2.3',
+    'hero.cta1': 'Download version 4.2.4',
     'hero.cta2': 'Code on GitHub',
     'hero.chip1': 'Open source',
     'hero.chip2': 'Phone and watch',
@@ -125,7 +125,7 @@
     'langs.sub': 'The app is designed right-to-left first, and the direction flips with the language.',
 
     'dl.eyebrow': 'Download',
-    'dl.title': 'Version 4.2.3',
+    'dl.title': 'Version 4.2.4',
     'dl.published': 'Published 22 December 2026',
     'dl.phone': 'Phone app',
     'dl.phoneSize': '15.9 MB \u00b7 Android',
@@ -482,9 +482,9 @@
     var pv = data.phone.version;
     var pm = data.phone.sizeMb || '13.7';
     var arValues = {
-      'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.3' + pv,
-      'hero.cta1': 'Download version 4.2.3' + pv,
-      'dl.title': 'Version 4.2.3' + pv,
+      'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.4' + pv,
+      'hero.cta1': 'Download version 4.2.4' + pv,
+      'dl.title': 'Version 4.2.4' + pv,
       'dl.published': data.publishedAr || '',
       'dl.phoneSize': pm + ' ميجابايت · أندرويد'
     };
