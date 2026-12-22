@@ -117,7 +117,7 @@ def set_emulator_clock(year, month, day, hour, minute):
     target = datetime.datetime(year, month, day, hour, minute, 0)
     adb("shell", "date", target.strftime("%m%d%H%M%Y.%S"))
     time.sleep(3)
-    actual = adb("shell", "date", "+%u %Y-%m-%d %H:%M").strip().splitlines()
+    actual = adb("shell", "sh", "-c", 'date "+%u %Y-%m-%d %H:%M"').strip().splitlines()
     observed = actual[-1].strip() if actual else ""
     expected = f"{target.isoweekday()} {target:%Y-%m-%d %H:%M}"
     return observed.startswith(expected), (
