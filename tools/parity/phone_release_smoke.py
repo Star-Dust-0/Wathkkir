@@ -117,12 +117,17 @@ def set_emulator_clock(year, month, day, hour, minute):
     target = datetime.datetime(year, month, day, hour, minute, 0)
     adb("shell", "date", target.strftime("%m%d%H%M%Y.%S"))
     time.sleep(3)
-    actual = adb("shell", "sh", "-c", 'date "+%u %Y-%m-%d %H:%M"').strip().splitlines()
-    observed = actual[-1].strip() if actual else ""
-    expected = f"{target.isoweekday()} {target:%Y-%m-%d %H:%M}"
-    return observed.startswith(expected), (
-        f"expected={expected}; observed={observed or '<empty>'}; "
-        f"date_command={actual}"
+    observed_weekday = adb("shell", "date", "+%u").strip().splitlines()
+    observed_clock = adb("shell", "date", "+%Y%m%d%H%M").strip().splitlines()
+    weekday = observed_weekday[-1].strip() if observed_weekday else ""
+    clock = observed_clock[-1].strip() if observed_clock else ""
+    expected_weekday = str(target.isoweekday())
+    expected_clock = target.strftime("%Y%m%d%H%M")
+    passed = weekday == expected_weekday and clock == expected_clock
+    return passed, (
+        f"expected={expected_weekday} {expected_clock}; "
+        f"observed={weekday or '<empty>'} {clock or '<empty>'}; "
+        f"date_weekday={observed_weekday}; date_clock={observed_clock}"
     )
 
 
