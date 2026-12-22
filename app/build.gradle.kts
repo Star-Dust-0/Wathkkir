@@ -48,16 +48,18 @@ android {
 
 // Generate a compile-time static raw-resource lookup from resources present in this build.
 // Approved adhan assets are supplied by release workflows, not committed to the repository.
-val generatedAdhanDir = layout.buildDirectory.dir("generated/source/adhanIds/main")
-val generatedAdhanFile = generatedAdhanDir.map { it.file("com/example/utils/AdhanResourceIds.kt") }
-val generateAdhanResourceIds by tasks.registering {
-  val rawResources = file("src/main/res/raw")
-  inputs.files(fileTree(rawResources) { include("adhan_*") })
-  outputs.file(generatedAdhanFile)
-  doLast {
-    val names = fileTree(rawResources).files
+abstract class GenerateAdhanResourceIds : org.gradle.api.DefaultTask() {
+  @get:org.gradle.api.tasks.InputDirectory
+  abstract val rawResources: org.gradle.api.file.DirectoryProperty
+
+  @get:org.gradle.api.tasks.OutputDirectory
+  abstract val outputDirectory: org.gradle.api.file.DirectoryProperty
+
+  @org.gradle.api.tasks.TaskAction
+  fun generate() {
+    val names = rawResources.get().asFile.listFiles().orEmpty()
+      .filter { it.isFile && it.name.startsWith("adhan_") }
       .map { it.nameWithoutExtension }
-      .filter { it.startsWith("adhan_") }
       .distinct()
       .sorted()
     val source = buildString {
@@ -70,14 +72,23 @@ val generateAdhanResourceIds by tasks.registering {
       appendLine("  }")
       appendLine("}")
     }
-    generatedAdhanFile.get().asFile.apply {
+    outputDirectory.get().file("com/example/utils/AdhanResourceIds.kt").asFile.apply {
       parentFile.mkdirs()
       writeText(source)
     }
   }
 }
+
+val generatedAdhanDir = layout.buildDirectory.dir("generated/source/adhanIds/main")
+val generateAdhanResourceIds = tasks.register<GenerateAdhanResourceIds>("generateAdhanResourceIds") {
+  rawResources.set(layout.projectDirectory.dir("src/main/res/raw"))
+  outputDirectory.set(generatedAdhanDir)
+}
 android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir.get().asFile)
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+  dependsOn(generateAdhanResourceIds)
+}
+tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.configureEach {
   dependsOn(generateAdhanResourceIds)
 }
 
