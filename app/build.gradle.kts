@@ -88,6 +88,9 @@ android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir.get().asFile)
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
   dependsOn(generateAdhanResourceIds)
 }
+tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.configureEach {
+  dependsOn(generateAdhanResourceIds)
+}
 
 // Room writes its schema JSON here so migrations are reviewable and testable.
 ksp {
