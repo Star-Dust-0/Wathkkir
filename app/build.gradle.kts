@@ -63,19 +63,16 @@ abstract class GenerateAdhanResourceIds : org.gradle.api.DefaultTask() {
       .distinct()
       .sorted()
     val source = buildString {
-      appendLine("package com.example.utils;")
-      appendLine("import com.example.R;")
-      appendLine("public final class AdhanResourceIds {")
-      appendLine("  private AdhanResourceIds() {}")
-      appendLine("  public static int id(String rawName) {")
-      appendLine("    switch (rawName) {")
-      names.forEach { name -> appendLine("      case \"$name\": return R.raw.$name;") }
-      appendLine("      default: return 0;")
-      appendLine("    }")
+      appendLine("package com.example.utils")
+      appendLine("import com.example.R")
+      appendLine("internal object AdhanResourceIds {")
+      appendLine("  fun id(rawName: String): Int = when (rawName) {")
+      names.forEach { name -> appendLine("    \"$name\" -> R.raw.$name") }
+      appendLine("    else -> 0")
       appendLine("  }")
       appendLine("}")
     }
-    outputDirectory.get().file("com/example/utils/AdhanResourceIds.java").asFile.apply {
+    outputDirectory.get().file("com/example/utils/AdhanResourceIds.kt").asFile.apply {
       parentFile.mkdirs()
       writeText(source)
     }
@@ -87,11 +84,8 @@ val generateAdhanResourceIds = tasks.register<GenerateAdhanResourceIds>("generat
   rawResources.set(layout.projectDirectory.dir("src/main/res/raw"))
   outputDirectory.set(generatedAdhanDir)
 }
-android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir.get().asFile)
+android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir)
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-  dependsOn(generateAdhanResourceIds)
-}
-tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.configureEach {
   dependsOn(generateAdhanResourceIds)
 }
 
