@@ -6,6 +6,7 @@ opens the prayer screen, and verifies the alert sheet on both Friday and a
 regular weekday using deterministic emulator dates. It also locates bell_2
 by scrolling when the control is outside the current viewport.
 """
+import datetime
 import glob
 import json
 import os
@@ -105,6 +106,24 @@ def longpress_node(node):
     )
     time.sleep(2)
     return True
+
+
+def set_emulator_clock(year, month, day, hour, minute):
+    """Disable network time and set a deterministic Cairo-local emulator date."""
+    adb("shell", "settings", "put", "global", "auto_time", "0")
+    adb("shell", "settings", "put", "global", "auto_time_zone", "0")
+    adb("shell", "setprop", "persist.sys.timezone", "Africa/Cairo")
+    adb("shell", "cmd", "alarm", "set-timezone", "Africa/Cairo")
+    target = datetime.datetime(year, month, day, hour, minute, 0)
+    adb("shell", "date", target.strftime("%m%d%H%M%Y.%S"))
+    time.sleep(3)
+    actual = adb("shell", "date", "+%u %Y-%m-%d %H:%M").strip().splitlines()
+    observed = actual[-1].strip() if actual else ""
+    expected = f"{target.isoweekday()} {target:%Y-%m-%d %H:%M}"
+    return observed.startswith(expected), (
+        f"expected={expected}; observed={observed or '<empty>'}; "
+        f"date_command={actual}"
+    )
 
 
 def locate_aapt():
@@ -241,7 +260,13 @@ if len(apk_files) == 1:
             f"restorecon -R {folder}",
         )
 
+        friday_clock_ok, friday_clock_detail = set_emulator_clock(
+            2026, 12, 25, 11, 0
+        )
+        check("emulator clock set to Friday", friday_clock_ok, friday_clock_detail)
+
         adb("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher")
+        adb("shell", "am", "force-stop", PKG)
         adb(
             "shell", "am", "start", "-W", "-n",
             PKG + "/com.example.MainActivity", timeout=60,
@@ -269,27 +294,69 @@ if len(apk_files) == 1:
         )
 
         if bell is not None:
-            # The pre-adhan controls intentionally show only while the prayer bell is enabled.
+            # Enable the alert once, then inspect its sheet under two controlled dates.
             tap_node(bell)
             bell = find_with_scroll("bell_2", max_swipes=4)
             if bell is not None:
                 longpress_node(bell)
-                sheet_xml = tree()
-                (out / "release-sheet.xml").write_text(sheet_xml)
-                shot("release-sheet")
+                friday_sheet_xml = tree()
+                (out / "release-friday-sheet.xml").write_text(friday_sheet_xml)
+                shot("release-friday-sheet")
                 check(
-                    "sheet title is Jumu'a (Friday)",
-                    "الجمعة" in sheet_xml,
-                    "الجمعة" if "الجمعة" in sheet_xml else sheet_xml[:150],
+                    "Friday sheet title is Jumu'a",
+                    "الجمعة" in friday_sheet_xml,
+                    "الجمعة" if "الجمعة" in friday_sheet_xml else friday_sheet_xml[:200],
                 )
                 check(
                     "Friday sheet hides iqama row",
-                    "تنبيه الإقامة" not in sheet_xml,
+                    "تنبيه الإقامة" not in friday_sheet_xml,
+                    "iqama row absent" if "تنبيه الإقامة" not in friday_sheet_xml
+                    else "unexpected iqama row present",
                 )
                 check(
                     "Friday sheet keeps pre-adhan row",
-                    "تنبيه قبل الأذان" in sheet_xml,
+                    "تنبيه قبل الأذان" in friday_sheet_xml,
                 )
+                adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                time.sleep(1.5)
+
+                saturday_clock_ok, saturday_clock_detail = set_emulator_clock(
+                    2026, 12, 26, 11, 0
+                )
+                check(
+                    "emulator clock set to Saturday",
+                    saturday_clock_ok,
+                    saturday_clock_detail,
+                )
+                adb("shell", "am", "force-stop", PKG)
+                adb(
+                    "shell", "am", "start", "-W", "-n",
+                    PKG + "/com.example.MainActivity", timeout=60,
+                )
+                time.sleep(9)
+                weekday_bell = find_with_scroll("bell_2")
+                check(
+                    "bell_2 available on weekday",
+                    weekday_bell is not None,
+                    "searched initial viewport and up to 10 downward-content scrolls",
+                )
+                if weekday_bell is not None:
+                    longpress_node(weekday_bell)
+                    weekday_sheet_xml = tree()
+                    (out / "release-weekday-sheet.xml").write_text(weekday_sheet_xml)
+                    shot("release-weekday-sheet")
+                    check(
+                        "weekday sheet title is Dhuhr",
+                        "الظهر" in weekday_sheet_xml,
+                        "الظهر" if "الظهر" in weekday_sheet_xml
+                        else weekday_sheet_xml[:200],
+                    )
+                    check(
+                        "weekday sheet shows iqama row",
+                        "تنبيه الإقامة" in weekday_sheet_xml,
+                        "iqama row present" if "تنبيه الإقامة" in weekday_sheet_xml
+                        else "iqama row missing",
+                    )
             else:
                 check("bell_2 remains available after enabling", False)
 else:
