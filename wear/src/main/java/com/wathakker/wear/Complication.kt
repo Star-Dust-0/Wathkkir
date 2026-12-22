@@ -183,7 +183,7 @@ open class PrayerComplicationService : ComplicationDataSourceService() {
         internal const val DAY_MS = 86_400_000L
         private const val MAX_TIMELINE_INTERVALS = 18
 
-        internal fun collectPrayerBoundaries(c: Context, now: Long, horizon: Long, maxIntervals: Int, todaySlots: List<Slot>, tomorrowSlots: List<Slot>): List<Long> {
+        internal fun collectPrayerBoundaries(c: Context, now: Long, horizon: Long, maxIntervals: Int, todaySlots: List<Prayer.Slot>, tomorrowSlots: List<Prayer.Slot>): List<Long> {
             val set = java.util.TreeSet<Long>()
             val cal = Calendar.getInstance()
             val nextMidnight = Calendar.getInstance().apply {
