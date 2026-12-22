@@ -76,9 +76,9 @@ fun FajrAlarmSettingsScreen(viewModel: FajrViewModel, onBack: () -> Unit) {
     val st by viewModel.uiState.collectAsStateWithLifecycle()
     var tick by remember { mutableIntStateOf(0) }
     val fp = remember { com.example.fajr.data.FajrPreferences(ctx) }
-    var beforeMin by remember { mutableIntStateOf(fp.alarmBeforeMin) }
-    var afterMin by remember { mutableIntStateOf(fp.alarmAfterMin) }
-    var snoozeMin by remember { mutableIntStateOf(fp.snoozeMinutes) }
+    val beforeMin by fp.alarmBeforeMinFlow.collectAsStateWithLifecycle(0)
+    val afterMin by fp.alarmAfterMinFlow.collectAsStateWithLifecycle(0)
+    val snoozeMin by fp.snoozeMinutesFlow.collectAsStateWithLifecycle(10)
     fun reschedule() { try { com.example.fajr.alarm.FajrAlarmScheduler(ctx).scheduleNextFajrAlarm() } catch (t: Throwable) { android.util.Log.w("FajrAlarmSettings", "operation failed", t) } }
     var volume by remember(st.alarmVolume) { mutableIntStateOf(st.alarmVolume) }
 
@@ -245,7 +245,7 @@ fun FajrAlarmSettingsScreen(viewModel: FajrViewModel, onBack: () -> Unit) {
                     OneUIChipGroup(
                         items = intArrayOf(0, 5, 10, 15, 30, 45, 60).map { OneUIChipItem(if (it == 0) w("بدون", "Off") else L10n.minutesCount(it)) },
                         selected = intArrayOf(0, 5, 10, 15, 30, 45, 60).indexOfFirst { it == beforeMin },
-                        onSelect = { i -> val m = intArrayOf(0, 5, 10, 15, 30, 45, 60)[i]; beforeMin = m; fp.alarmBeforeMin = m; reschedule() }
+                        onSelect = { i -> val m = intArrayOf(0, 5, 10, 15, 30, 45, 60)[i]; fp.alarmBeforeMin = m; reschedule() }
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(w("بعد الأذان", "After the adhan"), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
@@ -253,7 +253,7 @@ fun FajrAlarmSettingsScreen(viewModel: FajrViewModel, onBack: () -> Unit) {
                     OneUIChipGroup(
                         items = intArrayOf(0, 5, 10, 15, 30, 45, 60).map { OneUIChipItem(if (it == 0) w("بدون", "Off") else L10n.minutesCount(it)) },
                         selected = intArrayOf(0, 5, 10, 15, 30, 45, 60).indexOfFirst { it == afterMin },
-                        onSelect = { i -> val m = intArrayOf(0, 5, 10, 15, 30, 45, 60)[i]; afterMin = m; fp.alarmAfterMin = m; reschedule() }
+                        onSelect = { i -> val m = intArrayOf(0, 5, 10, 15, 30, 45, 60)[i]; fp.alarmAfterMin = m; reschedule() }
                     )
                 }
             }
@@ -280,7 +280,7 @@ fun FajrAlarmSettingsScreen(viewModel: FajrViewModel, onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (m in intArrayOf(5, 10, 15, 20, 30)) {
-                            item { OneUIChip(m.toString(), snoozeMin == m, { snoozeMin = m; fp.snoozeMinutes = m }) }
+                            item { OneUIChip(m.toString(), snoozeMin == m, { fp.snoozeMinutes = m }) }
                         }
                     }
                 }
