@@ -189,7 +189,7 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
             )
         }
     }
-    val nextPrev by remember(phase, ordered) {
+    val nextPrev = remember(phase, ordered) {
         val nx = Triple(phase.label(ordered.map { it.first }.toTypedArray(), L10n.lang.code), phase.target, ordered[phase.targetIndex].third)
         val pv = Triple(ordered[phase.previousIndex].first, phase.start, ordered[phase.previousIndex].third)
         Triple(nx, pv, phase.iqama)
