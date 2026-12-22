@@ -81,14 +81,17 @@ import java.util.Locale
 fun PrayerTrackerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { FajrPreferences(context) }
+    val latitude by prefs.latitudeFlow.collectAsStateWithLifecycle(30.0444)
+    val longitude by prefs.longitudeFlow.collectAsStateWithLifecycle(31.2357)
+    val calculationMethodId by prefs.calculationMethodIdFlow.collectAsStateWithLifecycle(1)
     // 0 = today, -1 = yesterday, ... The next day is never offered: a future day has no prayers yet.
     var offset by rememberSaveable { mutableIntStateOf(0) }
     var showCalendar by rememberSaveable { mutableStateOf(false) }
     val cal = remember(offset) { Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) } }
     val dateKey = remember(offset) { PrayerTrackerStore.dateKey(cal) }
-    val method = remember { CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId) }
-    val times = remember(offset, method) {
-        PrayerAdjustments.calculateAll(context, cal, prefs.latitude, prefs.longitude, method)
+    val method = remember(calculationMethodId) { CalculationMethod.INSTANCE.fromId(calculationMethodId) }
+    val times = remember(offset, method, latitude, longitude) {
+        PrayerAdjustments.calculateAll(context, cal, latitude, longitude, method)
     }
     val revision by PrayerTrackerStore.revision.collectAsStateWithLifecycle()
     val done = remember(dateKey, revision) { PrayerTrackerStore.doneSet(context, dateKey) }
@@ -267,6 +270,10 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
     }
     val locale = if (L10n.lang == Lang.AR) Locale("ar", "EG") else Locale.forLanguageTag(L10n.lang.code)
     val revision by PrayerTrackerStore.revision.collectAsStateWithLifecycle()
+    val prefs = remember { FajrPreferences(context) }
+    val latitude by prefs.latitudeFlow.collectAsStateWithLifecycle(30.0444)
+    val longitude by prefs.longitudeFlow.collectAsStateWithLifecycle(31.2357)
+    val calculationMethodId by prefs.calculationMethodIdFlow.collectAsStateWithLifecycle(1)
     val atCurrentMonth = month.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
         month.get(Calendar.MONTH) == today.get(Calendar.MONTH)
     fun shift(by: Int) {
@@ -274,14 +281,13 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
     }
     // The amber days of the month on screen, newest first, each with the prayers still unmarked.
     // A day with all five is green and a day with none is plain, so neither belongs here.
-    val amberDays = remember(revision, month.timeInMillis) {
+    val amberDays = remember(revision, month.timeInMillis, latitude, longitude, calculationMethodId) {
         val daysInMonth = month.getActualMaximum(Calendar.DAY_OF_MONTH)
         val nowMs = System.currentTimeMillis()
         val todayMid = midnight(today).timeInMillis
         val todayTimes = try {
-            val fp = com.example.fajr.data.FajrPreferences(context)
-            val m = com.example.fajr.calculation.CalculationMethod.fromId(fp.calculationMethodId)
-            val r = com.example.fajr.calculation.PrayerAdjustments.calculateAll(context, today, fp.latitude, fp.longitude, m)
+            val m = com.example.fajr.calculation.CalculationMethod.fromId(calculationMethodId)
+            val r = com.example.fajr.calculation.PrayerAdjustments.calculateAll(context, today, latitude, longitude, m)
             longArrayOf(r.fajr, r.dhuhr, r.asr, r.maghrib, r.isha)
         } catch (_: Throwable) { null }
         (daysInMonth downTo 1).mapNotNull { day ->

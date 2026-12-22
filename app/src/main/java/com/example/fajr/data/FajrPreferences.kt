@@ -92,6 +92,9 @@ class FajrPreferences(context: Context) {
     val isAlarmEnabledFlow: Flow<Boolean> get() = holder.snapshot.map { it[KEY_ALARM_ENABLED] ?: false }
     val calculationMethodIdFlow: Flow<Int> get() = holder.snapshot.map { it[KEY_CALC_METHOD] ?: 1 }
     val cityNameFlow: Flow<String> get() = holder.snapshot.map { it[KEY_CITY_NAME] ?: DEFAULT_CITY }
+    val alarmAfterMinFlow: Flow<Int> get() = holder.snapshot.map { it[KEY_ALARM_AFTER_MIN] ?: 0 }
+    val alarmBeforeMinFlow: Flow<Int> get() = holder.snapshot.map { it[KEY_ALARM_BEFORE_MIN] ?: 0 }
+    val snoozeMinutesFlow: Flow<Int> get() = holder.snapshot.map { it[KEY_SNOOZE_MIN] ?: 10 }
     val countryNameFlow: Flow<String> get() = holder.snapshot.map { it[KEY_COUNTRY_NAME] ?: DEFAULT_COUNTRY }
 
     suspend fun awaitLoaded() {
@@ -99,7 +102,7 @@ class FajrPreferences(context: Context) {
         val loaded = holder.dataStore.data
             .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
             .first()
-        holder.snapshot.value = loaded
+        holder.snapshot.update { loaded }
         holder.hydrated = true
     }
 
