@@ -80,10 +80,17 @@ object Prayer {
         return t.mapIndexed { i, v -> Slot(i, ns[i], v) }
     }
 
-    /** Precompute the three day windows once for a 24-hour complication/tile timeline. */
-    internal fun timelineDays(c: Context, now: Long): Triple<List<Slot>, List<Slot>, List<Slot>> {
+    data class TimelineDays(
+        val yesterday: List<Slot>,
+        val today: List<Slot>,
+        val tomorrow: List<Slot>,
+        val dayAfterTomorrow: List<Slot>
+    )
+
+    /** Precompute four day windows once for a 24-hour complication/tile timeline. */
+    internal fun timelineDays(c: Context, now: Long): TimelineDays {
         Loc.refresh(c)
-        return Triple(day(c, -1, now), day(c, 0, now), day(c, 1, now))
+        return TimelineDays(day(c, -1, now), day(c, 0, now), day(c, 1, now), day(c, 2, now))
     }
 
     private fun sameLocalDate(a: Long, b: Long): Boolean {
@@ -93,12 +100,14 @@ object Prayer {
             ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
     }
 
-    internal fun stateAt(now: Long, yesterday: List<Slot>, today: List<Slot>, tomorrow: List<Slot>): PrayerState {
-        val all = yesterday + today + tomorrow
-        val next = all.firstOrNull { it.at > now } ?: tomorrow.first()
+    internal fun stateAt(now: Long, yesterday: List<Slot>, today: List<Slot>, tomorrow: List<Slot>, dayAfterTomorrow: List<Slot>): PrayerState {
+        val all = yesterday + today + tomorrow + dayAfterTomorrow
+        val next = all.firstOrNull { it.at > now } ?: dayAfterTomorrow.first()
         val prev = all.lastOrNull { it.at <= now } ?: yesterday.last()
-        val currentDay = if (sameLocalDate(now, tomorrow.first().at)) tomorrow else today
-        return PrayerState(now, currentDay, prev, next, tomorrow.first())
+        val isTomorrow = sameLocalDate(now, tomorrow.first().at)
+        val currentDay = if (isTomorrow) tomorrow else today
+        val nextFajrTomorrow = if (isTomorrow) dayAfterTomorrow.first() else tomorrow.first()
+        return PrayerState(now, currentDay, prev, next, nextFajrTomorrow)
     }
 
     internal fun iqamaAt(c: Context, now: Long, yesterday: List<Slot>, today: List<Slot>, tomorrow: List<Slot>): Iqama? {
