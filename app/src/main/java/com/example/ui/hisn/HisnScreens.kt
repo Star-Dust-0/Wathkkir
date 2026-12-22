@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -275,7 +276,6 @@ fun HisnItemCard(item: HisnItem, favorite: Boolean, onFavorite: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val done = remaining == 0
             // 3.3.0: counter is light One UI blue (same as the bottom bar), turning light green when finished.
-            val dk = com.example.ThemeSettings.isDark()
             val blue = Color(0xFF3D96FD) // sampled from the One UI RAM bar the user sent
             val greenBg = Color(0xFF24A890) // sampled from the One UI teal-green the user sent
             val greenFg = Color.White
@@ -362,6 +362,14 @@ fun HisnListScreen(
     val filtered by viewModel.filteredChapters.collectAsStateWithLifecycle()
     val counts by viewModel.itemCounts.collectAsStateWithLifecycle()
     val favs by viewModel.favorites.collectAsStateWithLifecycle()
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) viewModel.refreshToday()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val read by viewModel.readToday.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val only by viewModel.onlyFavorites.collectAsStateWithLifecycle()

@@ -467,8 +467,7 @@ object L10n {
     val isRtl: Boolean get() = _lang.value.rtl
 
     @Volatile private var appContext: Context? = null
-    @Volatile private var cachedLang: Lang? = null
-    @Volatile private var cachedContext: Context? = null
+    @Volatile private var cachedLocalized: Pair<Lang, Context>? = null
 
     fun init(context: Context) {
         val app = context.applicationContext
@@ -489,16 +488,14 @@ object L10n {
             Lang.fromCode(prefs.getString(KEY, "ar"))
         }
         _lang.value = selected
-        cachedLang = null
-        cachedContext = null
+        cachedLocalized = null
     }
 
     fun set(context: Context, lang: Lang) {
         appContext = context.applicationContext
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, lang.code).apply()
         _lang.value = lang
-        cachedLang = null
-        cachedContext = null
+        cachedLocalized = null
         val applyLocale = Runnable {
             try {
                 AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang.code))
@@ -508,17 +505,15 @@ object L10n {
         else Handler(Looper.getMainLooper()).post(applyLocale)
     }
 
-    private fun localizedContext(): Context? {
-        val base = appContext ?: return null
+    private fun localizedContext(): Context? = synchronized(this) {
+        val base = appContext ?: return@synchronized null
         val l = _lang.value
-        val existing = cachedContext
-        if (existing != null && cachedLang == l) return existing
+        cachedLocalized?.takeIf { it.first == l }?.let { return@synchronized it.second }
         val cfg = Configuration(base.resources.configuration)
         cfg.setLocale(Locale.forLanguageTag(l.code))
         val created = base.createConfigurationContext(cfg)
-        cachedLang = l
-        cachedContext = created
-        return created
+        cachedLocalized = l to created
+        created
     }
 
     /**

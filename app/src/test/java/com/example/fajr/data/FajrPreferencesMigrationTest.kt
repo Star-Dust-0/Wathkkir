@@ -26,6 +26,7 @@ class FajrPreferencesMigrationTest {
             .putInt("asr_juristic", 1)
             .putInt("adj_fajr", 5)
             .putString("widget_tap_1", "tracker")
+            .putString("widget_bar_color", "blue")
             .commit()
 
         val prefs = FajrPreferences(app)
@@ -41,6 +42,7 @@ class FajrPreferencesMigrationTest {
         assertEquals(1, legacy.getInt("asr_juristic", 0))
         assertEquals(5, legacy.getInt("adj_fajr", 0))
         assertEquals("tracker", legacy.getString("widget_tap_1", ""))
+        assertEquals("blue", legacy.getString("widget_bar_color", ""))
 
         // Subsequent Double write keeps full precision beyond Float.
         val preciseLat = 21.4224871234

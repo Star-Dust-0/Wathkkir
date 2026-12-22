@@ -106,8 +106,8 @@ class AdhanReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     // BOOT_COMPLETED / MY_PACKAGE_REPLACED / TIME_SET / TIMEZONE_CHANGED (manifest). With
     // UPDATE_PERIOD_SECONDS=0 the host never re-queries on its own, so time and timezone
-    // changes must push a refresh here; otherwise a baked countdown target could stay
-    // stale for hours after travel or a clock change.
+    // changes push an immediate refresh; main_complication_refresh_seconds=21600 (6h)
+    // remains the safety-net refresh interval.
     override fun onReceive(c: Context, i: Intent) {
         val action = i.action ?: return
         if (action !in ALLOWED_ACTIONS) return

@@ -1,6 +1,8 @@
 package com.example.fajr.data
 
 import android.content.Context
+import android.os.Looper
+import android.util.Log
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,8 +46,12 @@ class FajrPreferences(context: Context) {
 
     private fun currentPrefs(): Preferences {
         if (!holder.hydrated) {
-            // Cold-start fallback for synchronous callers (e.g. BroadcastReceivers or unit tests)
-            // when MainActivity.preload() has not yet completed.
+            // Never block first composition; UI callers collect the exposed flows instead.
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                Log.w("FajrPreferences", "Synchronous getter used on main thread before DataStore hydration")
+                return holder.snapshot.value
+            }
+            // Background/receiver compatibility fallback only.
             synchronized(holder) {
                 if (!holder.hydrated) {
                     val loaded = runBlocking(Dispatchers.IO) {
@@ -55,7 +62,7 @@ class FajrPreferences(context: Context) {
                         }
                     }
                     if (loaded != null) {
-                        holder.snapshot.value = loaded
+                        holder.snapshot.update { loaded }
                     }
                     holder.hydrated = true
                 }
@@ -65,18 +72,14 @@ class FajrPreferences(context: Context) {
     }
 
     private fun <T> update(key: Preferences.Key<T>, value: T) {
-        val m = holder.snapshot.value.toMutablePreferences()
-        m[key] = value
-        holder.snapshot.value = m.toPreferences()
+        holder.snapshot.update { current -> current.toMutablePreferences().apply { this[key] = value }.toPreferences() }
         holder.ioScope.launch {
             holder.dataStore.edit { prefs -> prefs[key] = value }
         }
     }
 
     private fun updateBlock(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
-        val m = holder.snapshot.value.toMutablePreferences()
-        block(m)
-        holder.snapshot.value = m.toPreferences()
+        holder.snapshot.update { current -> current.toMutablePreferences().apply(block).toPreferences() }
         holder.ioScope.launch {
             holder.dataStore.edit { prefs -> block(prefs) }
         }
@@ -89,6 +92,7 @@ class FajrPreferences(context: Context) {
     val isAlarmEnabledFlow: Flow<Boolean> get() = holder.snapshot.map { it[KEY_ALARM_ENABLED] ?: false }
     val calculationMethodIdFlow: Flow<Int> get() = holder.snapshot.map { it[KEY_CALC_METHOD] ?: 1 }
     val cityNameFlow: Flow<String> get() = holder.snapshot.map { it[KEY_CITY_NAME] ?: DEFAULT_CITY }
+    val countryNameFlow: Flow<String> get() = holder.snapshot.map { it[KEY_COUNTRY_NAME] ?: DEFAULT_COUNTRY }
 
     suspend fun awaitLoaded() {
         if (holder.hydrated) return
@@ -243,7 +247,7 @@ class FajrPreferences(context: Context) {
                 dataStore.data
                     .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
                     .collect { prefs ->
-                        snapshot.value = prefs
+                        snapshot.update { prefs }
                         hydrated = true
                     }
             }
@@ -348,7 +352,6 @@ class FajrPreferences(context: Context) {
             "snooze_count",
             "snooze_minutes",
             "use_current_location",
-            "widget_bar_color",
             "is_alarm_enabled",
             "is_vibration_enabled",
             "alarm_slot_date_before",
