@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -30,6 +31,7 @@ class FajrPreferencesMigrationTest {
             .commit()
 
         val prefs = FajrPreferences(app)
+        runBlocking { prefs.awaitLoaded() }
         assertEquals(21.4225, prefs.latitude, 0.0005)
         assertEquals(39.8262, prefs.longitude, 0.0005)
         assertEquals("مكة المكرمة", prefs.cityName)
