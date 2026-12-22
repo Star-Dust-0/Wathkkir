@@ -10,6 +10,9 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.example.fajr.calculation.PrayerAdjustments
 import java.util.Calendar
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Fixed-date Islamic occasions on the Hijri (Umm al-Qura, via ICU IslamicCalendar)
  *  calendar, honoring the user's day adjustment (PrayerAdjustments.hijriOffsetDays,
@@ -141,24 +144,34 @@ object HijriEvents {
 class EventReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val name = intent.getStringExtra("event_name") ?: return
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val chId = if (android.os.Build.VERSION.SDK_INT >= 26) {
-            com.example.utils.NotifPrefs.configureChannel(
-                context, nm,
-                NotificationChannel("event_reminders_channel", "مناسبات هجرية", NotificationManager.IMPORTANCE_DEFAULT)
-            )
-        } else {
-            "event_reminders_channel"
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val app = context.applicationContext
+                val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val chId = if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    com.example.utils.NotifPrefs.configureChannel(
+                        app, nm,
+                        NotificationChannel("event_reminders_channel", "مناسبات هجرية", NotificationManager.IMPORTANCE_DEFAULT)
+                    )
+                } else {
+                    "event_reminders_channel"
+                }
+                nm.notify(
+                    (System.currentTimeMillis() % 100000).toInt(),
+                    NotificationCompat.Builder(app, chId)
+                        .setSmallIcon(com.example.R.drawable.ic_stat_prayer)
+                        .setContentTitle(com.example.ui.i18n.L10n.rtl(app.getString(app.applicationInfo.labelRes)))
+                        .setContentText(com.example.ui.i18n.L10n.rtl(name))
+                        .setAutoCancel(true)
+                        .build()
+                )
+                HijriEvents.scheduleAll(app) // roll forward off the receiver thread
+            } catch (t: Throwable) {
+                android.util.Log.w("EventReminderReceiver", "event reminder handling failed", t)
+            } finally {
+                pending.finish()
+            }
         }
-        nm.notify(
-            (System.currentTimeMillis() % 100000).toInt(),
-            NotificationCompat.Builder(context, chId)
-                .setSmallIcon(com.example.R.drawable.ic_stat_prayer)
-                .setContentTitle(com.example.ui.i18n.L10n.rtl(context.getString(context.applicationInfo.labelRes)))
-                .setContentText(com.example.ui.i18n.L10n.rtl(name))
-                .setAutoCancel(true)
-                .build()
-        )
-        HijriEvents.scheduleAll(context) // roll forward
     }
 }

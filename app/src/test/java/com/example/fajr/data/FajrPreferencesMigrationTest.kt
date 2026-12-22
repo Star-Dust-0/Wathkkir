@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -26,9 +27,11 @@ class FajrPreferencesMigrationTest {
             .putInt("asr_juristic", 1)
             .putInt("adj_fajr", 5)
             .putString("widget_tap_1", "tracker")
+            .putString("widget_bar_color", "blue")
             .commit()
 
         val prefs = FajrPreferences(app)
+        runBlocking { prefs.awaitLoaded() }
         assertEquals(21.4225, prefs.latitude, 0.0005)
         assertEquals(39.8262, prefs.longitude, 0.0005)
         assertEquals("مكة المكرمة", prefs.cityName)
@@ -41,6 +44,7 @@ class FajrPreferencesMigrationTest {
         assertEquals(1, legacy.getInt("asr_juristic", 0))
         assertEquals(5, legacy.getInt("adj_fajr", 0))
         assertEquals("tracker", legacy.getString("widget_tap_1", ""))
+        assertEquals("blue", legacy.getString("widget_bar_color", ""))
 
         // Subsequent Double write keeps full precision beyond Float.
         val preciseLat = 21.4224871234
