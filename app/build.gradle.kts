@@ -46,8 +46,6 @@ android {
   lint { abortOnError = true }
 }
 
-// Generate a compile-time static raw-resource lookup from resources present in this build.
-// Approved adhan assets are supplied by release workflows, not committed to the repository.
 // Room writes its schema JSON here so migrations are reviewable and testable.
 ksp {
   arg("room.schemaLocation", "$projectDir/schemas")
