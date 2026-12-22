@@ -2,8 +2,9 @@
 
 The APK's own manifest is the source of truth for package/version metadata.
 The test then confirms that the installed package reports the same metadata,
-opens the prayer screen, and locates the Friday alert control (bell_2), scrolling
-the screen when the control is outside the current viewport.
+opens the prayer screen, and verifies the alert sheet on both Friday and a
+regular weekday using deterministic emulator dates. It also locates bell_2
+by scrolling when the control is outside the current viewport.
 """
 import glob
 import json
