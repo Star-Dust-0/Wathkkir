@@ -559,11 +559,15 @@ fun QiblaPage(w: Float, active: Boolean = true) {
 @Composable
 fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color = Color.Black, isAmbient: Boolean = false) {
     val anim = remember { Animatable(0f) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            anim.snapTo(0f)
-            anim.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
-        } else anim.snapTo(0f)
+    LaunchedEffect(visible, isAmbient) {
+        when {
+            !visible -> anim.snapTo(0f)
+            isAmbient -> anim.snapTo(1f)
+            else -> {
+                anim.snapTo(0f)
+                anim.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow))
+            }
+        }
     }
     val ids = listOf(0, 2, 3, 4, 5)  // clockwise from the top: Fajr, Dhuhr, Asr, Maghrib, Isha
     val slots = ids.map { id -> if (id == 0 && s.next.at == s.nextFajrTomorrow.at) s.nextFajrTomorrow else s.today[id] }
@@ -600,7 +604,7 @@ fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text1(slot.name, tx(w * 0.05f, c, true))
                     Text1(if (past) Prayer.time24(slot.at) else Prayer.hhmm(slot.at - now), tx(w * 0.078f, c))
-                    Text1(if (past) T("مضت", "Passed") else T("متبقية", "Left"), tx(w * 0.042f, if (isNext) Ink else SoftGrey))
+                    Text1(if (past) T("مضت", "Passed") else T("متبقية", "Left"), tx(w * 0.042f, if (isAmbient) Color.LightGray else if (isNext) Ink else SoftGrey))
                 }
             }
         }
