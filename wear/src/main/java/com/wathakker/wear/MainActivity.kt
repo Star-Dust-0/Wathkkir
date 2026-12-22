@@ -220,11 +220,23 @@ fun WearApp(
             primary = Gold,
             onPrimary = Color.Black,
             primaryDim = Gold,
+            // Container roles are pinned to the app's dark card colour so no default Material 3
+            // purple container can leak into SwitchButton / RadioButton / FilledTonalButton rows.
+            primaryContainer = Color(0xFF26262B),
+            onPrimaryContainer = Color.White,
             secondary = Gold,
+            secondaryDim = Gold,
+            secondaryContainer = Color(0xFF26262B),
+            onSecondaryContainer = Color.White,
+            tertiary = Gold,
+            onTertiary = Color.Black,
+            tertiaryContainer = Color(0xFF26262B),
+            onTertiaryContainer = Color.White,
             background = Color.Black,
             onBackground = Color.White,
             surfaceContainer = Color(0xFF26262B),
             surfaceContainerLow = Pill,
+            surfaceContainerHigh = Color(0xFF26262B),
             onSurface = Color.White,
             onSurfaceVariant = SoftGrey
         )

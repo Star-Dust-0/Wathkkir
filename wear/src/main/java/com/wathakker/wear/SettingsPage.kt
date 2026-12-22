@@ -50,8 +50,10 @@ import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.RadioButton
+import androidx.wear.compose.material3.RadioButtonDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SwitchButton
+import androidx.wear.compose.material3.SwitchButtonDefaults
 
 fun themeName(i: Int) = T(WTheme.defs[i].name, listOf("Gold", "Turquoise", "Blue", "Green")[i])
 fun patName(id: Int): String {
@@ -101,6 +103,15 @@ private fun M3RadioList(w: Float, options: List<RadioOpt>) {
                 selected = opt.selected,
                 onSelect = opt.onClick,
                 modifier = Modifier.fillMaxWidth(),
+                colors = RadioButtonDefaults.radioButtonColors(
+                    selectedContainerColor = Color(0xFF26262B),
+                    selectedContentColor = Color.White,
+                    selectedSecondaryContentColor = Gold,
+                    selectedControlColor = Gold,
+                    unselectedContainerColor = Color(0xFF26262B),
+                    unselectedContentColor = Color.White,
+                    unselectedSecondaryContentColor = Gold
+                ),
                 icon = opt.lead?.let { lead -> { lead() } },
                 label = {
                     Text1(
@@ -219,6 +230,15 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                                 Adhan.setEnabled(ctx, want)
                             },
                             modifier = Modifier.fillMaxWidth(),
+                            colors = SwitchButtonDefaults.switchButtonColors(
+                                checkedContainerColor = Color(0xFF26262B),
+                                checkedContentColor = Color.White,
+                                checkedSecondaryContentColor = Gold,
+                                checkedTrackColor = Gold,
+                                uncheckedContainerColor = Color(0xFF26262B),
+                                uncheckedContentColor = Color.White,
+                                uncheckedSecondaryContentColor = Gold
+                            ),
                             label = {
                                 Text1(T("تنبيه الأذان", "Adhan alert"), tx(w * 0.068f, Color.White, align = TextAlign.Start), maxLines = 2)
                             }
