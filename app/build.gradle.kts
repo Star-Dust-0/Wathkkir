@@ -63,16 +63,19 @@ abstract class GenerateAdhanResourceIds : org.gradle.api.DefaultTask() {
       .distinct()
       .sorted()
     val source = buildString {
-      appendLine("package com.example.utils")
-      appendLine("import com.example.R")
-      appendLine("internal object AdhanResourceIds {")
-      appendLine("  fun id(rawName: String): Int = when (rawName) {")
-      names.forEach { name -> appendLine("    \"$name\" -> R.raw.$name") }
-      appendLine("    else -> 0")
+      appendLine("package com.example.utils;")
+      appendLine("import com.example.R;")
+      appendLine("public final class AdhanResourceIds {")
+      appendLine("  private AdhanResourceIds() {}")
+      appendLine("  public static int id(String rawName) {")
+      appendLine("    switch (rawName) {")
+      names.forEach { name -> appendLine("      case \"$name\": return R.raw.$name;") }
+      appendLine("      default: return 0;")
+      appendLine("    }")
       appendLine("  }")
       appendLine("}")
     }
-    outputDirectory.get().file("com/example/utils/AdhanResourceIds.kt").asFile.apply {
+    outputDirectory.get().file("com/example/utils/AdhanResourceIds.java").asFile.apply {
       parentFile.mkdirs()
       writeText(source)
     }
