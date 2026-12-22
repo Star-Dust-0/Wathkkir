@@ -122,8 +122,9 @@ open class PrayerComplicationService : ComplicationDataSourceService() {
      * this provider via exact alarms.
      */
     fun buildTimeline(type: ComplicationType, now: Long = System.currentTimeMillis()): ComplicationDataTimeline? {
-        val defaultState = Prayer.compute(this, now)
-        val defaultIq = Prayer.iqamaNow(this, now)
+        val (yesterdaySlots, todaySlots, tomorrowSlots) = Prayer.timelineDays(this, now)
+        val defaultState = Prayer.stateAt(now, yesterdaySlots, todaySlots, tomorrowSlots)
+        val defaultIq = Prayer.iqamaAt(this, now, yesterdaySlots, todaySlots, tomorrowSlots)
         val defaultData = build(type, defaultState, iq = defaultIq) ?: return null
         val entries = ArrayList<TimelineEntry>()
         val nextMidnight = Calendar.getInstance().apply {
@@ -152,19 +153,19 @@ open class PrayerComplicationService : ComplicationDataSourceService() {
         }
 
         val horizon = now + DAY_MS
-        val boundaries = collectPrayerBoundaries(this, now, horizon, MAX_TIMELINE_INTERVALS)
+        val boundaries = collectPrayerBoundaries(this, now, horizon, MAX_TIMELINE_INTERVALS, todaySlots, tomorrowSlots)
         val marks = ArrayList<Long>(boundaries.size + 2)
         marks.add(now)
         for (b in boundaries) if (b > marks.last()) marks.add(b)
-        if (marks.size == 1) marks.add(horizon)
+        if (marks.last() < horizon) marks.add(horizon)
 
         for (i in 0 until marks.size - 1) {
             val start = marks[i]
             val end = marks[i + 1]
             if (end <= start) continue
             val sampleAt = (start + 1_000L).coerceAtMost(end)
-            val s = Prayer.compute(this, sampleAt)
-            val iq = Prayer.iqamaNow(this, sampleAt)
+            val s = Prayer.stateAt(sampleAt, yesterdaySlots, todaySlots, tomorrowSlots)
+            val iq = Prayer.iqamaAt(this, sampleAt, yesterdaySlots, todaySlots, tomorrowSlots)
             val data = build(type, s, iq = iq) ?: continue
             entries.add(TimelineEntry(TimeInterval(Instant.ofEpochMilli(start), Instant.ofEpochMilli(end)), data))
         }
@@ -182,7 +183,7 @@ open class PrayerComplicationService : ComplicationDataSourceService() {
         internal const val DAY_MS = 86_400_000L
         private const val MAX_TIMELINE_INTERVALS = 18
 
-        internal fun collectPrayerBoundaries(c: Context, now: Long, horizon: Long, maxIntervals: Int): List<Long> {
+        internal fun collectPrayerBoundaries(c: Context, now: Long, horizon: Long, maxIntervals: Int, todaySlots: List<Slot>, tomorrowSlots: List<Slot>): List<Long> {
             val set = java.util.TreeSet<Long>()
             val cal = Calendar.getInstance()
             val nextMidnight = Calendar.getInstance().apply {
@@ -195,8 +196,6 @@ open class PrayerComplicationService : ComplicationDataSourceService() {
             }.timeInMillis
             if (nextMidnight in (now + 1)..horizon) set.add(nextMidnight)
 
-            val todaySlots = Prayer.compute(c, now).today
-            val tomorrowSlots = Prayer.compute(c, now + DAY_MS).today
             for (sl in todaySlots + tomorrowSlots) {
                 if (sl.at in (now + 1)..horizon) set.add(sl.at)
                 if (sl.id == 1) continue

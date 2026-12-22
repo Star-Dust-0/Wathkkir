@@ -1,5 +1,12 @@
 # Changelog — سجل التغييرات
 
+## [Phone 4.2.2 / Watch 2.1.1] — 2026-12-22 (Hotfix)
+
+- Preserve the Expo Arabic bitmap countdown while throttling minute pulses according to screen interactivity and exact-alarm availability.
+- Fix widget preference migration, startup snapshot races, and bitmap preview serialization.
+- Remove main-thread receiver work, reduce prayer-screen recomposition/allocation churn, and cap sequential location acquisition.
+- Close the Wear OS 24-hour timeline tail, reuse precomputed prayer-day slots, and render monochrome low-power Ambient Mode screens.
+
 ## [Phone 4.2.1 / Watch 2.1.0] — 2026-12-21 (Widget Hotfix)
 
 ### إصلاح عاجل في 4.2.1 (الهاتف)

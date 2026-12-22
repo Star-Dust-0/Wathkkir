@@ -67,7 +67,7 @@ object AdhanSounds {
 
     /** android.resource:// uri for a bundled recording, or null when it is not in this build. */
     fun resourceUri(c: Context, rawName: String): String? {
-        val id = c.resources.getIdentifier(rawName, "raw", c.packageName)
+        val id = AdhanResourceIds.id(rawName)
         return if (id != 0) "android.resource://" + c.packageName + "/" + id else null
     }
 

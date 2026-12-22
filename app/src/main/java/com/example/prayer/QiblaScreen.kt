@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,12 +97,14 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val prefs = remember { FajrPreferences(context) }
-    val hasLocation = prefs.latitude != 0.0 || prefs.longitude != 0.0
-    val qibla = remember { qiblaBearing(prefs.latitude, prefs.longitude).toFloat() }
+    val latitude by prefs.latitudeFlow.collectAsStateWithLifecycle(30.0444)
+    val longitude by prefs.longitudeFlow.collectAsStateWithLifecycle(31.2357)
+    val hasLocation = latitude != 0.0 || longitude != 0.0
+    val qibla = remember(latitude, longitude) { qiblaBearing(latitude, longitude).toFloat() }
     // declination depends on location, not the sensor stream: compute once
-    val declination = remember {
+    val declination = remember(latitude, longitude) {
         GeomagneticField(
-            prefs.latitude.toFloat(), prefs.longitude.toFloat(), 0f,
+            latitude.toFloat(), longitude.toFloat(), 0f,
             System.currentTimeMillis()
         ).declination
     }
@@ -262,6 +265,12 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
         }
     }
 
+    val cards = remember(L10n.lang) {
+        arrayOf(
+            0 to L10n.t(S.DirN), 90 to L10n.t(S.DirE),
+            180 to L10n.t(S.DirS), 270 to L10n.t(S.DirW)
+        )
+    }
     val arrowPath = remember { Path() }
     OneUIScreen(title = L10n.t(S.QiblaTitle), onBack = onBack) {
         item(key = "dial") {
@@ -310,10 +319,6 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                         deg += 3
                     }
                     // cardinal words inside the ring (N colored)
-                    val cards = arrayOf(
-                        0 to L10n.t(S.DirN), 90 to L10n.t(S.DirE),
-                        180 to L10n.t(S.DirS), 270 to L10n.t(S.DirW)
-                    )
                     for ((cd, label) in cards) {
                         val a = Math.toRadians((cd - az - 90f).toDouble())
                         val x = c.x + (r * 0.56f * cos(a)).toFloat()

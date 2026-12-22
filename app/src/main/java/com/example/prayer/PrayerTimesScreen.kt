@@ -94,7 +94,10 @@ import com.example.ui.i18n.S
 import com.example.ui.i18n.Lang
 
 @Composable
-fun SavedCity(): String = FajrPreferences(LocalContext.current).cityName
+fun SavedCity(): String {
+    val prefs = remember { FajrPreferences(LocalContext.current) }
+    return prefs.cityNameFlow.collectAsStateWithLifecycle("القاهرة").value
+}
 
 @Composable
 fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = null, onLocation: (() -> Unit)? = null) {
@@ -103,10 +106,11 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
     // Same instance the rest of the app uses (ViewModelStore-scoped), so a refresh started here
     // also updates the state every other screen reads.
     val fajrVm: com.example.fajr.ui.FajrViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-    var latitude by remember { mutableDoubleStateOf(prefs.latitude) }
-    var longitude by remember { mutableDoubleStateOf(prefs.longitude) }
-    var city by remember { mutableStateOf(prefs.cityName) }
-    var country by remember { mutableStateOf(prefs.countryName) }
+    val latitude by prefs.latitudeFlow.collectAsStateWithLifecycle(30.0444)
+    val longitude by prefs.longitudeFlow.collectAsStateWithLifecycle(31.2357)
+    val city by prefs.cityNameFlow.collectAsStateWithLifecycle("القاهرة")
+    val country by prefs.countryNameFlow.collectAsStateWithLifecycle("مصر")
+    val calculationMethodId by prefs.calculationMethodIdFlow.collectAsStateWithLifecycle(1)
     var showCitySearch by remember { mutableStateOf(false) }
     var alertDialogPrayer by remember { mutableStateOf<Int?>(null) }
     var bellTick by remember { mutableIntStateOf(0) }
@@ -131,24 +135,19 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
     LaunchedEffect(resumeTick) {
-        latitude = prefs.latitude
-        longitude = prefs.longitude
-        city = prefs.cityName
-        country = prefs.countryName
-        // Opening or coming back to this screen refreshes an old fix, so the times are never
+                // Opening or coming back to this screen refreshes an old fix, so the times are never
         // computed from coordinates the user has left behind.
         fajrVm.refreshLocationIfStale()
     }
 
-    val method = remember(resumeTick) { CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId) }
+    val method = remember(calculationMethodId) { CalculationMethod.INSTANCE.fromId(calculationMethodId) }
     // Heavy astronomy math: once per day/location/method, not every second of countdown.
-    val dayKey by remember {
-        androidx.compose.runtime.derivedStateOf {
-            val c = Calendar.getInstance().apply { timeInMillis = nowState.longValue }
-            c.get(Calendar.YEAR) * 1000 + c.get(Calendar.DAY_OF_YEAR)
-        }
+    val minuteTick by remember { androidx.compose.runtime.derivedStateOf { nowState.longValue / 60_000L } }
+    val dayKey = remember(minuteTick) {
+        Calendar.getInstance().apply { timeInMillis = minuteTick * 60_000L }
+            .let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
     }
-    val cal = remember(dayKey) { Calendar.getInstance() }
+    val cal = remember(dayKey) { Calendar.getInstance().apply { timeInMillis = minuteTick * 60_000L } }
     val days = remember(dayKey, latitude, longitude, method, resumeTick) {
         val todayCal = Calendar.getInstance()
         val t = PrayerAdjustments.calculateAll(context, todayCal, latitude, longitude, method)
@@ -173,29 +172,32 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
             Triple(L10n.t(S.PrayerIsha), today.isha, Icons.Outlined.DarkMode)
         )
     }
-    val nextPrev by remember(days, L10n.lang) {
+    val prayerArrays = remember(days) {
+        val t = days.first; val y = days.third; val tm = days.second
+        Triple(
+            longArrayOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha),
+            longArrayOf(y.fajr, y.sunrise, y.dhuhr, y.asr, y.maghrib, y.isha),
+            longArrayOf(tm.fajr, tm.sunrise, tm.dhuhr, tm.asr, tm.maghrib, tm.isha)
+        )
+    }
+    val phase by remember(days, L10n.lang, cal) {
         androidx.compose.runtime.derivedStateOf {
-            val n = nowState.longValue
-            fun arr(t: com.example.fajr.calculation.PrayerTimesCalculator.DayPrayerTimes) = longArrayOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha)
-            val phase = com.example.lockwidgets.PrayerPhase.resolve(arr(days.first), arr(days.third), arr(days.second), n,
-                cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY, true)
-            val nx = Triple(phase.label(ordered.map { it.first }.toTypedArray(), L10n.lang.code), phase.target, ordered[phase.targetIndex].third)
-            val pv = Triple(ordered[phase.previousIndex].first, phase.start, ordered[phase.previousIndex].third)
-            Triple(nx, pv, phase.iqama)
+            com.example.lockwidgets.PrayerPhase.resolve(
+                prayerArrays.first, prayerArrays.second, prayerArrays.third, nowState.longValue,
+                cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY, true
+            )
         }
+    }
+    val nextPrev by remember(phase, ordered) {
+        val nx = Triple(phase.label(ordered.map { it.first }.toTypedArray(), L10n.lang.code), phase.target, ordered[phase.targetIndex].third)
+        val pv = Triple(ordered[phase.previousIndex].first, phase.start, ordered[phase.previousIndex].third)
+        Triple(nx, pv, phase.iqama)
     }
     // The highlighted row is the prayer the phase targets, by index. During the iqama window the
     // countdown label reads "الإقامة للعشاء" and its target is the iqama end, so comparing the
     // label and time against a row (as before) matched nothing and the highlight vanished.
     // Outside iqama the time check stays, so the overnight wrap to tomorrow's Fajr still highlights nothing, as before.
-    val targetRow by remember(days, L10n.lang) {
-        androidx.compose.runtime.derivedStateOf {
-            val n = nowState.longValue
-            fun arr(t: com.example.fajr.calculation.PrayerTimesCalculator.DayPrayerTimes) = longArrayOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha)
-            com.example.lockwidgets.PrayerPhase.resolve(arr(days.first), arr(days.third), arr(days.second), n,
-                cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY, true).targetIndex
-        }
-    }
+    val targetRow = phase.targetIndex
     val next = nextPrev.first
     val prev = nextPrev.second
     val gregorian = remember(dayKey, L10n.lang) { if (L10n.lang == Lang.AR) SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar", "EG")).format(cal.time) else SimpleDateFormat("EEEE, d MMMM yyyy", Locale.forLanguageTag(L10n.lang.code)).format(cal.time) }
@@ -234,7 +236,6 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
     // 3.7.0 (his request): reminder card recomputed only at minute boundaries, resume, or store revisions (never at 1 Hz).
     val trackerRev by com.example.utils.PrayerTrackerStore.revision.collectAsStateWithLifecycle()
     val reminderCardRev by com.example.utils.NotifPrefs.reminderCardRevision.collectAsStateWithLifecycle()
-    val minuteTick by remember { androidx.compose.runtime.derivedStateOf { nowState.longValue / 60_000L } }
     // `ordered` carries the six rows (fajr, sunrise, dhuhr, asr, maghrib, isha) while the tracker
     // counts only the five prayers, so map tracker index -> ordered index instead of reusing it.
     val trackerRowOf = remember { listOf(0, 2, 3, 4, 5) }
@@ -332,10 +333,6 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
                 prefs.cityName = item.cityNameAr
                 prefs.countryName = item.countryNameAr
                 prefs.useCurrentLocation = false
-                latitude = item.latitude
-                longitude = item.longitude
-                city = item.cityNameAr
-                country = item.countryNameAr
                 showCitySearch = false
             }
         )

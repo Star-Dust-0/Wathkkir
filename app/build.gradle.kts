@@ -12,8 +12,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 24
     targetSdk = 36
-    versionCode = 104201
-    versionName = "4.2.1"
+    versionCode = 104202
+    versionName = "4.2.2"
   }
 
   signingConfigs {
@@ -44,6 +44,41 @@ android {
     buildConfig = true
   }
   lint { abortOnError = true }
+}
+
+// Generate a compile-time static raw-resource lookup from resources present in this build.
+// Approved adhan assets are supplied by release workflows, not committed to the repository.
+val generatedAdhanDir = layout.buildDirectory.dir("generated/source/adhanIds/main")
+val generatedAdhanFile = generatedAdhanDir.map { it.file("com/example/utils/AdhanResourceIds.kt") }
+val generateAdhanResourceIds by tasks.registering {
+  val rawResources = file("src/main/res/raw")
+  inputs.files(fileTree(rawResources) { include("adhan_*") })
+  outputs.file(generatedAdhanFile)
+  doLast {
+    val names = fileTree(rawResources).files
+      .map { it.nameWithoutExtension }
+      .filter { it.startsWith("adhan_") }
+      .distinct()
+      .sorted()
+    val source = buildString {
+      appendLine("package com.example.utils")
+      appendLine("import com.example.R")
+      appendLine("internal object AdhanResourceIds {")
+      appendLine("  fun id(rawName: String): Int = when (rawName) {")
+      names.forEach { name -> appendLine("    \"$name\" -> R.raw.$name") }
+      appendLine("    else -> 0")
+      appendLine("  }")
+      appendLine("}")
+    }
+    generatedAdhanFile.get().asFile.apply {
+      parentFile.mkdirs()
+      writeText(source)
+    }
+  }
+}
+android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir)
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+  dependsOn(generateAdhanResourceIds)
 }
 
 // Room writes its schema JSON here so migrations are reviewable and testable.

@@ -68,10 +68,10 @@ class CirclesActivity : ComponentActivity() {
                     }
                 }
             }
-            val state = remember(now / 20000) { Prayer.compute(ctx, now) }
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            val state = remember(now / 60_000L) { Prayer.compute(ctx, now) }
+            CompositionLocalProvider(LocalLayoutDirection provides if (Loc.en) LayoutDirection.Ltr else LayoutDirection.Rtl) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    CirclesPage(state, now, maxWidth.value, true, Color.Black.copy(alpha = 0.8f))
+                    CirclesPage(state, now, maxWidth.value, true, Color.Black.copy(alpha = 0.8f), isAmbient)
                 }
             }
         }
