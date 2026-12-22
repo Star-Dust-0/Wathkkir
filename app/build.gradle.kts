@@ -76,7 +76,7 @@ val generateAdhanResourceIds by tasks.registering {
     }
   }
 }
-android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir)
+android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir.get().asFile)
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
   dependsOn(generateAdhanResourceIds)
 }
