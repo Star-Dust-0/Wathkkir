@@ -362,7 +362,7 @@ fun HisnListScreen(
     val filtered by viewModel.filteredChapters.collectAsStateWithLifecycle()
     val counts by viewModel.itemCounts.collectAsStateWithLifecycle()
     val favs by viewModel.favorites.collectAsStateWithLifecycle()
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) viewModel.refreshToday()
