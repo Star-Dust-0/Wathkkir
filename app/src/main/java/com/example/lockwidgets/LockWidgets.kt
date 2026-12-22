@@ -178,7 +178,8 @@ open class LockWidgets : AppWidgetProvider() {
             // screen is on without waking the CPU from Doze while the screen is off. Boundary alarms
             // stay RTC_WAKEUP exact for prayer, iqama, and midnight rollovers.
             val interactive = try { (c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false } catch (_: Throwable) { true }
-            if (interactive && dynamicActive(c)) {
+            val pulseOn = dynamicActive(c)
+            if (interactive && pulseOn) {
                 if (canExact) {
                     try {
                         a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c))
