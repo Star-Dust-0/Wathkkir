@@ -143,7 +143,7 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
 
     val method = remember(calculationMethodId) { CalculationMethod.INSTANCE.fromId(calculationMethodId) }
     // Heavy astronomy math: once per day/location/method, not every second of countdown.
-    val minuteTick by remember { androidx.compose.runtime.derivedStateOf { nowState.longValue / 60_000L } }
+    val minuteTick = nowState.longValue / 60_000L
     val dayKey = remember(minuteTick) {
         Calendar.getInstance().apply { timeInMillis = minuteTick * 60_000L }
             .let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
@@ -181,7 +181,7 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
             longArrayOf(tm.fajr, tm.sunrise, tm.dhuhr, tm.asr, tm.maghrib, tm.isha)
         )
     }
-    val phase by remember(days, L10n.lang, cal) {
+    val phaseState = remember(days, L10n.lang, cal) {
         androidx.compose.runtime.derivedStateOf {
             com.example.lockwidgets.PrayerPhase.resolve(
                 prayerArrays.first, prayerArrays.second, prayerArrays.third, nowState.longValue,
@@ -189,6 +189,7 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
             )
         }
     }
+    val phase = phaseState.value
     val nextPrev = remember(phase, ordered) {
         val nx = Triple(phase.label(ordered.map { it.first }.toTypedArray(), L10n.lang.code), phase.target, ordered[phase.targetIndex].third)
         val pv = Triple(ordered[phase.previousIndex].first, phase.start, ordered[phase.previousIndex].third)
