@@ -48,50 +48,6 @@ android {
 
 // Generate a compile-time static raw-resource lookup from resources present in this build.
 // Approved adhan assets are supplied by release workflows, not committed to the repository.
-abstract class GenerateAdhanResourceIds : org.gradle.api.DefaultTask() {
-  @get:org.gradle.api.tasks.InputDirectory
-  abstract val rawResources: org.gradle.api.file.DirectoryProperty
-
-  @get:org.gradle.api.tasks.OutputDirectory
-  abstract val outputDirectory: org.gradle.api.file.DirectoryProperty
-
-  @org.gradle.api.tasks.TaskAction
-  fun generate() {
-    val names = rawResources.get().asFile.listFiles().orEmpty()
-      .filter { it.isFile && it.name.startsWith("adhan_") }
-      .map { it.nameWithoutExtension }
-      .distinct()
-      .sorted()
-    val source = buildString {
-      appendLine("package com.example.utils")
-      appendLine("import com.example.R")
-      appendLine("internal object AdhanResourceIds {")
-      appendLine("  fun id(rawName: String): Int = when (rawName) {")
-      names.forEach { name -> appendLine("    \"$name\" -> R.raw.$name") }
-      appendLine("    else -> 0")
-      appendLine("  }")
-      appendLine("}")
-    }
-    outputDirectory.get().file("com/example/utils/AdhanResourceIds.kt").asFile.apply {
-      parentFile.mkdirs()
-      writeText(source)
-    }
-  }
-}
-
-val generatedAdhanDir = layout.buildDirectory.dir("generated/source/adhanIds/main")
-val generateAdhanResourceIds = tasks.register<GenerateAdhanResourceIds>("generateAdhanResourceIds") {
-  rawResources.set(layout.projectDirectory.dir("src/main/res/raw"))
-  outputDirectory.set(generatedAdhanDir)
-}
-android.sourceSets.getByName("main").java.srcDir(generatedAdhanDir.get().asFile)
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-  dependsOn(generateAdhanResourceIds)
-}
-tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.configureEach {
-  dependsOn(generateAdhanResourceIds)
-}
-
 // Room writes its schema JSON here so migrations are reviewable and testable.
 ksp {
   arg("room.schemaLocation", "$projectDir/schemas")

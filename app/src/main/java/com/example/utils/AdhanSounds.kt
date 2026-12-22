@@ -1,6 +1,7 @@
 package com.example.utils
 
 import android.content.Context
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 3.7.0: the adhan recordings the app plays with the prayer alert.
@@ -16,6 +17,8 @@ import android.content.Context
  * so dropping the files into app/src/main/res/raw turns the feature on with no code change.
  */
 object AdhanSounds {
+    // Optional recordings are supplied separately; cache each resource-name lookup once.
+    private val rawIdCache = ConcurrentHashMap<String, Int>()
     private const val PREFS = "adhan_prefs"
     private const val K_SELECTED = "selected"
     private const val K_CUSTOM_URI = "custom_uri"
@@ -67,7 +70,10 @@ object AdhanSounds {
 
     /** android.resource:// uri for a bundled recording, or null when it is not in this build. */
     fun resourceUri(c: Context, rawName: String): String? {
-        val id = AdhanResourceIds.id(rawName)
+        val key = c.packageName + ":" + rawName
+        val id = rawIdCache.getOrPut(key) {
+            c.resources.getIdentifier(rawName, "raw", c.packageName)
+        }
         return if (id != 0) "android.resource://" + c.packageName + "/" + id else null
     }
 
