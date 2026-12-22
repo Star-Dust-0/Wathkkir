@@ -95,7 +95,8 @@ import com.example.ui.i18n.Lang
 
 @Composable
 fun SavedCity(): String {
-    val prefs = remember { FajrPreferences(LocalContext.current) }
+    val context = LocalContext.current
+    val prefs = remember(context) { FajrPreferences(context) }
     return prefs.cityNameFlow.collectAsStateWithLifecycle("القاهرة").value
 }
 
