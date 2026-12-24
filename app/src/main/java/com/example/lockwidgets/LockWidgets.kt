@@ -281,7 +281,7 @@ open class LockWidgets : AppWidgetProvider() {
         private var lastDayKey = -1L; private var lastPhase = Int.MIN_VALUE; private var lastIqama = false
         /** Last alarm arm, so an unchanged schedule does not re-issue AlarmManager IPC. */
         private var lastPulseAt = -1L; private var lastBoundaryAt = -1L
-        private var lastInteractive = -1; private var lastPulseOn = false
+        private var lastInteractive: Boolean? = null; private var lastPulseOn = false
         /** True when the day, next-prayer index or iqama state changed since the previous tick (or on first tick after process start). */
         @Synchronized private fun phaseChanged(c: Context): Boolean {
             try {

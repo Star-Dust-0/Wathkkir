@@ -10,6 +10,7 @@ import com.example.fajr.calculation.CalculationMethod
 import com.example.fajr.calculation.PrayerAdjustments
 import com.example.fajr.data.FajrPreferences
 import com.example.lockwidgets.HomeWidgets
+import com.example.lockwidgets.LockWidgets
 import com.example.ui.i18n.L10n
 import com.example.ui.i18n.S
 import java.text.SimpleDateFormat
