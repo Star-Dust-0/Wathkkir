@@ -209,6 +209,10 @@ open class LockWidgets : AppWidgetProvider() {
                 unwatchLanguage(c)
                 unwatchScreenState(c)
                 HomeWidgets.clearCaches()
+                // 4.2.5: the dedup signature is dropped with the widgets. Removing the last widget and
+                // adding one back inside the same minute used to look like "already armed" and skipped
+                // re-arming the alarms entirely.
+                lastPulseAt = -1L; lastBoundaryAt = -1L; lastInteractive = null; lastPulseOn = false
                 a.cancel(pulse(c))
                 a.cancel(boundaryPi(c))
                 return
@@ -251,10 +255,10 @@ open class LockWidgets : AppWidgetProvider() {
                 // the screen is on without waking the CPU from Doze while the screen is off.
                 if (canExact) {
                     try {
-                        // Interactive: a plain exact alarm is enough (the device is awake); setExactAndAllowWhileIdle
-                        // exists for Doze, and asking for it every minute is what kept the CPU waking.
-                        if (interactive) a.setExact(AlarmManager.RTC, minute, pulse(c))
-                        else a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c))
+                        // Both states use a plain exact non-wakeup alarm: while the screen is on it fires
+                        // on the minute, and while the screen is off it defers until the device wakes
+                        // instead of asking Doze for a maintenance-window wakeup every single minute.
+                        a.setExact(AlarmManager.RTC, minute, pulse(c))
                     } catch (e: SecurityException) {
                         pulseExact = false
                         a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))

@@ -265,9 +265,11 @@ fun OneUIScreen(
                         val f = fraction
                         val topBrush = Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0f to containerColor,
-                                0.36f to containerColor.copy(alpha = 1f - 0.02f * f),
-                                0.72f to containerColor.copy(alpha = 1f - 0.5f * f),
+                                // The scrim carries what the DstIn mask used to remove, so its alpha is
+                                // 1 - maskAlpha: f at the top, 0.98f and 0.5f at the two inner stops.
+                                0f to containerColor.copy(alpha = f),
+                                0.36f to containerColor.copy(alpha = 0.98f * f),
+                                0.72f to containerColor.copy(alpha = 0.5f * f),
                                 1f to containerColor.copy(alpha = 0f)
                             ),
                             startY = 0f, endY = topH

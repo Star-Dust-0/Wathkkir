@@ -510,6 +510,9 @@ object HomeWidgets {
         recycleDistinct(real, mesh)
         recycleDistinct(light, mesh, real)
         resFontCache.clear()
+        // 4.2.5: a cache clear (trim memory, wallpaper mesh reset) has to invalidate the render
+        // signature too, or the next update sees the old signature and skips the re-render.
+        lastRenderSig.clear()
     }
     @JvmStatic fun nightMode(c: Context): Boolean = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     /** Translucent tint laid over the blurred wallpaper so text stays readable: dark smoke at night, milky white by day. */
