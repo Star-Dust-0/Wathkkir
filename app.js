@@ -10,11 +10,11 @@
     'nav.faq': 'FAQ',
     'nav.download': 'Download',
 
-    'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.4',
+    'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.5',
     'hero.title': 'Wathkkir',
     'hero.tag': 'Your prayers and your remembrance, through your day and your night.',
     'hero.sub': 'Accurate prayer times for where you are, adhan and iqama alerts for each prayer on its own, a Qibla compass, and an adhkar library with a prayer tracker. Fully Arabic-first, in eleven languages.',
-    'hero.cta1': 'Download version 4.2.4',
+    'hero.cta1': 'Download version 4.2.5',
     'hero.cta2': 'Code on GitHub',
     'hero.chip1': 'Open source',
     'hero.chip2': 'Phone and watch',
@@ -110,7 +110,7 @@
     'watch.b2': 'A tile with a progress arc showing the run of time to the next prayer.',
     'watch.b3': 'Watch-face complications: a countdown, the next prayer time, either date or both.',
     'watch.b4': 'An adhan alert on the watch, a Qibla compass, and theme colours.',
-    'watch.size': 'The watch file is 4.5 MB, separate from the phone file.',
+    'watch.size': 'The watch file is 4.2 MB, separate from the phone file.',
     'alt.w1': 'Watch main screen',
     'alt.w2': 'Watch tile',
     'alt.w3': 'Countdown complication',
@@ -125,12 +125,12 @@
     'langs.sub': 'The app is designed right-to-left first, and the direction flips with the language.',
 
     'dl.eyebrow': 'Download',
-    'dl.title': 'Version 4.2.4',
-    'dl.published': 'Published 22 December 2026',
+    'dl.title': 'Version 4.2.5',
+    'dl.published': 'Published 24 December 2026',
     'dl.phone': 'Phone app',
-    'dl.phoneSize': '15.9 MB \u00b7 Android',
+    'dl.phoneSize': '14.8 MB \u00b7 Android',
     'dl.watch': 'Watch app',
-    'dl.watchSize': '4.5 MB \u00b7 Wear OS 3+',
+    'dl.watchSize': '4.2 MB \u00b7 Wear OS 3+',
     'dl.get': 'Download',
     'dl.installTitle': 'Before you install',
     'dl.installText': 'The app is not on Google Play, so you install it straight from the APK. Android asks once to allow installs from this source, then the file installs normally.',
@@ -482,9 +482,9 @@
     var pv = data.phone.version;
     var pm = data.phone.sizeMb || '13.7';
     var arValues = {
-      'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.4' + pv,
-      'hero.cta1': 'Download version 4.2.4' + pv,
-      'dl.title': 'Version 4.2.4' + pv,
+      'hero.eyebrow': 'Open-source Android app \u00b7 Version 4.2.5' + pv,
+      'hero.cta1': 'Download version 4.2.5' + pv,
+      'dl.title': 'Version 4.2.5' + pv,
       'dl.published': data.publishedAr || '',
       'dl.phoneSize': pm + ' ميجابايت · أندرويد'
     };
