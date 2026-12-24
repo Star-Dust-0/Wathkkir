@@ -175,9 +175,13 @@ object Prayer {
         return PrayerState(now, t, prev, next, n[0])
     }
 
-    // 4.2.5: the cached formatter replaces one SimpleDateFormat per formatted time.
+    // 4.2.5: the formatter is cached per pattern instead of being built on every formatted time.
+    // (The app module's DateFormats cache is not visible here: :wear does not depend on :app.)
+    private val fmtCache = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
+        override fun initialValue(): HashMap<String, SimpleDateFormat> = HashMap()
+    }
     private fun fmt(p: String, ms: Long): String =
-        com.example.utils.DateFormats.of(p, Locale.ENGLISH).format(Date(ms))
+        fmtCache.get()!!.getOrPut(p) { SimpleDateFormat(p, Locale.ENGLISH) }.format(Date(ms))
 
     /** "05:32 ص" */
     fun time12(ms: Long): String {

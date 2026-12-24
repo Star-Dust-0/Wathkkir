@@ -24,7 +24,7 @@ import com.google.common.util.concurrent.ListenableFuture
 /** The gold arc watch widget: arc progress between the previous and the next prayer, next prayer in the middle. */
 open class PrayerTileService : TileService() {
 
-    internal class TC(val main: Int, val dark: Int)
+    class TC(val main: Int, val dark: Int)
     private val tc: TC get() {
         val d = WTheme.defs[Settings.themeIdx(this).coerceIn(0, WTheme.defs.size - 1)]
         val m = d.main.toArgb()
