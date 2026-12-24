@@ -8,8 +8,7 @@ import com.example.data.AppDatabase
 import com.example.fajr.alarm.FajrAlarmScheduler
 import com.example.prayer.HijriEvents
 import com.example.prayer.alerts.PrayerAlertScheduler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import com.example.utils.AppScopes
 import kotlinx.coroutines.launch
 
 object BootRecovery {
@@ -18,7 +17,7 @@ object BootRecovery {
     @JvmStatic
     fun restore(context: Context, pending: BroadcastReceiver.PendingResult?) {
         val app = context.applicationContext
-        CoroutineScope(Dispatchers.IO).launch {
+        AppScopes.io.launch {
             try {
                 try { PrayerAlertScheduler.scheduleAll(app) } catch (t: Throwable) {
                     Log.w(TAG, "prayer alerts reschedule failed", t)

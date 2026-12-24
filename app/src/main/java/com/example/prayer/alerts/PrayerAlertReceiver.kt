@@ -8,11 +8,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.fajr.data.FajrPreferences
 import com.example.ui.i18n.L10n
 import com.example.ui.i18n.S
+import com.example.utils.AppScopes
+import kotlinx.coroutines.launch
 
 /**
  * Fires a per-prayer bell. Bells are always ordinary notifications (no alarm UX):
@@ -23,7 +27,31 @@ import com.example.ui.i18n.S
 class PrayerAlertReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        L10n.init(context)
+        val appContext = context.applicationContext ?: context
+        // 4.2.5: on a cold process start every FajrPreferences getter returned its default because
+        // DataStore was not hydrated yet and the read happened on the main thread. The Fajr bell was
+        // therefore never suppressed and scheduleAll() re-armed the bells from the Cairo fallback
+        // coordinates. goAsync() + an awaited read fixes both.
+        val pending = goAsync()
+        AppScopes.io.launch {
+            try {
+                L10n.init(appContext)
+                val prefs = FajrPreferences(appContext)
+                prefs.awaitLoaded()
+                handle(appContext, prefs, intent)
+            } catch (t: Throwable) {
+                Log.w("PrayerAlertReceiver", "alert handling failed", t)
+            } finally {
+                try {
+                    pending.finish()
+                } catch (t: Throwable) {
+                    Log.w("PrayerAlertReceiver", "finishing the alert broadcast failed", t)
+                }
+            }
+        }
+    }
+
+    private fun handle(context: Context, prefs: FajrPreferences, intent: Intent) {
         val prayer = intent.getIntExtra(PrayerAlertScheduler.EXTRA_PRAYER, -1)
         val kind = intent.getIntExtra(PrayerAlertScheduler.EXTRA_KIND, PrayerAlertScheduler.KIND_ADHAN)
         if (prayer !in 0..5) return
@@ -33,8 +61,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             return
         }
         // 3.3.0: while the full-screen Fajr alarm is on, the Fajr bell does not also notify at the adhan.
-        if (prayer == 0 && kind == PrayerAlertScheduler.KIND_ADHAN &&
-            com.example.fajr.data.FajrPreferences(context).isAlarmEnabled) {
+        if (prayer == 0 && kind == PrayerAlertScheduler.KIND_ADHAN && prefs.isAlarmEnabled) {
             android.util.Log.i("FajrBellSuppressed", "fajr adhan bell skipped, full-screen alarm is on")
             PrayerAlertScheduler.scheduleAll(context)
             return

@@ -51,12 +51,24 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
     private val _aliasVersion = MutableStateFlow(0)
     val aliasVersion = _aliasVersion.asStateFlow()
     init {
-        loadSettings()
-        // App start: refresh the fix by itself when the saved one is old. Nothing else ever asked
-        // for a location again after the first successful fetch, so the app kept an old city.
-        if (shouldRefresh(AUTO_REFRESH_MS)) startLocationRefresh("app start")
+        // 4.2.5: the constructor runs on the main thread during the first composition. Reading
+        // DataStore or resolving the ringtone here either returned defaults (before hydration) or
+        // blocked the first frame, so the whole load runs on IO after an awaited hydration.
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.awaitLoaded()
+            loadSettingsNow()
+            // App start: refresh the fix by itself when the saved one is old. Nothing else ever asked
+            // for a location again after the first successful fetch, so the app kept an old city.
+            if (shouldRefresh(AUTO_REFRESH_MS)) startLocationRefresh("app start")
+        }
     }
     fun loadSettings() {
+        viewModelScope.launch(Dispatchers.IO) {
+            prefs.awaitLoaded()
+            loadSettingsNow()
+        }
+    }
+    private fun loadSettingsNow() {
         val method = CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId)
         val uri = ringtoneHelper.getValidRingtoneUri(prefs)
         _uiState.value = FajrSettingsState(isAlarmEnabled = prefs.isAlarmEnabled, useCurrentLocation = prefs.useCurrentLocation,
@@ -88,8 +100,11 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun toggleAlarm(enabled: Boolean) {
         prefs.isAlarmEnabled = enabled; _uiState.update { it.copy(isAlarmEnabled = enabled) }
-        try { if (enabled) scheduler.scheduleNextFajrAlarm() else scheduler.cancelAllAlarms() }
-        catch (t: Throwable) { android.util.Log.w("FajrViewModel", "alarm toggle scheduling failed", t) }
+        // AlarmManager IPC and the prayer calculation behind it stay off the main thread.
+        viewModelScope.launch(Dispatchers.IO) {
+            try { if (enabled) scheduler.scheduleNextFajrAlarm() else scheduler.cancelAllAlarms() }
+            catch (t: Throwable) { android.util.Log.w("FajrViewModel", "alarm toggle scheduling failed", t) }
+        }
         refreshFajrTimeInternal()
     }
     fun setUseCurrentLocation(useGps: Boolean) {
@@ -187,11 +202,13 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
         LocationAliasStore.aliasFor(getApplication(), key)?.let { ar = it; en = it }
         prefs.setCityNames(ar, en); prefs.countryName = city.countryNameAr
         _uiState.update { it.copy(useCurrentLocation = false, cityName = if (L10n.lang.code == "ar") ar else en, latitude = city.latitude, longitude = city.longitude) }
-        refreshFajrTimeInternal(); rescheduleAll()
+        refreshFajrTimeInternal()
+        viewModelScope.launch(Dispatchers.IO) { rescheduleAll() }
     }
     fun setCalculationMethod(method: CalculationMethod) {
         prefs.calculationMethodId = method.id; _uiState.update { it.copy(calculationMethod = method) }
-        refreshFajrTimeInternal(); rescheduleAll()
+        refreshFajrTimeInternal()
+        viewModelScope.launch(Dispatchers.IO) { rescheduleAll() }
     }
     fun setRingtone(uri: Uri, title: String) { prefs.ringtoneUri = uri.toString(); prefs.ringtoneTitle = title; _uiState.update { it.copy(ringtoneTitle = title) } }
     fun toggleVibration(enabled: Boolean) { prefs.isVibrationEnabled = enabled; _uiState.update { it.copy(isVibrationEnabled = enabled) } }

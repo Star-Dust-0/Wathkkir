@@ -4,11 +4,24 @@ import android.content.*
 import com.example.alarm.AlarmScheduler
 import com.example.data.*
 import com.example.ui.i18n.L10n
+import com.example.utils.AppScopes
 import com.example.utils.PrayerTrackerStore
 import kotlinx.coroutines.*
 /** Secondary reconstruction of original APK receiver action routing. */
 class NotificationActionReceiver : BroadcastReceiver() {
  override fun onReceive(context: Context, intent: Intent) {
+  val appContext = context.applicationContext ?: context
+  // 4.2.5: every action here touches disk (SharedPreferences.commit, the Room write, the alarm
+  // IPC). Running it on the main thread inside a broadcast risked an ANR on a cold process, so the
+  // whole body runs on the shared IO scope behind goAsync().
+  val pending = goAsync()
+  AppScopes.io.launch {
+   try { handle(appContext, intent) }
+   catch (t: Throwable) { android.util.Log.w("NotificationAction", "action failed", t) }
+   finally { try { pending.finish() } catch (t: Throwable) { android.util.Log.w("NotificationAction", "finish failed", t) } }
+  }
+ }
+ private fun handle(context: Context, intent: Intent) {
   L10n.init(context)
   val notificationId = intent.getIntExtra("NOTIFICATION_ID",-1)
   val id = intent.getIntExtra("DHIKR_ID",-1)
@@ -30,11 +43,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
   }
   if(id == -1) return
   when(intent.action) {
-   ACTION_MARK_AS_READ -> { val pending=goAsync(); CoroutineScope(Dispatchers.IO).launch {
+   ACTION_MARK_AS_READ -> {
     try { val db=AppDatabase.getDatabase(context); DhikrRepository(db,db.dhikrDao(),db.tagDao(),db.historyDao()).markAsRead(id) }
     catch (t: Throwable) { android.util.Log.w("NotificationAction", "markAsRead failed", t) }
-    finally {pending.finish()}
-   } }
+   }
    ACTION_SNOOZE -> AlarmScheduler(context).scheduleSnooze(id,intent.getStringExtra("DHIKR_TITLE") ?: "ذكر",intent.getStringExtra("DHIKR_CONTENT") ?: "",10)
   }
  }

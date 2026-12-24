@@ -3,6 +3,7 @@ package com.example.ui.hisn
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.example.data.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -108,8 +109,14 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun toggle(chapterId: Int, itemId: Int) {
         viewModelScope.launch(Dispatchers.IO) {
-            val exists = favorites.value.any { it.chapterId == chapterId && it.itemId == itemId }
-            if (exists) dao.removeFavorite(chapterId, itemId) else dao.addFavorite(HisnFavorite(chapterId = chapterId, itemId = itemId))
+            // 4.2.5: reading favorites.value was a cache snapshot that can be empty (or stale) while
+            // the flow is not collected, which made a double tap add twice and never remove.
+            // The check and the write now happen in one transaction against the database.
+            db.withTransaction {
+                val exists = dao.isFavorite(chapterId, itemId)
+                if (exists) dao.removeFavorite(chapterId, itemId)
+                else dao.addFavorite(HisnFavorite(chapterId = chapterId, itemId = itemId))
+            }
         }
     }
 

@@ -49,11 +49,13 @@ import androidx.compose.ui.unit.sp
 import com.example.fajr.data.FajrPreferences
 import com.example.fajr.sound.RingtoneHelper
 import com.example.prayer.alerts.PrayerAlertStore
+import com.example.utils.AppScopes
 import com.example.ui.i18n.L10n
 import com.example.ui.i18n.S
 import com.example.ui.oneui.Text
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -66,7 +68,11 @@ import java.util.Locale
  */
 class PrayerAlertActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
-    private var mediaPlayer: MediaPlayer? = null
+    /** Guards [mediaPlayer] / [audioFocusHandle]: built on IO, released from the main thread. */
+    private val effectsLock = Any()
+    @Volatile private var mediaPlayer: MediaPlayer? = null
+    @Volatile private var audioFocusHandle: Any? = null
+    @Volatile private var destroyed = false
     private var vibrator: Vibrator? = null
     private var autoStop: Runnable? = null
     private var prayer = -1
@@ -106,89 +112,110 @@ class PrayerAlertActivity : ComponentActivity() {
         }
     }
 
-    private var audioFocusHandle: Any? = null
-
     private fun startAlertEffects() {
         val prefs = FajrPreferences(this)
         val silent = prayer in 0..5 && PrayerAlertStore.alertSilent(this, prayer)
-        if (!silent) {
-            var mp: MediaPlayer? = null
-            try {
-                val tone = if (prayer in 0..5) PrayerAlertStore.alertTone(this, prayer) else ""
-                val uri = if (tone.isBlank()) RingtoneHelper(this).getValidRingtoneUri(prefs) else android.net.Uri.parse(tone)
-                val volume = prefs.alarmVolume / 100.0f
-                val attrs = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                audioFocusHandle = RingtoneHelper.requestAlarmFocus(this, attrs)
-                mp = MediaPlayer()
-                mediaPlayer = mp
-                mp.setAudioAttributes(attrs)
-                mp.setDataSource(this, uri)
-                mp.isLooping = true
-                mp.setVolume(volume, volume)
-                mp.setOnPreparedListener { prepared ->
-                    if (mediaPlayer === prepared) prepared.start()
-                }
-                mp.setOnErrorListener { failed, what, extra ->
-                    android.util.Log.w("PrayerAlertActivity", "MediaPlayer error what=$what extra=$extra")
-                    if (mediaPlayer === failed) {
-                        mediaPlayer = null
-                        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
-                        audioFocusHandle = null
-                    }
-                    try { failed.release() } catch (_: Throwable) {}
-                    true
-                }
-                mp.prepareAsync()
-            } catch (e: Exception) {
-                if (mediaPlayer === mp) mediaPlayer = null
-                try { mp?.release() } catch (_: Throwable) {}
-                RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
-                audioFocusHandle = null
-                android.util.Log.w("PrayerAlertActivity", "operation failed", e)
-            }
-        }
         val vibrate = if (prayer in 0..5) PrayerAlertStore.alertVibrate(this, prayer) else prefs.isVibrationEnabled
-        if (vibrate) {
-            try {
-                vibrator = if (Build.VERSION.SDK_INT >= 31) {
-                    (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-                } else {
-                    @Suppress("DEPRECATION")
-                    getSystemService(VIBRATOR_SERVICE) as Vibrator
-                }
-                val pattern = longArrayOf(0, 800, 500, 800, 500)
-                if (Build.VERSION.SDK_INT >= 26) {
-                    vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(pattern, 0)
-                }
-            } catch (e: Exception) {
-                android.util.Log.w("PrayerAlertActivity", "operation failed", e)
-            }
-        }
+        val volume = prefs.alarmVolume / 100.0f
+        // 4.2.5: the tone lookup, the content resolver open and MediaPlayer.setDataSource() all block.
+        // They run on the shared IO scope so the alert screen is not delayed, and configChanges keeps
+        // the activity (and its audio) alive through rotation.
+        if (!silent) AppScopes.io.launch { preparePlayer(volume) }
+        if (vibrate) startVibration()
         val r = Runnable { stopAndFinish() }
         autoStop = r
         handler.postDelayed(r, prefs.maxDurationMinutes.coerceIn(1, 30) * 60000L)
     }
 
-    private fun releaseEffects() {
-        autoStop?.let { handler.removeCallbacks(it) }
-        autoStop = null
+    /** Runs on [AppScopes.io]: everything here touches disk. */
+    private fun preparePlayer(volume: Float) {
+        var mp: MediaPlayer? = null
+        var focus: Any? = null
         try {
-            mediaPlayer?.let {
-                if (it.isPlaying) it.stop()
-                it.release()
+            val tone = if (prayer in 0..5) PrayerAlertStore.alertTone(this, prayer) else ""
+            val uri = if (tone.isBlank()) RingtoneHelper(this).getValidRingtoneUri(FajrPreferences(this)) else android.net.Uri.parse(tone)
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            focus = RingtoneHelper.requestAlarmFocus(this, attrs)
+            // A denied request comes back as a null handle; ring anyway, but stop hiding the failure.
+            if (focus == null) android.util.Log.w("PrayerAlertActivity", "audio focus denied; playing anyway")
+            val player = MediaPlayer()
+            mp = player
+            player.setAudioAttributes(attrs)
+            player.setDataSource(this, uri)
+            player.isLooping = true
+            player.setVolume(volume, volume)
+            synchronized(effectsLock) {
+                if (destroyed) {
+                    try { player.release() } catch (_: Throwable) {}
+                    RingtoneHelper.abandonAlarmFocus(this, focus)
+                    return
+                }
+                mediaPlayer = player
+                audioFocusHandle = focus
             }
-            mediaPlayer = null
+            player.setOnPreparedListener { prepared ->
+                if (prepared === mediaPlayer && !destroyed) prepared.start() else prepared.release()
+            }
+            player.setOnErrorListener { failed, what, extra ->
+                android.util.Log.w("PrayerAlertActivity", "MediaPlayer error what=$what extra=$extra")
+                synchronized(effectsLock) {
+                    if (mediaPlayer === failed) {
+                        mediaPlayer = null
+                        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+                        audioFocusHandle = null
+                    }
+                }
+                try { failed.release() } catch (_: Throwable) {}
+                true
+            }
+            player.prepareAsync()
+        } catch (e: Exception) {
+            synchronized(effectsLock) { if (mediaPlayer === mp) mediaPlayer = null }
+            try { mp?.release() } catch (_: Throwable) {}
+            RingtoneHelper.abandonAlarmFocus(this, focus)
+            android.util.Log.w("PrayerAlertActivity", "operation failed", e)
+        }
+    }
+
+    private fun startVibration() {
+        try {
+            vibrator = if (Build.VERSION.SDK_INT >= 31) {
+                (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(VIBRATOR_SERVICE) as Vibrator
+            }
+            val pattern = longArrayOf(0, 800, 500, 800, 500)
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(pattern, 0)
+            }
         } catch (e: Exception) {
             android.util.Log.w("PrayerAlertActivity", "operation failed", e)
         }
-        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
-        audioFocusHandle = null
+    }
+
+    private fun releaseEffects() {
+        autoStop?.let { handler.removeCallbacks(it) }
+        autoStop = null
+        synchronized(effectsLock) {
+            try {
+                mediaPlayer?.let {
+                    if (it.isPlaying) it.stop()
+                    it.release()
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("PrayerAlertActivity", "operation failed", e)
+            }
+            mediaPlayer = null
+            RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+            audioFocusHandle = null
+        }
         try {
             vibrator?.cancel()
             vibrator = null
@@ -208,6 +235,7 @@ class PrayerAlertActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         releaseEffects()
         super.onDestroy()
     }

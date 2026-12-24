@@ -145,7 +145,7 @@ class EventReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val name = intent.getStringExtra("event_name") ?: return
         val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        com.example.utils.AppScopes.io.launch {
             try {
                 val app = context.applicationContext
                 val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

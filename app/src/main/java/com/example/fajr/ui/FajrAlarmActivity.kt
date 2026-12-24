@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.example.fajr.alarm.FajrAlarmScheduler
 import com.example.fajr.data.FajrPreferences
 import com.example.fajr.sound.RingtoneHelper
+import com.example.utils.AppScopes
+import kotlinx.coroutines.launch
 import com.example.ui.theme.MyApplicationTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -181,7 +183,11 @@ fun FajrAlarmScreen(prayerName: String, onDismiss: () -> Unit, onSnooze: (Int) -
 
 class FajrAlarmActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
-    private var mediaPlayer: MediaPlayer? = null
+    /** Guards [mediaPlayer] / [audioFocusHandle]: built on IO, released from the main thread. */
+    private val effectsLock = Any()
+    @Volatile private var mediaPlayer: MediaPlayer? = null
+    @Volatile private var audioFocusHandle: Any? = null
+    @Volatile private var destroyed = false
     private var vibrator: Vibrator? = null
     private var autoStopRunnable: Runnable? = null
 
@@ -229,68 +235,92 @@ class FajrAlarmActivity : ComponentActivity() {
         }
     }
 
-    private var audioFocusHandle: Any? = null
-
     private fun startAlarmEffects(prefs: FajrPreferences) {
+        val volume = prefs.alarmVolume / 100.0f
+        val vibrate = prefs.isVibrationEnabled
+        val maxMs = prefs.maxDurationMinutes.coerceIn(1, 30) * 60_000L
+        // 4.2.5: resolving the ringtone opens the content resolver and MediaPlayer.setDataSource()
+        // reads the file - both block. They run on the shared IO scope, so the alarm screen shows at
+        // once instead of after the tone has been opened, and rotation no longer restarts the audio
+        // (configChanges on the activity keeps it alive).
+        AppScopes.io.launch { preparePlayer(volume) }
+        if (vibrate) startVibration()
+        val r = Runnable { handleAutoStop() }
+        autoStopRunnable = r
+        handler.postDelayed(r, maxMs)
+    }
+
+    /** Runs on [AppScopes.io]: everything here touches disk. */
+    private fun preparePlayer(volume: Float) {
         var mp: MediaPlayer? = null
+        var focus: Any? = null
         try {
-            val uri = RingtoneHelper(this).getValidRingtoneUri(prefs)
-            val volume = prefs.alarmVolume / 100.0f
             val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
-            audioFocusHandle = RingtoneHelper.requestAlarmFocus(this, attrs)
-            mp = MediaPlayer()
-            mediaPlayer = mp
-            mp.setAudioAttributes(attrs)
-            mp.setDataSource(this, uri)
-            mp.isLooping = true
-            mp.setVolume(volume, volume)
-            mp.setOnPreparedListener { prepared ->
-                if (mediaPlayer === prepared) prepared.start()
+            val uri = RingtoneHelper(this).getValidRingtoneUri(FajrPreferences(this))
+            focus = RingtoneHelper.requestAlarmFocus(this, attrs)
+            // A denied request comes back as a null handle. Ringing anyway beats a silent alarm, but
+            // the failure is no longer swallowed.
+            if (focus == null) android.util.Log.w("FajrAlarmActivity", "audio focus denied; playing anyway")
+            val player = MediaPlayer()
+            mp = player
+            player.setAudioAttributes(attrs)
+            player.setDataSource(this, uri)
+            player.isLooping = true
+            player.setVolume(volume, volume)
+            synchronized(effectsLock) {
+                if (destroyed) {
+                    try { player.release() } catch (_: Throwable) {}
+                    RingtoneHelper.abandonAlarmFocus(this, focus)
+                    return
+                }
+                mediaPlayer = player
+                audioFocusHandle = focus
             }
-            mp.setOnErrorListener { failed, what, extra ->
+            player.setOnPreparedListener { prepared ->
+                if (prepared === mediaPlayer && !destroyed) prepared.start() else prepared.release()
+            }
+            player.setOnErrorListener { failed, what, extra ->
                 android.util.Log.w("FajrAlarmActivity", "MediaPlayer error what=$what extra=$extra")
-                if (mediaPlayer === failed) {
-                    mediaPlayer = null
-                    RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
-                    audioFocusHandle = null
+                synchronized(effectsLock) {
+                    if (mediaPlayer === failed) {
+                        mediaPlayer = null
+                        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+                        audioFocusHandle = null
+                    }
                 }
                 try { failed.release() } catch (_: Throwable) {}
                 true
             }
-            mp.prepareAsync()
+            player.prepareAsync()
         } catch (e: Exception) {
-            if (mediaPlayer === mp) mediaPlayer = null
+            synchronized(effectsLock) { if (mediaPlayer === mp) mediaPlayer = null }
             try { mp?.release() } catch (_: Throwable) {}
-            RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
-            audioFocusHandle = null
+            RingtoneHelper.abandonAlarmFocus(this, focus)
             android.util.Log.w("FajrAlarmActivity", "operation failed", e)
         }
-        if (prefs.isVibrationEnabled) {
-            try {
-                vibrator = if (Build.VERSION.SDK_INT >= 31) {
-                    (getSystemService("vibrator_manager") as VibratorManager).defaultVibrator
-                } else {
-                    @Suppress("DEPRECATION")
-                    getSystemService("vibrator") as Vibrator
-                }
-                val pattern = longArrayOf(0, 800, 500, 800, 500)
-                if (Build.VERSION.SDK_INT >= 26) {
-                    vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(pattern, 0)
-                }
-            } catch (e: Exception) {
-                android.util.Log.w("FajrAlarmActivity", "operation failed", e)
+    }
+
+    private fun startVibration() {
+        try {
+            vibrator = if (Build.VERSION.SDK_INT >= 31) {
+                (getSystemService("vibrator_manager") as VibratorManager).defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService("vibrator") as Vibrator
             }
+            val pattern = longArrayOf(0, 800, 500, 800, 500)
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(pattern, 0)
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("FajrAlarmActivity", "operation failed", e)
         }
-        val r = Runnable { handleAutoStop() }
-        autoStopRunnable = r
-        val maxMs = prefs.maxDurationMinutes.coerceIn(1, 30) * 60_000L
-        handler.postDelayed(r, maxMs)
     }
 
     private fun handleAutoStop() {
@@ -305,17 +335,19 @@ class FajrAlarmActivity : ComponentActivity() {
     private fun releaseEffects() {
         autoStopRunnable?.let { handler.removeCallbacks(it) }
         autoStopRunnable = null
-        try {
-            mediaPlayer?.let {
-                if (it.isPlaying) it.stop()
-                it.release()
+        synchronized(effectsLock) {
+            try {
+                mediaPlayer?.let {
+                    if (it.isPlaying) it.stop()
+                    it.release()
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("FajrAlarmActivity", "operation failed", e)
             }
             mediaPlayer = null
-        } catch (e: Exception) {
-            android.util.Log.w("FajrAlarmActivity", "operation failed", e)
+            RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
+            audioFocusHandle = null
         }
-        RingtoneHelper.abandonAlarmFocus(this, audioFocusHandle)
-        audioFocusHandle = null
         try {
             vibrator?.cancel()
             vibrator = null
@@ -336,6 +368,7 @@ class FajrAlarmActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         releaseEffects()
         super.onDestroy()
     }

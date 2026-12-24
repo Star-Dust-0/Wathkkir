@@ -31,9 +31,12 @@ class RingtoneHelper(private val context: Context) {
 
     fun getRingtoneTitle(uri: Uri): String {
         try {
-            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            // Ask for the one column instead of the whole row: a null projection makes the
+            // provider resolve every column (and open the media database) on every call.
+            val projection = arrayOf(android.provider.OpenableColumns.DISPLAY_NAME)
+            context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    val col = cursor.getColumnIndex("_display_name")
+                    val col = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
                     if (col != -1) cursor.getString(col)?.takeIf { it.isNotEmpty() }?.let { return it }
                 }
             }

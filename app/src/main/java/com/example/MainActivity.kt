@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.example.fajr.data.FajrPreferences
 import com.example.ui.screens.MainScreen
@@ -29,8 +30,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        com.example.utils.WearSync.push(this)
-        com.example.utils.NotifPrefs.refreshChannels(this)
+        // 4.2.5: the watch sync talks to Play Services and refreshing the channels is a binder call
+        // per channel. Both used to run on the main thread on every resume, before the first frame.
+        lifecycleScope.launch(Dispatchers.IO) {
+            try { com.example.utils.WearSync.push(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "wear sync failed", t) }
+            try { com.example.utils.NotifPrefs.refreshChannels(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "channel refresh failed", t) }
+        }
+        // The "today" statistics window is keyed on the local day; resuming is the moment to notice
+        // that the day rolled over while the process was alive.
+        mainViewModel.refreshToday()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,10 +51,18 @@ class MainActivity : AppCompatActivity() {
         ThemeSettings.init(this)
         com.example.FontScaleSettings.init(this)
         com.example.utils.Digits.init(this)
-        com.example.utils.AppHaptics.load(this)
-        com.example.lockwidgets.IqamaMinutes.load(this)
-        com.example.utils.UpdateChecker.init(this)
-        com.example.utils.UpdateChecker.autoCheck(this)
+        // 4.2.5: none of these is needed before the first frame - they read preferences, open the
+        // UpdateChecker's HTTP client or touch shared state. Deferred off the main thread.
+        lifecycleScope.launch(Dispatchers.IO) {
+            try { com.example.utils.AppHaptics.load(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "haptics load failed", t) }
+            try { com.example.lockwidgets.IqamaMinutes.load(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "iqama load failed", t) }
+            try { com.example.utils.UpdateChecker.init(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "update init failed", t) }
+            try { com.example.utils.UpdateChecker.autoCheck(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "update check failed", t) }
+        }
         FajrPreferences.preload(this)
         lifecycleScope.launch {
             FajrPreferences(this@MainActivity).awaitLoaded()

@@ -136,8 +136,8 @@
             </intent-filter>
         </receiver>
         <receiver android:name="com.example.fajr.alarm.FajrAlarmReceiver" android:exported="false" />
-        <activity android:theme="@style/Theme.MyApplication" android:name="com.example.fajr.ui.FajrAlarmActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:showWhenLocked="true" android:turnScreenOn="true" />
-        <activity android:theme="@style/Theme.MyApplication" android:name="com.example.prayer.PrayerAlertActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:showWhenLocked="true" android:turnScreenOn="true" />
+        <activity android:theme="@style/Theme.MyApplication" android:name="com.example.fajr.ui.FajrAlarmActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:showWhenLocked="true" android:turnScreenOn="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+        <activity android:theme="@style/Theme.MyApplication" android:name="com.example.prayer.PrayerAlertActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:showWhenLocked="true" android:turnScreenOn="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <receiver android:name="com.example.alarm.AlarmReceiver" android:exported="false" />
         <receiver android:name="com.example.prayer.alerts.PrayerAlertReceiver" android:exported="false" />
         <receiver android:name="com.example.prayer.alerts.ExactAlarmPermissionReceiver" android:exported="true">

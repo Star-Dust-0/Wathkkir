@@ -15,6 +15,8 @@ import com.example.fajr.ui.FajrAlarmActivity
 import com.example.prayer.alerts.PrayerAlertStore
 import com.example.ui.i18n.L10n
 import com.example.ui.i18n.S
+import com.example.utils.AppScopes
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -23,12 +25,37 @@ import java.util.Locale
  * Fires the Fajr alarm (main slot, before/after offsets, or a snooze): posts the
  * full-screen alarm notification and launches [FajrAlarmActivity], then schedules the
  * next day. Kotlin replacement for the recovered decompiled Java.
+ *
+ * 4.2.5: the whole body runs on [AppScopes.io] behind `goAsync()` and waits for the DataStore
+ * hydration first. On a cold process start the preferences were read on the main thread before
+ * hydration, every getter returned its default, `isAlarmEnabled` read as false and the alarm was
+ * dropped without ringing or rescheduling.
  */
 class FajrAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        L10n.init(context)
-        val prefs = FajrPreferences(context)
+        val appContext = context.applicationContext ?: context
+        val pending = goAsync()
+        AppScopes.io.launch {
+            try {
+                L10n.init(appContext)
+                val prefs = FajrPreferences(appContext)
+                // Never read a preference before the store is hydrated (see class comment).
+                prefs.awaitLoaded()
+                handle(appContext, prefs, intent)
+            } catch (t: Throwable) {
+                Log.w(TAG, "fajr alarm handling failed", t)
+            } finally {
+                try {
+                    pending.finish()
+                } catch (t: Throwable) {
+                    Log.w(TAG, "finishing the alarm broadcast failed", t)
+                }
+            }
+        }
+    }
+
+    private fun handle(context: Context, prefs: FajrPreferences, intent: Intent) {
         if (!PrayerAlertStore.isFajrAlarmActive(context)) return
 
         val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())

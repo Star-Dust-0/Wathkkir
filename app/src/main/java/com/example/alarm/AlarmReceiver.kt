@@ -10,6 +10,7 @@ import com.example.data.AppDatabase
 import com.example.receiver.NotificationActionReceiver
 import com.example.ui.i18n.L10n
 import com.example.ui.i18n.S
+import com.example.utils.AppScopes
 import com.example.utils.NotifPrefs
 import kotlinx.coroutines.*
 
@@ -41,7 +42,7 @@ class AlarmReceiver : BroadcastReceiver() {
         try { nm?.notify(id,notification) } catch (t: Throwable) { android.util.Log.w("AlarmReceiver", "notify failed", t) }
         if (!intent.getBooleanExtra("IS_SNOOZE",false)) {
             val pending = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
+            AppScopes.io.launch {
                 try { AppDatabase.getDatabase(context).dhikrDao().getDhikrById(id)?.let { if(it.isEnabled) AlarmScheduler(context).schedule(it) } }
                 catch (t: Throwable) { android.util.Log.w("AlarmReceiver", "reschedule failed", t) }
                 finally { pending.finish() }

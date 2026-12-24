@@ -104,6 +104,10 @@ interface HisnDao {
     @Query("DELETE FROM hisn_favorite WHERE chapterId = :chapterId AND itemId = :itemId")
     suspend fun removeFavorite(chapterId: Int, itemId: Int)
 
+    /** 4.2.5: the toggle asks the database instead of the WhileSubscribed(5000) cache snapshot. */
+    @Query("SELECT EXISTS(SELECT 1 FROM hisn_favorite WHERE chapterId = :chapterId AND itemId = :itemId)")
+    suspend fun isFavorite(chapterId: Int, itemId: Int): Boolean
+
     @Insert
     suspend fun insertRead(read: HisnRead)
 

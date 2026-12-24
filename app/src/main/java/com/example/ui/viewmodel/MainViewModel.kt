@@ -8,10 +8,14 @@ import com.example.data.*
 import com.example.ui.theme.FontChoice
 import com.example.utils.NotifPrefs
 import com.example.utils.WearSync
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 // Secondary reconstruction of uncovered base: historical MainViewModel Java fragments
@@ -57,27 +61,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val selectedDhikrFromNotification = _selectedDhikrFromNotification.asStateFlow()
     private val sharing = SharingStarted.WhileSubscribed(5000)
     val allHistory = repository.getRecentHistory(50).stateIn(viewModelScope, sharing, emptyList())
-    val stats: StateFlow<DhikrStats> = run {
+    /**
+     * 4.2.5: the day/week/month windows were computed once, when the ViewModel was created, so the
+     * "today" counters kept counting the previous day's reads past midnight until the process died.
+     * The window is now keyed on the local day: [refreshToday] (called from ON_RESUME) restarts it.
+     */
+    private val todayFlow = MutableStateFlow(todayKey())
+    fun refreshToday() { todayFlow.value = todayKey() }
+    private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val stats: StateFlow<DhikrStats> = todayFlow.flatMapLatest { today ->
         val cal = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
         val todayMs = cal.timeInMillis
         val weekMs = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -6) }.timeInMillis
         val monthMs = (cal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         combine(
             repository.getHistoryCountSince(todayMs),
             repository.getHistoryCountSince(weekMs),
             repository.getHistoryCountSince(monthMs),
             repository.totalHistoryCount,
             combine(repository.distinctReadDates, repository.topReadDhikr) { d, t -> d to t }
-        ) { today, week, month, total, datesAndTop ->
+        ) { todayCount, week, month, total, datesAndTop ->
             val dates = datesAndTop.first.toHashSet()
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val check = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
             if (!dates.contains(sdf.format(check.time))) check.add(Calendar.DAY_OF_YEAR, -1)
             var streak = 0
             while (dates.contains(sdf.format(check.time))) { streak++; check.add(Calendar.DAY_OF_YEAR, -1) }
-            DhikrStats(today, week, month, total, streak, datesAndTop.second.map { it.dhikrId to it.cnt })
-        }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, sharing, DhikrStats())
-    }
+            DhikrStats(todayCount, week, month, total, streak, datesAndTop.second.map { it.dhikrId to it.cnt })
+        }.flowOn(Dispatchers.Default)
+    }.stateIn(viewModelScope, sharing, DhikrStats())
     val allDhikr = repository.allDhikr.stateIn(viewModelScope, sharing, emptyList())
     val favoriteDhikr = repository.favoriteDhikr.stateIn(viewModelScope, sharing, emptyList())
     val enabledDhikr = repository.enabledDhikr.stateIn(viewModelScope, sharing, emptyList())
@@ -106,15 +120,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleEnabled(dhikr: Dhikr) { viewModelScope.launch {
         val updated = dhikr.copy(isEnabled = !dhikr.isEnabled)
         repository.update(updated)
-        if (updated.isEnabled) alarmScheduler.schedule(updated) else alarmScheduler.cancel(updated)
+        // 4.2.5: AlarmManager calls are IPC and must not run on the main dispatcher.
+        withContext(Dispatchers.IO) {
+            if (updated.isEnabled) alarmScheduler.schedule(updated) else alarmScheduler.cancel(updated)
+        }
     } }
     fun updateTimes(dhikr: Dhikr, newTimes: List<String>) { viewModelScope.launch {
         val updated = dhikr.copy(reminderTimes = newTimes, isEnabled = true)
-        repository.update(updated); alarmScheduler.schedule(updated)
+        repository.update(updated)
+        withContext(Dispatchers.IO) { alarmScheduler.schedule(updated) }
     } }
     fun addDhikrWithSchedule(title: String, content: String, times: List<String>) { viewModelScope.launch {
         val dhikr = Dhikr(title = title, content = content, reminderTimes = times, isEnabled = true)
-        val id = repository.insert(dhikr).toInt(); alarmScheduler.schedule(dhikr.copy(id = id))
+        val id = repository.insert(dhikr).toInt()
+        withContext(Dispatchers.IO) { alarmScheduler.schedule(dhikr.copy(id = id)) }
     } }
     fun addDhikrWithScheduleAndTags(title: String, content: String, times: List<String>, tagIds: List<Long>) { viewModelScope.launch {
         val dhikr = Dhikr(title = title, content = content, reminderTimes = times, isEnabled = true)
@@ -123,16 +142,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // tag link was silently skipped. Insert, link, then schedule - no partial states.
         val id = repository.insert(dhikr).toInt()
         if (tagIds.isNotEmpty()) repository.updateDhikrTags(id, tagIds)
-        alarmScheduler.schedule(dhikr.copy(id = id))
+        withContext(Dispatchers.IO) { alarmScheduler.schedule(dhikr.copy(id = id)) }
     } }
     fun updateDhikrWithTags(dhikr: Dhikr, newTitle: String, newContent: String, tagIds: List<Long>) { viewModelScope.launch {
         val updated = dhikr.copy(title = newTitle, content = newContent)
         repository.update(updated); repository.updateDhikrTags(dhikr.id, tagIds)
-        if (updated.isEnabled) alarmScheduler.schedule(updated)
+        if (updated.isEnabled) withContext(Dispatchers.IO) { alarmScheduler.schedule(updated) }
     } }
     fun updateDhikrText(dhikr: Dhikr, newTitle: String, newContent: String) { viewModelScope.launch {
         val updated = dhikr.copy(title = newTitle, content = newContent)
-        repository.update(updated); if (updated.isEnabled) alarmScheduler.schedule(updated)
+        repository.update(updated); if (updated.isEnabled) withContext(Dispatchers.IO) { alarmScheduler.schedule(updated) }
     } }
     fun updateDhikrTags(dhikrId: Int, tagIds: List<Long>) { viewModelScope.launch { repository.updateDhikrTags(dhikrId, tagIds) } }
     fun addTag(name: String, colorHex: String = "#008080", onCreated: ((Tag?) -> Unit)? = null) { viewModelScope.launch {
@@ -143,7 +162,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_selectedTag.value?.tagId == tag.tagId) _selectedTag.value = null
         repository.deleteTag(tag)
     } }
-    fun deleteDhikr(dhikr: Dhikr) { viewModelScope.launch { repository.delete(dhikr.id); alarmScheduler.cancel(dhikr) } }
+    fun deleteDhikr(dhikr: Dhikr) { viewModelScope.launch {
+        repository.delete(dhikr.id)
+        withContext(Dispatchers.IO) { alarmScheduler.cancel(dhikr) }
+    } }
     fun incrementTasbeeh() { val n = _tasbeehCount.value + 1; _tasbeehCount.value = n; prefs.edit().putInt("count", n).apply() }
     fun setTasbeehTarget(target: Int) {
         val v = target.coerceIn(1, 100000)
