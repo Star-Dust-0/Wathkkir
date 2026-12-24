@@ -25,8 +25,10 @@ enum class FontChoice(val id: String, val titleAr: String) {
 }
 
 val TajawalFontFamily = FontFamily(
-    Font(R.font.tajawal, FontWeight.Normal),
-    Font(R.font.tajawal_bold, FontWeight.Bold)
+    // 4.2.5: tajawal*.ttf are byte-identical to expoarabic_medium/semibold (same sha256); one copy
+    // of each is shipped and both names point at it.
+    Font(R.font.expoarabic_medium, FontWeight.Normal),
+    Font(R.font.expoarabic_semibold, FontWeight.Bold)
 )
 val TajawalLightFontFamily = FontFamily(
     Font(R.font.expoarabic_book, FontWeight.Normal),

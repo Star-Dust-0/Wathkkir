@@ -12,8 +12,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 24
     targetSdk = 36
-    versionCode = 104204
-    versionName = "4.2.4"
+    versionCode = 104205
+    versionName = "4.2.5"
   }
 
   signingConfigs {
@@ -42,6 +42,10 @@ android {
   }
   buildFeatures {
     buildConfig = true
+  }
+  // 4.2.5: only the languages the app ships strings for are kept out of the libraries' translations.
+  androidResources {
+    localeFilters += listOf("ar", "de", "en", "es", "fr", "id", "it", "pt", "ru", "tr", "ur")
   }
   lint { abortOnError = true }
 }

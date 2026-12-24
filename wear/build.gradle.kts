@@ -11,8 +11,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 30
     targetSdk = 36
-    versionCode = 202102
-    versionName = "2.1.2"
+    versionCode = 202103
+    versionName = "2.1.3"
   }
 
   signingConfigs {
@@ -52,6 +52,10 @@ android {
   buildFeatures {
     buildConfig = true
   }
+  // 4.2.5: keep only the watch app's two languages out of the libraries' translations.
+  androidResources {
+    localeFilters += listOf("ar", "en")
+  }
   lint { abortOnError = true }
 }
 
@@ -76,7 +80,6 @@ dependencies {
   implementation("androidx.wear.protolayout:protolayout:1.3.0")
   implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
   implementation("androidx.wear:wear:1.3.0")
-  implementation("androidx.fragment:fragment:1.8.5")
   implementation("androidx.wear:wear-remote-interactions:1.1.0")
   implementation("androidx.concurrent:concurrent-futures:1.2.0")
   implementation(libs.androidx.lifecycle.runtime.ktx)
