@@ -80,6 +80,11 @@ dependencies {
   implementation("androidx.wear.protolayout:protolayout:1.3.0")
   implementation("androidx.wear.protolayout:protolayout-expression:1.3.0")
   implementation("androidx.wear:wear:1.3.0")
+  // 4.2.5: kept deliberately. Removing it made :wear:lintRelease fail with
+  // InvalidFragmentVersionForActivityResult: the ActivityResult APIs used in MainActivity need
+  // androidx.fragment >= 1.3 on the classpath, and the transitive copy is older. The saving from
+  // dropping the line was nil anyway (the library arrives transitively).
+  implementation("androidx.fragment:fragment:1.8.5")
   implementation("androidx.wear:wear-remote-interactions:1.1.0")
   implementation("androidx.concurrent:concurrent-futures:1.2.0")
   implementation(libs.androidx.lifecycle.runtime.ktx)
