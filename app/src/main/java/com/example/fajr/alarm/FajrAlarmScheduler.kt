@@ -22,23 +22,28 @@ class FajrAlarmScheduler(private val context: Context) {
         const val BEFORE_REQUEST_CODE = 88003
         const val AFTER_REQUEST_CODE = 88004
     }
-    private fun fajrOn(dayOffset: Int): Long {
+    private fun fajrOn(dayOffset: Int, config: PrayerAdjustments.Config): Long {
         val calendar = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
-        return PrayerAdjustments.fajrTime(context, calendar, prefs.latitude, prefs.longitude, CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId))
-    }
-    private fun nextWithOffset(offset: Long, now: Long): Long {
-        val today = fajrOn(0) + offset
-        return if (today <= now) fajrOn(1) + offset else today
+        return PrayerAdjustments.calculateAll(config, calendar, prefs.latitude, prefs.longitude, CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId)).fajr
     }
     fun scheduleNextFajrAlarm(): Long {
         if (!prefs.isAlarmEnabled) { cancelAllAlarms(); return 0L }
         val now = System.currentTimeMillis()
-        val next = nextWithOffset(0, now)
+        // 4.2.5: today and tomorrow are calculated once. nextWithOffset() used to re-run the whole
+        // astronomy for the main, before and after slots (up to six runs per re-arm).
+        val config = PrayerAdjustments.readConfig(context)
+        val todayFajr = fajrOn(0, config)
+        val tomorrowFajr = fajrOn(1, config)
+        fun nextWithOffset(offset: Long): Long {
+            val today = todayFajr + offset
+            return if (today <= now) tomorrowFajr + offset else today
+        }
+        val next = nextWithOffset(0)
         prefs.lastCalculatedFajrTimeMillis = next
         setExactAlarm(next, ALARM_REQUEST_CODE)
-        if (prefs.alarmBeforeMin > 0) setExactAlarm(nextWithOffset(-prefs.alarmBeforeMin * 60000L, now), BEFORE_REQUEST_CODE)
+        if (prefs.alarmBeforeMin > 0) setExactAlarm(nextWithOffset(-prefs.alarmBeforeMin * 60000L), BEFORE_REQUEST_CODE)
         else cancelCode(BEFORE_REQUEST_CODE)
-        if (prefs.alarmAfterMin > 0) setExactAlarm(nextWithOffset(prefs.alarmAfterMin * 60000L, now), AFTER_REQUEST_CODE)
+        if (prefs.alarmAfterMin > 0) setExactAlarm(nextWithOffset(prefs.alarmAfterMin * 60000L), AFTER_REQUEST_CODE)
         else cancelCode(AFTER_REQUEST_CODE)
         return next
     }
@@ -51,8 +56,7 @@ class FajrAlarmScheduler(private val context: Context) {
         val pending = PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val show = Intent(context, FajrAlarmActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
         val showPending = PendingIntent.getActivity(context, code + 10, show, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        // setAlarmClock needs an exact-alarm grant on Android 12+ (the user-granted SCHEDULE_EXACT_ALARM
-        // or the install-granted USE_EXACT_ALARM this app declares); without one it throws
+        // setAlarmClock needs an exact-alarm grant on Android 12+; without one it throws
         // SecurityException. Fall back to an inexact alarm so Fajr still rings, and point the user at
         // the exact-alarm settings once a day.
         val canExact = android.os.Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()

@@ -213,6 +213,10 @@ object HomeWidgets {
         android.util.Log.i("WathakkerHome", "updateBatch pulseOnly=$pulseOnly kind=$onlyKind t=${System.currentTimeMillis()}")
         ensureTrimRegistered(c)
         val m = AppWidgetManager.getInstance(c)
+        // 4.2.5: one hash of every widget_* setting, so any settings change invalidates the
+        // signature below and forces a re-render.
+        val settingsHash = widgetSettingsHash(c)
+        val st0 = batchState.get()
         val providers = arrayOf("Hero", "NextPrayer", "PrayerBar", "Schedule", "DayPrayer", "Pill", "Clock", "Hijri", "Gregorian", "OneUI")
         for (kind in providers) {
             if (onlyKind != null && kind != onlyKind) continue
@@ -233,6 +237,10 @@ object HomeWidgets {
                         val mnW = b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH); val mxW = b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH); val mnH = b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT); val mxH = b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
                         if (mnW > 0 && mxW > 0 && mnH > 0 && mxH > 0) sz = cornerSizes(mnW, mxW, mnH, mxH)
                     }
+                    // Skip a render whose output would be identical: the minute pulse, a screen wake,
+                    // a boundary and an app resume all ask for the same frame within one minute.
+                    val sig = renderSignature(c, kind, id, wd, ht, one, settingsHash, st0)
+                    if (sig != null && lastRenderSig[id.toString() + kind] == sig) continue
                     android.util.Log.i("WathakkerHome", "size $kind#$id sw=${c.resources.configuration.smallestScreenWidthDp}dp density=${c.resources.displayMetrics.density} min=${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)}x${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)} max=${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)}x${b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)} sizes=$sz used=${wd}x$ht")
                     val v: RemoteViews
                     if (android.os.Build.VERSION.SDK_INT >= 31 && sz != null && !sz.isEmpty()) {
@@ -246,9 +254,14 @@ object HomeWidgets {
                         try { for (en in want.entries) mp[en.key] = view(c, kind, id, en.value[0], en.value[1], one) } finally { osCap.remove() }
                         v = RemoteViews(mp)
                     } else v = view(c, kind, id, wd, ht, one)
+                    if (sig != null) lastRenderSig[id.toString() + kind] = sig
                     try { m.updateAppWidget(id, v) }
                     catch (tooBig: IllegalArgumentException) {
                         android.util.Log.w("WathakkerHome", "update rejected, retrying single 1x bitmap: $kind", tooBig)
+                        // 4.2.5: the rejected batch's bitmaps were still alive while the 1x fallback
+                        // allocated a new one - peak memory was both sets at once. Release first.
+                        for (bm in rendered) if (!bm.isRecycled) bm.recycle()
+                        rendered.clear()
                         osCap.set(1f)
                         try { m.updateAppWidget(id, view(c, kind, id, wd, ht, one)) } finally { osCap.remove() }
                     }
@@ -259,6 +272,36 @@ object HomeWidgets {
                 }
             }
         }
+    }
+    /** Last rendered signature per widget id+kind, so an identical frame is not rendered twice. */
+    private val lastRenderSig = java.util.HashMap<String, String>()
+    private fun widgetSettingsHash(c: Context): Int {
+        var h = 7
+        try {
+            for ((k, v) in c.getSharedPreferences("fajr_prefs", 0).all) {
+                if (!k.startsWith("widget_")) continue
+                h = 31 * h + k.hashCode() + (v?.hashCode() ?: 0)
+            }
+        } catch (t: Throwable) { return 0 }
+        return h
+    }
+    /**
+     * Everything the rendered bitmap depends on: the widget, its size, its settings, the prayer
+     * state, the language/digits, the theme, and the current minute for the widgets that show a
+     * countdown. Null when the state is unavailable, which disables the skip.
+     */
+    private fun renderSignature(c: Context, kind: String, id: Int, wd: Int, ht: Int, one: Boolean, settingsHash: Int, st: State?): String? {
+        if (st == null) return null
+        val sb = StringBuilder(96)
+        sb.append(kind).append('#').append(id).append('|').append(wd).append('x').append(ht)
+        sb.append('|').append(one).append('|').append(settingsHash)
+        sb.append('|').append(st.code).append('|').append(st.targetName).append('|').append(st.at).append('|').append(st.iqama)
+        sb.append('|').append(st.day).append('|').append(st.hijri).append('|').append(st.greg).append('|').append(st.city)
+        sb.append('|').append(c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+        sb.append('|').append(com.example.utils.Digits.forWidget("1"))
+        // Countdown widgets: the drawn text changes at minute granularity; iqama ticks natively.
+        if (!st.iqama && REFRESH_KINDS.contains(kind)) sb.append('|').append(st.now / 60000L)
+        return sb.toString()
     }
     private const val LRI = 0x2066.toChar()
     private const val PDI = 0x2069.toChar()
@@ -274,13 +317,29 @@ object HomeWidgets {
     @JvmStatic fun cachedResFont(c: Context, @FontRes fontRes: Int): Typeface =
         resFontCache.getOrPut(fontRes) { ResourcesCompat.getFont(c, fontRes) ?: Typeface.DEFAULT }
     @JvmStatic fun face(c: Context, bold: Boolean): Typeface = face(c, bold, rtl(c))
+    /** 4.2.5: Typeface.create ran per render; the two system faces never change. */
+    private val sysTypefaces = java.util.concurrent.ConcurrentHashMap<Int, Typeface>()
     @JvmStatic fun face(c: Context, bold: Boolean, rtl: Boolean): Typeface {
-        if (!rtl) return Typeface.create(if (bold) "sans-serif" else "sans-serif-medium", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        if (!rtl) return sysTypefaces.getOrPut(if (bold) 1 else 0) {
+            Typeface.create(if (bold) "sans-serif" else "sans-serif-medium", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        }
         val t = cachedResFont(c, if (bold) R.font.expoarabic_semibold else R.font.expoarabic_medium)
         if (bold) boldFace = t else regularFace = t
         return t
     }
+    /**
+     * 4.2.5: fitSizeBounds binary-searches with a StaticLayout per probe and runs for every text
+     * line of every widget, every minute - over the same handful of strings. Results are cached.
+     */
+    private val fitSizeCache = object : android.util.LruCache<String, Float>(256) {}
     private fun fitSizeBounds(s: String, f: Typeface, startPx: Float, minPx: Float, maxWidthPx: Float, layoutWidthPx: Int, checkSingleLine: Boolean, align: Layout.Alignment, d: Float): Float {
+        val key = s + "|" + f.hashCode() + "|" + startPx + "|" + minPx + "|" + maxWidthPx + "|" + layoutWidthPx + "|" + checkSingleLine + "|" + align + "|" + d
+        fitSizeCache.get(key)?.let { return it }
+        val computed = fitSizeBoundsUncached(s, f, startPx, minPx, maxWidthPx, layoutWidthPx, checkSingleLine, align, d)
+        fitSizeCache.put(key, computed)
+        return computed
+    }
+    private fun fitSizeBoundsUncached(s: String, f: Typeface, startPx: Float, minPx: Float, maxWidthPx: Float, layoutWidthPx: Int, checkSingleLine: Boolean, align: Layout.Alignment, d: Float): Float {
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
         p.typeface = f
         val step = 0.25f * d
@@ -424,7 +483,10 @@ object HomeWidgets {
         val app = c.applicationContext
         app.registerComponentCallbacks(object : android.content.ComponentCallbacks2 {
             override fun onTrimMemory(level: Int) {
-                if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+                // 4.2.5: TRIM_MEMORY_UI_HIDDEN only means the UI went away. Dropping the wallpaper
+                // meshes and the font cache there made the next widget update re-decode every TTF
+                // and rebuild the blur for nothing. Only real memory pressure clears now.
+                if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
                     LockWidgets.widgetExecutor.execute { clearCaches() }
                 }
             }
@@ -437,7 +499,7 @@ object HomeWidgets {
     private fun recycleDistinct(target: Bitmap?, keep1: Bitmap? = null, keep2: Bitmap? = null) {
         if (target != null && target !== keep1 && target !== keep2 && !target.isRecycled) target.recycle()
     }
-    @JvmStatic fun clearCaches() {
+    @JvmStatic @Synchronized fun clearCaches() {
         val mesh = wpMesh; val real = wpReal; val light = wpLight
         wpMesh = null; wpReal = null; wpLight = null
         wpMeshId = -2; wpRealId = -2; wpLightId = -2
@@ -464,7 +526,7 @@ object HomeWidgets {
      *  would produce so the mock glass/frosted boards can be rendered over wallpapers the emulator
      *  does not have. Null clears the override so production state is untouched. Never called from
      *  release UI code. */
-    @JvmStatic fun debugOverrideMeshForReview(c: Context, mesh: Bitmap?) {
+    @JvmStatic @Synchronized fun debugOverrideMeshForReview(c: Context, mesh: Bitmap?) {
         val oldMesh = wpMesh; val oldLight = wpLight
         wpMesh = mesh; wpLight = null; wpLightId = -2
         recycleDistinct(oldMesh, wpReal, mesh)
@@ -479,7 +541,7 @@ object HomeWidgets {
      *  used to unlock the real image. MANAGE_EXTERNAL_STORAGE was removed in 3.6 (cosmetic-only use is
      *  not allowed to request it), so real=true now resolves to the colour mesh everywhere.
      *  real=false: the frosted colour mesh only (WallpaperColors, permissionless). */
-    @JvmStatic fun wallBlur(c: Context, real: Boolean): Bitmap? {
+    @JvmStatic @Synchronized fun wallBlur(c: Context, real: Boolean): Bitmap? {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
         if (real) {
@@ -518,7 +580,7 @@ object HomeWidgets {
     @JvmField var wpLight: Bitmap? = null
     @JvmField var wpLightId = -2
     /** Lighter blur for the glass (Morphe) prototype: larger thumb, one box pass - shapes stay readable. */
-    @JvmStatic fun lightWallBlur(c: Context): Bitmap? {
+    @JvmStatic @Synchronized fun lightWallBlur(c: Context): Bitmap? {
         val wm = android.app.WallpaperManager.getInstance(c)
         var id = -1; try { id = wm.getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (t: Throwable) { android.util.Log.w("WathakkerHome", "wallpaperId failed", t) }
         if (wpLight != null && !wpLight!!.isRecycled && id == wpLightId) return wpLight

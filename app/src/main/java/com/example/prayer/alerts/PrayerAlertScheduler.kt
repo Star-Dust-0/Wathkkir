@@ -50,36 +50,38 @@ object PrayerAlertScheduler {
         val prefs = FajrPreferences(context)
         val method = CalculationMethod.INSTANCE.fromId(prefs.calculationMethodId)
         val now = System.currentTimeMillis()
+        // 4.2.5: one settings snapshot, and tomorrow is calculated once instead of once per prayer
+        // that has already passed (up to six identical astronomy runs per re-arm).
+        val config = PrayerAdjustments.readConfig(context)
         val todayCal = Calendar.getInstance()
         val today = PrayerAdjustments.calculateAll(
-            context, todayCal, prefs.latitude, prefs.longitude, method
+            config, todayCal, prefs.latitude, prefs.longitude, method
         )
         val yesterdayCal = Calendar.getInstance().apply { add(Calendar.DATE, -1) }
         val yesterday = PrayerAdjustments.calculateAll(
-            context, yesterdayCal, prefs.latitude, prefs.longitude, method
+            config, yesterdayCal, prefs.latitude, prefs.longitude, method
         )
+        val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DATE, 1) }
+        val tomorrow = PrayerAdjustments.calculateAll(
+            config, tomorrowCal, prefs.latitude, prefs.longitude, method
+        )
+        val tomorrowTimes = longArrayOf(tomorrow.fajr, tomorrow.sunrise, tomorrow.dhuhr, tomorrow.asr, tomorrow.maghrib, tomorrow.isha)
         val times = longArrayOf(today.fajr, today.sunrise, today.dhuhr, today.asr, today.maghrib, today.isha)
         val prevTimes = longArrayOf(yesterday.fajr, yesterday.sunrise, yesterday.dhuhr, yesterday.asr, yesterday.maghrib, yesterday.isha)
         for (i in 0..5) {
-            scheduleOne(context, i, nextOccurrence(context, i, prevTimes, times, now, prefs, method), times[i], prevTimes[i], now)
+            scheduleOne(context, i, nextOccurrence(i, prevTimes, times, tomorrowTimes, now), times[i], prevTimes[i], now)
         }
     }
 
     private fun nextOccurrence(
-        context: Context, prayer: Int, prevTimes: LongArray, times: LongArray, now: Long,
-        prefs: FajrPreferences, method: CalculationMethod
+        prayer: Int, prevTimes: LongArray, times: LongArray, tomorrowTimes: LongArray, now: Long
     ): Long {
         // The base adhan alarm always fires at the true adhan time; the early reminder is a
         // separate second alarm (see scheduleOne), never a replacement.
         // Check yesterday first so a post-midnight Isha (hours >= 24.0) is never wiped out by DATE_CHANGED at 00:00.
         if (prevTimes[prayer] > now) return prevTimes[prayer]
         var trigger = times[prayer]
-        if (trigger <= now) {
-            val tomorrow = Calendar.getInstance().apply { add(Calendar.DATE, 1) }
-            val t = PrayerAdjustments.calculateAll(context, tomorrow, prefs.latitude, prefs.longitude, method)
-            val arr = longArrayOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha)
-            trigger = arr[prayer]
-        }
+        if (trigger <= now) trigger = tomorrowTimes[prayer]
         return trigger
     }
 

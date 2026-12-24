@@ -298,10 +298,31 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                     item { Spacer(Modifier.height((w * 0.12f).dp)) }
                 }
                 7 -> {
-                    item {
-                        M3RadioList(w, WFonts.choices.mapIndexed { i, ch ->
-                            RadioOpt(ch.label, WFonts.idx == i, { WFonts.saveChoice(ctx, i) }, labelStyle = { st -> st.copy(fontFamily = ch.family) })
-                        })
+                    // 4.2.5: one lazy item per font. As a single Column item the list composed all
+                    // 13 rows at once, loading every TTF (~1.95 MiB) as soon as Font settings opened.
+                    items(WFonts.choices.size) { i ->
+                        val ch = WFonts.choices[i]
+                        RadioButton(
+                            selected = WFonts.idx == i,
+                            onSelect = { WFonts.saveChoice(ctx, i) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = RadioButtonDefaults.radioButtonColors(
+                                selectedContainerColor = Color(0xFF26262B),
+                                selectedContentColor = Color.White,
+                                selectedSecondaryContentColor = Gold,
+                                selectedControlColor = Gold,
+                                unselectedContainerColor = Color(0xFF26262B),
+                                unselectedContentColor = Color.White,
+                                unselectedSecondaryContentColor = Gold
+                            ),
+                            label = {
+                                Text1(
+                                    ch.label,
+                                    tx(w * 0.065f, Color.White, align = TextAlign.Start).copy(fontFamily = ch.family),
+                                    maxLines = 2
+                                )
+                            }
+                        )
                     }
                     item { Spacer(Modifier.height((w * 0.12f).dp)) }
                 }
@@ -418,9 +439,10 @@ fun refreshGps(c: Context): android.os.CancellationSignal? {
         val last = providers.mapNotNull { lm.getLastKnownLocation(it) }.filter { acceptableFix(it) }.maxByOrNull { it.time }
         if (last != null) { Settings.saveGps(app, last.latitude, last.longitude); return null }
         val fine = ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        // 4.2.5: the network provider answers in seconds indoors; GPS is the fallback, not the first ask.
         val provider = when {
-            fine && LocationManager.GPS_PROVIDER in providers -> LocationManager.GPS_PROVIDER
             LocationManager.NETWORK_PROVIDER in providers -> LocationManager.NETWORK_PROVIDER
+            fine && LocationManager.GPS_PROVIDER in providers -> LocationManager.GPS_PROVIDER
             else -> return null
         }
         val cancel = android.os.CancellationSignal()

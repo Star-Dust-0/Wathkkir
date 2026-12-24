@@ -53,7 +53,13 @@ object Adhan {
     /** Cancels the previous alarm and sets the next one. Safe to call any time (app open, boot, settings change, location sync, after each alert). */
     fun schedule(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        am.cancel(pi(c, 0, 0, PendingIntent.FLAG_UPDATE_CURRENT))
+        // 4.2.5: cancel() on a FLAG_UPDATE_CURRENT PendingIntent created the intent just to drop it.
+        // Ask for an existing one first and only cancel when there is something to cancel.
+        val existing = PendingIntent.getBroadcast(
+            c, 7001, Intent(c, AdhanReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (existing != null) { am.cancel(existing); existing.cancel() }
         if (!enabled(c)) return
         val n = Prayer.nextAdhan(c) ?: return
         val p = pi(c, n.id, n.at, PendingIntent.FLAG_UPDATE_CURRENT)

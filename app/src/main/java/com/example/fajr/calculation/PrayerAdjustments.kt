@@ -36,18 +36,42 @@ object PrayerAdjustments {
         method: CalculationMethod
     ): Long = calculateAll(context, calendar, latitude, longitude, method).fajr
 
+    /**
+     * 4.2.5: one snapshot of every calculation input. calculateAll used to open fajr_prefs three
+     * times per call (Asr juristic, high-latitude rule, the six offsets), and the schedulers call
+     * it for yesterday, today and tomorrow on every re-arm.
+     */
+    class Config(val asrFactor: Int, val highLatRule: Int, val offsets: IntArray)
+
+    fun readConfig(context: Context): Config {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return Config(
+            if (p.getInt("asr_juristic", 0) == 1) 2 else 1,
+            p.getInt("high_lat_rule", 0),
+            intArrayOf(
+                p.getInt("adj_fajr", 0), p.getInt("adj_shuruq", 0), p.getInt("adj_dhuhr", 0),
+                p.getInt("adj_asr", 0), p.getInt("adj_maghrib", 0), p.getInt("adj_isha", 0)
+            )
+        )
+    }
+
     fun calculateAll(
         context: Context,
         calendar: Calendar,
         latitude: Double,
         longitude: Double,
         method: CalculationMethod
-    ): PrayerTimesCalculator.DayPrayerTimes {
-        val asrFactor = if (asrHanafi(context)) 2 else 1
-        return PrayerTimesCalculator.calculateAll(
-            calendar, latitude, longitude, method, asrFactor, highLatRule(context), offsetMinutes(context)
-        )
-    }
+    ): PrayerTimesCalculator.DayPrayerTimes = calculateAll(readConfig(context), calendar, latitude, longitude, method)
+
+    fun calculateAll(
+        config: Config,
+        calendar: Calendar,
+        latitude: Double,
+        longitude: Double,
+        method: CalculationMethod
+    ): PrayerTimesCalculator.DayPrayerTimes = PrayerTimesCalculator.calculateAll(
+        calendar, latitude, longitude, method, config.asrFactor, config.highLatRule, config.offsets
+    )
 
     /** Optional prayer-screen rows (gap item 4): imsak/duha/midnight/qiyam, off by default. */
     fun optionalRow(context: Context, key: String): Boolean =

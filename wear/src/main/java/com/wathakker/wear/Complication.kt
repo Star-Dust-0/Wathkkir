@@ -122,6 +122,33 @@ open class PrayerComplicationService : ComplicationDataSourceService() {
      * this provider via exact alarms.
      */
     fun buildTimeline(type: ComplicationType, now: Long = System.currentTimeMillis()): ComplicationDataTimeline? {
+        // 4.2.5: the date complications need no prayer times at all. They used to run the full
+        // four-day astronomy (timelineDays + stateAt + iqamaAt) before reaching the branch below.
+        if (kind in 1..3) {
+            val defaultData = build(type, Prayer.compute(this, now), iq = null) ?: return null
+            val nextMidnight = Calendar.getInstance().apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val entries = ArrayList<TimelineEntry>(2)
+            val endToday = nextMidnight.coerceAtLeast(now + 1_000L)
+            entries.add(TimelineEntry(TimeInterval(Instant.ofEpochMilli(now), Instant.ofEpochMilli(endToday)), defaultData))
+            val tomorrowSample = endToday + 1_000L
+            val tomorrowData = build(type, Prayer.compute(this, tomorrowSample), iq = null)
+            if (tomorrowData != null) {
+                entries.add(
+                    TimelineEntry(
+                        TimeInterval(Instant.ofEpochMilli(endToday), Instant.ofEpochMilli(endToday + DAY_MS)),
+                        tomorrowData
+                    )
+                )
+            }
+            return ComplicationDataTimeline(defaultData, entries)
+        }
         val days = Prayer.timelineDays(this, now)
         val yesterdaySlots = days.yesterday
         val todaySlots = days.today
@@ -200,10 +227,12 @@ open class PrayerComplicationService : ComplicationDataSourceService() {
             }.timeInMillis
             if (nextMidnight in (now + 1)..horizon) set.add(nextMidnight)
 
+            // 4.2.5: one read of the synced gaps for the whole boundary sweep.
+            val gaps = IqamaSync.allMinutes(c)
             for (sl in todaySlots + tomorrowSlots + dayAfterTomorrowSlots) {
                 if (sl.at in (now + 1)..horizon) set.add(sl.at)
                 if (sl.id == 1) continue
-                val mins = Prayer.iqamaMinutes(c, sl.id)
+                val mins = gaps.getOrElse(sl.id) { 0 }
                 if (mins <= 0) continue
                 cal.timeInMillis = sl.at
                 if (sl.id == 2 && cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) continue

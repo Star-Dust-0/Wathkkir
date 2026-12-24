@@ -19,6 +19,11 @@ import java.util.concurrent.atomic.AtomicReference
 
 class LocationManagerHelper(private val context: Context) {
 
+    companion object {
+        /** 4.2.5: one main-looper handler for every fix request instead of a new Handler each time. */
+        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    }
+
     fun hasLocationPermission(): Boolean {
         val fine = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == 0
         val coarse = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == 0
@@ -120,6 +125,35 @@ class LocationManagerHelper(private val context: Context) {
         } catch (e: Exception) {
             Log.w("LocationHelper", "geocoder failed", e)
             unknown + " (" + String.format(Locale.US, "%.2f, %.2f", latitude, longitude) + ")"
+        }
+    }
+
+    /**
+     * 4.2.5: the caller used to geocode the same fix three times (Arabic name, English name, place
+     * key). One English pass now yields both the display name and the alias key.
+     */
+    fun resolveEnglishPlace(latitude: Double, longitude: Double): Pair<String, String?> {
+        val unknown = "Current location"
+        return try {
+            val geocoder = Geocoder(context, Locale.ENGLISH)
+            val addresses = lookupAddresses(geocoder, latitude, longitude)
+            if (addresses.isNullOrEmpty()) {
+                (unknown + " (" + String.format(Locale.US, "%.2f, %.2f", latitude, longitude) + ")") to null
+            } else {
+                val address = addresses[0]
+                val city = address.locality ?: address.subAdminArea ?: address.adminArea
+                val country = address.countryName
+                val display = when {
+                    !city.isNullOrEmpty() && !country.isNullOrEmpty() -> "$city, $country"
+                    country != null -> city ?: country
+                    else -> city ?: unknown
+                }
+                val key = if (address.countryCode == null && city == null) null else buildPlaceKey(address.countryCode, city)
+                display to key
+            }
+        } catch (e: Exception) {
+            Log.w("LocationHelper", "geocoder place+name failed", e)
+            (unknown + " (" + String.format(Locale.US, "%.2f, %.2f", latitude, longitude) + ")") to null
         }
     }
 
@@ -231,7 +265,7 @@ class LocationManagerHelper(private val context: Context) {
     private suspend fun requestCurrentLocationApi30(lm: LocationManager, provider: String, timeoutMs: Long): Location? =
         suspendCancellableCoroutine { cont ->
             val cancel = CancellationSignal()
-            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            val handler = mainHandler
             val done = AtomicBoolean(false)
             fun finish(loc: Location?) {
                 if (!done.compareAndSet(false, true)) return
@@ -263,7 +297,7 @@ class LocationManagerHelper(private val context: Context) {
 
     private suspend fun requestFixLegacy(lm: LocationManager, providers: List<String>, deadlineElapsedMs: Long): Location? =
         suspendCancellableCoroutine { cont ->
-            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            val handler = mainHandler
             val done = AtomicBoolean(false)
             var listener: android.location.LocationListener? = null
             var bestFallback: Location? = null

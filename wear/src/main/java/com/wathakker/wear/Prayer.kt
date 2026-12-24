@@ -113,9 +113,11 @@ object Prayer {
     internal fun iqamaAt(c: Context, now: Long, yesterday: List<Slot>, today: List<Slot>, tomorrow: List<Slot>): Iqama? {
         val cal = Calendar.getInstance(TimeZone.getDefault())
         val relevantDays = if (sameLocalDate(now, tomorrow.first().at)) today + tomorrow else yesterday + today
+        // 4.2.5: one read of the synced gaps instead of one per slot.
+        val gaps = IqamaSync.allMinutes(c)
         for (slot in relevantDays) {
             if (slot.id == 1 || slot.at > now) continue
-            val minutes = iqamaMinutes(c, slot.id)
+            val minutes = gaps.getOrElse(slot.id) { 0 }
             if (minutes <= 0) continue
             cal.timeInMillis = slot.at
             if (slot.id == 2 && cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) continue
@@ -134,10 +136,11 @@ object Prayer {
     /** The active iqama window at [now], if any: after an adhan and until its iqama time. */
     fun iqamaNow(c: Context, now: Long = System.currentTimeMillis()): Iqama? {
         val cal = Calendar.getInstance(TimeZone.getDefault())
+        val gaps = IqamaSync.allMinutes(c)
         for (off in -1..0) {
             for (sl in day(c, off, now)) {
                 if (sl.id == 1 || sl.at > now) continue
-                val mins = iqamaMinutes(c, sl.id)
+                val mins = gaps.getOrElse(sl.id) { 0 }
                 if (mins <= 0) continue
                 cal.timeInMillis = sl.at
                 if (sl.id == 2 && cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) continue
@@ -172,8 +175,9 @@ object Prayer {
         return PrayerState(now, t, prev, next, n[0])
     }
 
+    // 4.2.5: the cached formatter replaces one SimpleDateFormat per formatted time.
     private fun fmt(p: String, ms: Long): String =
-        SimpleDateFormat(p, Locale.ENGLISH).format(Date(ms))
+        com.example.utils.DateFormats.of(p, Locale.ENGLISH).format(Date(ms))
 
     /** "05:32 ص" */
     fun time12(ms: Long): String {
@@ -217,11 +221,33 @@ object Prayer {
     private val gregMonths = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
     private val hijriMonths = listOf("محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة")
 
-    fun weekday(ms: Long): String { val c = Calendar.getInstance(); c.timeInMillis = ms; return (if (Loc.en) weekdaysEn[c.get(Calendar.DAY_OF_WEEK) - 1].take(3) else weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]) }
-    fun gregDate(ms: Long): String { val c = Calendar.getInstance(); c.timeInMillis = ms; return "${c.get(Calendar.DAY_OF_MONTH)} ${if (Loc.en) gregMonthsEn[c.get(Calendar.MONTH)].take(3) else gregMonths[c.get(Calendar.MONTH)]}" }
-    fun hijri(ms: Long): String {
+    /**
+     * 4.2.5: the tile and every complication ask for the same three date strings several times per
+     * request (once per timeline entry). They only change with the day, the language and the Hijri
+     * offset, so they are memoised on exactly that.
+     */
+    private val dateTextCache = object : android.util.LruCache<String, String>(64) {}
+    private fun localDay(ms: Long): Long =
+        Math.floorDiv(ms + TimeZone.getDefault().getOffset(ms).toLong(), 86_400_000L)
+    private fun cachedDate(kind: String, ms: Long, produce: () -> String): String {
+        val key = kind + "|" + localDay(ms) + "|" + Loc.en + "|" + displayConfig.hijriOffsetDays
+        dateTextCache.get(key)?.let { return it }
+        val v = produce()
+        dateTextCache.put(key, v)
+        return v
+    }
+    fun weekday(ms: Long): String = cachedDate("w", ms) {
+        val c = Calendar.getInstance(); c.timeInMillis = ms
+        if (Loc.en) weekdaysEn[c.get(Calendar.DAY_OF_WEEK) - 1].take(3) else weekdays[c.get(Calendar.DAY_OF_WEEK) - 1]
+    }
+    fun gregDate(ms: Long): String = cachedDate("g", ms) {
+        val c = Calendar.getInstance(); c.timeInMillis = ms
+        c.get(Calendar.DAY_OF_MONTH).toString() + " " + (if (Loc.en) gregMonthsEn[c.get(Calendar.MONTH)].take(3) else gregMonths[c.get(Calendar.MONTH)])
+    }
+    fun hijri(ms: Long): String = cachedDate("h", ms) {
         val h = hijriDate(ms)
-        return "${h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)} ${(if (Loc.en) hijriMonthsEn else hijriMonths)[h.get(java.time.temporal.ChronoField.MONTH_OF_YEAR) - 1]}"
+        h.get(java.time.temporal.ChronoField.DAY_OF_MONTH).toString() + " " +
+            (if (Loc.en) hijriMonthsEn else hijriMonths)[h.get(java.time.temporal.ChronoField.MONTH_OF_YEAR) - 1]
     }
 
     private fun hijriDate(ms: Long) = java.time.chrono.HijrahDate.from(
@@ -243,5 +269,7 @@ object Prayer {
     }
 
     private val dirs = listOf("شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب")
-    fun directionName(deg: Float): String = (if (Loc.en) listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW") else dirs)[(((deg + 22.5f) % 360f) / 45f).toInt().coerceIn(0, 7)]
+    /** 4.2.5: hoisted - the English list was allocated on every call. */
+    private val dirsEn = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+    fun directionName(deg: Float): String = (if (Loc.en) dirsEn else dirs)[(((deg + 22.5f) % 360f) / 45f).toInt().coerceIn(0, 7)]
 }

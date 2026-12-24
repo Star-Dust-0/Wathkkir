@@ -66,11 +66,11 @@ object WidgetUpdater {
 
     private fun computeState(context: Context): PrayerState {
         val fajrPreferences = FajrPreferences(context)
-        val calculationMethodFromId = CalculationMethod.fromId(fajrPreferences.calculationMethodId)
         val jCurrentTimeMillis = System.currentTimeMillis()
         val calendar = Calendar.getInstance(); calendar.timeInMillis = jCurrentTimeMillis
-        val dayPrayerTimesCalculateAll = PrayerAdjustments.calculateAll(context, calendar, fajrPreferences.latitude, fajrPreferences.longitude, calculationMethodFromId)
-        val listAsList = listOf(dayPrayerTimesCalculateAll.fajr, dayPrayerTimesCalculateAll.sunrise, dayPrayerTimesCalculateAll.dhuhr, dayPrayerTimesCalculateAll.asr, dayPrayerTimesCalculateAll.maghrib, dayPrayerTimesCalculateAll.isha)
+        // 4.2.5: the shared per-day cache (date + location + method + every calc setting) replaces a
+        // fresh astronomy run here, so the face widget and the home widgets always agree.
+        val listAsList = LockWidgets.timesCached(context, calendar).toList()
         L10n.init(context)
         val str = L10n.lang.code
         val list = mutableListOf(L10n.t(S.PrayerFajr), L10n.t(S.PrayerShuruq), L10n.t(S.PrayerDhuhr), L10n.t(S.PrayerAsr), L10n.t(S.PrayerMaghrib), L10n.t(S.PrayerIsha))
@@ -79,7 +79,7 @@ object WidgetUpdater {
         val j: Long; val str5: String; val i2: Int
         if (i4 == -1) {
             val calendar2 = calendar.clone() as Calendar; calendar2.add(Calendar.DAY_OF_YEAR, 1)
-            j = PrayerAdjustments.calculateAll(context, calendar2, fajrPreferences.latitude, fajrPreferences.longitude, calculationMethodFromId).fajr
+            j = LockWidgets.timesCached(context, calendar2)[0]
             str5 = list[0]; i2 = 0
         } else {
             j = listAsList[i4]; str5 = list[i4]; i2 = i4
@@ -88,7 +88,7 @@ object WidgetUpdater {
         val jLongValue2: Long; val str3: String
         if (iNextIndex == -1) {
             val calendar3 = calendar.clone() as Calendar; calendar3.add(Calendar.DAY_OF_YEAR, -1)
-            jLongValue2 = PrayerAdjustments.calculateAll(context, calendar3, fajrPreferences.latitude, fajrPreferences.longitude, calculationMethodFromId).isha
+            jLongValue2 = LockWidgets.timesCached(context, calendar3)[5]
             str3 = list[5]
         } else {
             jLongValue2 = listAsList[iNextIndex]; str3 = list[iNextIndex]
@@ -131,6 +131,9 @@ object WidgetUpdater {
     }
 
     fun pushFaceWidget(context: Context, str: String) {
+        // 4.2.5: the Samsung face-widget broadcast only means anything to Samsung's SystemUI; on
+        // every other launcher it was a wasted broadcast per update.
+        if (!android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) return
         if (str == FaceWidgetReceiver.PAGE_ID_PRAYER) {
             val prayerState = computeState(context)
             val jCurrentTimeMillis = System.currentTimeMillis()

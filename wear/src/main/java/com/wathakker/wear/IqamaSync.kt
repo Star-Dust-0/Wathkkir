@@ -28,6 +28,19 @@ object IqamaSync {
         parse(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null), prayer)
             ?: (DEFAULT[prayer] ?: 0)
 
+    /**
+     * 4.2.5: all six gaps from one preferences read and one split. The timeline builders call
+     * iqamaMinutes() once per slot - up to ~40 reads of the same string per tile request.
+     */
+    fun allMinutes(c: Context): IntArray {
+        val raw = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+        val parts = if (raw.isNullOrBlank()) null else raw.split(',')
+        return IntArray(6) { i ->
+            val v = parts?.getOrNull(i)?.trim()?.toIntOrNull()
+            v?.coerceIn(0, MAX) ?: (DEFAULT[i] ?: 0)
+        }
+    }
+
     fun store(c: Context, raw: String?) {
         if (raw.isNullOrBlank()) return
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, raw).apply()

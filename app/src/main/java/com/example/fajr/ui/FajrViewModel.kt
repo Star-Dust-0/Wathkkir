@@ -155,9 +155,12 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (loc != null) {
                 prefs.latitude = loc.latitude; prefs.longitude = loc.longitude
+                // 4.2.5: one English geocode returns both the display name and the alias key,
+                // so a location refresh costs two geocoder calls instead of three.
                 var ar = locationHelper.getCityNameFromCoordinates(loc.latitude, loc.longitude, Locale("ar"))
-                var en = locationHelper.getCityNameFromCoordinates(loc.latitude, loc.longitude, Locale.ENGLISH)
-                val key = locationHelper.getPlaceKeyFromCoordinates(loc.latitude, loc.longitude)
+                val english = locationHelper.resolveEnglishPlace(loc.latitude, loc.longitude)
+                var en = english.first
+                val key = english.second
                 prefs.placeKey = key
                 if (key != null) LocationAliasStore.aliasFor(getApplication(), key)?.let { ar = it; en = it }
                 prefs.setCityNames(ar, en)

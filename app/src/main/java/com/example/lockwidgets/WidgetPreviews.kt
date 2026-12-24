@@ -21,6 +21,19 @@ object WidgetPreviews {
     @Volatile
     private var running = false
 
+    /**
+     * 4.2.5: preview generation used to share the single widget thread, so a tick broadcast could
+     * queue behind a full preview render (and its goAsync() window). It has its own low-priority
+     * thread now and can never delay a widget update.
+     */
+    private val previewExecutor: java.util.concurrent.ExecutorService =
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "wathkkir-widget-previews").apply {
+                priority = Thread.MIN_PRIORITY
+                isDaemon = true
+            }
+        }
+
     /** Regenerates the previews once per app version, language and light/dark mode. */
     @JvmStatic
     fun maybeGenerate(ctx: Context) {
@@ -35,7 +48,7 @@ object WidgetPreviews {
             if (running) return
             running = true
         }
-        LockWidgets.widgetExecutor.execute {
+        previewExecutor.execute {
             try {
                 val ok = generate(c)
                 Log.i(TAG, "generated previews ok=$ok")

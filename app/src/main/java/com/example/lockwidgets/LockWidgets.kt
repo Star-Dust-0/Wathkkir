@@ -112,6 +112,9 @@ open class LockWidgets : AppWidgetProvider() {
         private fun arabic(c: Context): Boolean = lang(c).startsWith("ar")
         @Volatile private var languageListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
         @Volatile private var screenStateReceiver: BroadcastReceiver? = null
+        /** Last screen-wake render, to collapse the SCREEN_ON + USER_PRESENT pair into one pass. */
+        @Volatile private var lastScreenRenderMs = 0L
+        private const val SCREEN_RENDER_DEBOUNCE_MS = 2_000L
         @Synchronized private fun watchLanguage(c: Context) {
             if (languageListener == null && anyActive(c)) {
                 val app = c.applicationContext
@@ -147,13 +150,26 @@ open class LockWidgets : AppWidgetProvider() {
                 override fun onReceive(context: Context, intent: Intent) {
                     if (intent.action != Intent.ACTION_SCREEN_ON && intent.action != Intent.ACTION_USER_PRESENT) return
                     val appContext = context.applicationContext
-                    if (!dynamicActive(appContext)) return
+                    // 4.2.5: the receiver ran its work inline on the main thread (dynamicActive +
+                    // two full widget passes). It now holds the broadcast open with goAsync() and
+                    // renders on the widget thread, once per wake: SCREEN_ON and USER_PRESENT arrive
+                    // back to back, and both used to render every widget twice.
+                    val pending = goAsync()
                     widgetExecutor.execute {
-                        if (!dynamicActive(appContext)) return@execute
-                        val full = phaseChanged(appContext)
-                        updateAllTick(appContext, full)
-                        HomeWidgets.updateAll(appContext, !full)
-                        schedule(appContext)
+                        try {
+                            if (!dynamicActive(appContext)) return@execute
+                            val full = phaseChanged(appContext)
+                            val now = System.currentTimeMillis()
+                            if (!full && now - lastScreenRenderMs < SCREEN_RENDER_DEBOUNCE_MS) return@execute
+                            lastScreenRenderMs = now
+                            updateAllTick(appContext, full)
+                            HomeWidgets.updateAll(appContext, !full)
+                            schedule(appContext)
+                        } catch (t: Throwable) {
+                            android.util.Log.w("WathakkerLock", "screen-state update failed", t)
+                        } finally {
+                            try { pending.finish() } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "finish failed", t) }
+                        }
                     }
                 }
             }
@@ -223,43 +239,49 @@ open class LockWidgets : AppWidgetProvider() {
             // stay RTC_WAKEUP exact for prayer, iqama, and midnight rollovers.
             val interactive = try { (c.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false } catch (_: Throwable) { true }
             val pulseOn = dynamicActive(c)
+            // 4.2.5: schedule() is called on every tick and every widget update. Re-arming an alarm
+            // that is already armed for the same minute and boundary is pure binder traffic, so an
+            // unchanged (pulseAt, boundaryAt, interactive, pulseOn) signature returns here.
+            val armed = if (pulseOn) minute else 0L
+            val armedBoundary = if (canExact && target > 0) target else 0L
+            if (armed == lastPulseAt && armedBoundary == lastBoundaryAt && interactive == lastInteractive && pulseOn == lastPulseOn) return
+            lastPulseAt = armed; lastBoundaryAt = armedBoundary; lastInteractive = interactive; lastPulseOn = pulseOn
             if (pulseOn) {
-                if (interactive) {
-                    if (canExact) {
-                        try {
-                            a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c))
-                        } catch (e: SecurityException) {
-                            pulseExact = false
-                            a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
-                        }
-                    } else {
+                // Non-wakeup RTC keeps the real Expo Arabic bitmap countdown (no seconds) fresh while
+                // the screen is on without waking the CPU from Doze while the screen is off.
+                if (canExact) {
+                    try {
+                        // Interactive: a plain exact alarm is enough (the device is awake); setExactAndAllowWhileIdle
+                        // exists for Doze, and asking for it every minute is what kept the CPU waking.
+                        if (interactive) a.setExact(AlarmManager.RTC, minute, pulse(c))
+                        else a.setExactAndAllowWhileIdle(AlarmManager.RTC, minute, pulse(c))
+                    } catch (e: SecurityException) {
                         pulseExact = false
                         a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
                     }
                 } else {
-                    // Non-wakeup RTC is deferred by Doze, then delivered promptly when the display wakes.
-                    if (canExact) {
-                        try {
-                            a.setExact(AlarmManager.RTC, minute, pulse(c))
-                        } catch (e: SecurityException) {
-                            pulseExact = false
-                            a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
-                        }
-                    } else {
-                        pulseExact = false
-                        a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
-                    }
+                    pulseExact = false
+                    a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
                 }
             } else {
                 a.cancel(pulse(c))
             }
-            if (target > 0) { try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) } }
+            // 4.2.5: the boundary alarm is only armed when exact alarms are allowed. Without the grant
+            // it fell back to an inexact wakeup that Doze could push by minutes; the minute pulse
+            // already detects the boundary and does the full pass.
+            if (armedBoundary > 0) {
+                try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) }
+                catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) }
+            }
             android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn interactive=$interactive canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
         }
         @JvmStatic fun updateAll(c: Context) { com.example.lockwidgets.IqamaMinutes.load(c); com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) }
         /** Minute-pulse update: countdown types every tick, static types only when the phase tracker flags a boundary. */
         @JvmStatic fun updateAllTick(c: Context, full: Boolean) { com.example.lockwidgets.IqamaMinutes.load(c); com.example.utils.Digits.refresh(c); watchLanguage(c); val m = AppWidgetManager.getInstance(c); for (t in TYPES) { val pulseOnly = (t == Day::class.java || t == Tasbih::class.java || t == Hijri::class.java || t == Gregorian::class.java || t == Prayers::class.java); if (pulseOnly && !full) continue; for (id in m.getAppWidgetIds(ComponentName(c, t))) update(c, m, id, t) } }
         private var lastDayKey = -1L; private var lastPhase = Int.MIN_VALUE; private var lastIqama = false
+        /** Last alarm arm, so an unchanged schedule does not re-issue AlarmManager IPC. */
+        private var lastPulseAt = -1L; private var lastBoundaryAt = -1L
+        private var lastInteractive = -1; private var lastPulseOn = false
         /** True when the day, next-prayer index or iqama state changed since the previous tick (or on first tick after process start). */
         @Synchronized private fun phaseChanged(c: Context): Boolean {
             try {
