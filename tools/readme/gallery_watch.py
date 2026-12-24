@@ -38,15 +38,15 @@ start('com.wathakker.wear.MainActivity', '--ei', 'page', '1', '--ei', 'lang', '1
 shot('w06-friday-times')
 start('com.wathakker.wear.MainActivity', '--ei', 'page', '2', '--ei', 'lang', '1', wait=5)
 shot('w04-qibla')
-start('com.wathakker.wear.MainActivity', '--ei', 'page', '3', '--ei', 'sub', '2', '--ei', 'lang', '1', wait=5)
-shot('w05-theme-colors')
-
 # 4.2.5 review evidence: the adhan SwitchButton on the settings root, and the RadioButton list
 # (font picker) that now emits one lazy item per font.
 start('com.wathakker.wear.MainActivity', '--ei', 'page', '3', '--ei', 'lang', '1', wait=5)
 shot('w07-settings-switch')
 start('com.wathakker.wear.MainActivity', '--ei', 'page', '3', '--ei', 'sub', '7', '--ei', 'lang', '1', wait=5)
 shot('w08-font-radios')
+start('com.wathakker.wear.MainActivity', '--ei', 'page', '3', '--ei', 'sub', '2', '--ei', 'lang', '1', wait=5)
+shot('w05-theme-colors')
+
 
 # w01 native tile (arc-accurate under the default en-US system locale)
 start('com.wathakker.wear.PreviewActivity', '--es', 'mode', 'tile', '--ei', 'countdown_sec', '180', '--ez', 'native_tile', 'true', wait=7)
