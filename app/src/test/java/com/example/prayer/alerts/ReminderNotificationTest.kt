@@ -58,9 +58,8 @@ class ReminderNotificationTest {
         }
     }
 
-    private fun posted(channelPrefix: String): Notification =
-        shadowOf(nm()).allNotifications.firstOrNull { it.channelId.startsWith(channelPrefix) }
-            ?: throw AssertionError("no notification posted on a channel starting with $channelPrefix")
+    // The receiver posts from a background dispatcher now (goAsync), so wait for the effect.
+    private fun posted(channelPrefix: String): Notification = awaitNotification(nm(), channelPrefix)
 
     /**
      * The requirement is "a notification tone, never an adhan recording". An adhan recording is an

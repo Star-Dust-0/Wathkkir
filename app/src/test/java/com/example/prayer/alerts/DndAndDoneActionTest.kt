@@ -51,9 +51,8 @@ class DndAndDoneActionTest {
         }
     }
 
-    private fun posted(prefix: String): Notification =
-        shadowOf(nm()).allNotifications.firstOrNull { it.channelId.startsWith(prefix) }
-            ?: throw AssertionError("no notification posted on a channel starting with $prefix")
+    // The receiver posts from a background dispatcher now (goAsync), so wait for the effect.
+    private fun posted(prefix: String): Notification = awaitNotification(nm(), prefix)
 
     @Test
     fun iqamaBellOffersTheDoneActionAndMarksThePrayer() {

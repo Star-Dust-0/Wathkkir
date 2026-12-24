@@ -19,11 +19,6 @@ import java.util.concurrent.atomic.AtomicReference
 
 class LocationManagerHelper(private val context: Context) {
 
-    companion object {
-        /** 4.2.5: one main-looper handler for every fix request instead of a new Handler each time. */
-        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    }
-
     fun hasLocationPermission(): Boolean {
         val fine = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == 0
         val coarse = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == 0
@@ -350,6 +345,9 @@ class LocationManagerHelper(private val context: Context) {
         }
 
     companion object {
+        /** 4.2.5: one main-looper handler for every fix request instead of a new Handler each time. */
+        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
         /** Longest a fresh-fix request may take before it falls back to the best cached fix. */
         const val FIX_TIMEOUT_MS = 15_000L
 

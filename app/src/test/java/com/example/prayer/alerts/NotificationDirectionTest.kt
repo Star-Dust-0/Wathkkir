@@ -44,8 +44,8 @@ class NotificationDirectionEnglishAppTest {
             // the notification is already posted
         }
         val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-        val n = shadowOf(nm).allNotifications.firstOrNull { it.channelId.startsWith(PrayerAlertReceiver.IQAMA_CHANNEL) }
-            ?: throw AssertionError("no iqama notification posted")
+        // The receiver posts from a background dispatcher now (goAsync), so wait for the effect.
+        val n = awaitNotification(nm, PrayerAlertReceiver.IQAMA_CHANNEL)
         val text = n.extras.getString(Notification.EXTRA_TEXT)
         assertFalse("an English app must not force RTL marks", text!!.contains("\u202B"))
         assertTrue("the notification must still carry its text", text.isNotBlank())

@@ -298,7 +298,7 @@ object HomeWidgets {
         sb.append('|').append(st.code).append('|').append(st.targetName).append('|').append(st.at).append('|').append(st.iqama)
         sb.append('|').append(st.day).append('|').append(st.hijri).append('|').append(st.greg).append('|').append(st.city)
         sb.append('|').append(c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
-        sb.append('|').append(com.example.utils.Digits.forWidget("1"))
+        sb.append('|').append(com.example.utils.Digits.forWidget("1") ?: "")
         // Countdown widgets: the drawn text changes at minute granularity; iqama ticks natively.
         if (!st.iqama && REFRESH_KINDS.contains(kind)) sb.append('|').append(st.now / 60000L)
         return sb.toString()
