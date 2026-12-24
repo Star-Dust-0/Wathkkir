@@ -73,11 +73,11 @@ class DndAndDoneActionTest {
         // Tapping it is what the receiver sees: the prayer is recorded and the bell is taken down.
         NotificationActionReceiver().onReceive(app, saved)
         val date = saved.getStringExtra(NotificationActionReceiver.EXTRA_DATE)!!
-        assertTrue("the prayer must be recorded as done", PrayerTrackerStore.isDone(app, date, index))
-        assertTrue(
-            "the iqama bell must be taken down once the prayer is marked",
+        // The action receiver records the prayer on a background dispatcher now, so wait for it.
+        awaitUntil("the prayer to be recorded as done") { PrayerTrackerStore.isDone(app, date, index) }
+        awaitUntil("the iqama bell to be taken down once the prayer is marked") {
             shadowOf(nm()).allNotifications.none { it.channelId.startsWith(PrayerAlertReceiver.IQAMA_CHANNEL) }
-        )
+        }
     }
 
     @Test

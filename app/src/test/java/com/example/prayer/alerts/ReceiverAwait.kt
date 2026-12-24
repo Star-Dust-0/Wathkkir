@@ -5,15 +5,24 @@ import android.app.NotificationManager
 import org.robolectric.Shadows.shadowOf
 
 /**
- * 4.2.5: PrayerAlertReceiver now does its work behind goAsync() on a background dispatcher, so the
- * notification is no longer posted by the time onReceive() returns. Tests wait for the effect
- * instead of asserting on a race.
+ * 4.2.5: PrayerAlertReceiver and NotificationActionReceiver now do their work behind goAsync() on a
+ * background dispatcher, so neither the notification nor the database write is finished when
+ * onReceive() returns. Tests wait for the effect instead of asserting on a race.
  */
-internal fun awaitNotification(nm: NotificationManager, channelPrefix: String): Notification {
-    val deadline = System.currentTimeMillis() + 5_000L
+internal fun awaitUntil(what: String, timeoutMs: Long = 5_000L, condition: () -> Boolean) {
+    val deadline = System.currentTimeMillis() + timeoutMs
     while (System.currentTimeMillis() < deadline) {
-        shadowOf(nm).allNotifications.firstOrNull { it.channelId.startsWith(channelPrefix) }?.let { return it }
+        if (condition()) return
         Thread.sleep(10L)
     }
-    throw AssertionError("no notification posted on a channel starting with $channelPrefix")
+    throw AssertionError("timed out waiting for $what")
+}
+
+internal fun awaitNotification(nm: NotificationManager, channelPrefix: String): Notification {
+    var found: Notification? = null
+    awaitUntil("a notification on a channel starting with $channelPrefix") {
+        found = shadowOf(nm).allNotifications.firstOrNull { it.channelId.startsWith(channelPrefix) }
+        found != null
+    }
+    return found!!
 }
