@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -116,6 +117,12 @@ object OneUIDimens {
     val TitleSubtitleBottomExtra: Dp = 6.dp
 }
 
+/** One UI basic path interpolator: shared, not allocated per call. */
+private val OneUIStandardEase = androidx.compose.animation.core.CubicBezierEasing(0.22f, 0.25f, 0f, 1f)
+
+/** One card shape: shared, not allocated per card. */
+private val OneUICardShape = RoundedCornerShape(OneUIDimens.CardRadius)
+
 @Composable
 fun OneUIScreen(
     title: String,
@@ -169,36 +176,43 @@ fun OneUIScreen(
     val hazeState = LocalHazeState.current
 
     Box(modifier = modifier.fillMaxSize().background(containerColor)) {
+        // 4.2.5: this edge fade used to be a DstIn mask drawn over the whole list on every frame,
+        // which forced a full-screen Offscreen layer (a full-screen VRAM buffer) and allocated two
+        // vertical-gradient brushes on every scroll frame. With an opaque container the same
+        // dissolve is a scrim drawn on top from cached brushes; the mask (and its Offscreen layer)
+        // is kept only where the background is see-through, i.e. the prayer sky.
+        val maskFade = containerColor.alpha < 0.99f
         LazyColumn(
             modifier = Modifier.fillMaxSize().then(if (hazeState != null && frost == null) Modifier.hazeSource(hazeState) else Modifier)
-                // One UI edge fade: content dissolves smoothly under the floating pills and the nav pill.
-                // No coloured strip and no blur. The top fade grows with the scroll so the resting title stays solid.
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    val topH = (statusTop + 112.dp).toPx()
-                    val f = fraction
-                    if (f > 0.001f) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colorStops = arrayOf(0f to Color.Black.copy(alpha = 0f), 0.36f to Color.Black.copy(alpha = 0.02f * f + (1f - f)), 0.72f to Color.Black.copy(alpha = 0.5f * f + (1f - f)), 1f to Color.Black),
-                                startY = 0f, endY = topH
-                            ),
-                            size = androidx.compose.ui.geometry.Size(size.width, topH),
-                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
-                        )
-                    }
-                    val botH = ((bottomPadding ?: (OneUIDimens.TabBarClearance + navBottom)) + 18.dp).toPx().coerceAtMost(size.height / 2f)
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colorStops = arrayOf(0f to Color.Black, 0.35f to Color.Black.copy(alpha = 0.7f), 0.75f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0f)),
-                            startY = size.height - botH, endY = size.height
-                        ),
-                        topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - botH),
-                        size = androidx.compose.ui.geometry.Size(size.width, botH),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
-                    )
-                },
+                .then(
+                    if (!maskFade) Modifier else Modifier
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val topH = (statusTop + 112.dp).toPx()
+                            val f = fraction
+                            if (f > 0.001f) {
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        colorStops = arrayOf(0f to Color.Black.copy(alpha = 0f), 0.36f to Color.Black.copy(alpha = 0.02f * f + (1f - f)), 0.72f to Color.Black.copy(alpha = 0.5f * f + (1f - f)), 1f to Color.Black),
+                                        startY = 0f, endY = topH
+                                    ),
+                                    size = androidx.compose.ui.geometry.Size(size.width, topH),
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+                                )
+                            }
+                            val botH = ((bottomPadding ?: (OneUIDimens.TabBarClearance + navBottom)) + 18.dp).toPx().coerceAtMost(size.height / 2f)
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colorStops = arrayOf(0f to Color.Black, 0.35f to Color.Black.copy(alpha = 0.7f), 0.75f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0f)),
+                                    startY = size.height - botH, endY = size.height
+                                ),
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - botH),
+                                size = androidx.compose.ui.geometry.Size(size.width, botH),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+                            )
+                        }
+                ),
             state = listState,
             contentPadding = PaddingValues(
                 start = OneUIDimens.ScreenPadding,
@@ -215,7 +229,7 @@ fun OneUIScreen(
                         // 4.0 (his note): the nav slot is reserved on every screen, so the large title
                         // keeps the same start inset whether the page has a menu, a back arrow or neither.
                         .padding(start = OneUIDimens.NavSlot)
-                        .alpha(1f - minOf(fraction * 3f, 1f))
+                        .graphicsLayer { alpha = 1f - minOf(fraction * 3f, 1f) }
                 ) {
                     Spacer(modifier = Modifier.height(52.dp))
                     Column {
@@ -237,6 +251,46 @@ fun OneUIScreen(
                 }
             }
             content()
+        }
+        if (!maskFade) {
+            // The same dissolve as a scrim over the content, from brushes cached in drawWithCache:
+            // rebuilt only when the scroll fraction or the size changes, never per frame, and no
+            // offscreen layer for the whole list.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val topH = (statusTop + 112.dp).toPx()
+                        val botH = ((bottomPadding ?: (OneUIDimens.TabBarClearance + navBottom)) + 18.dp).toPx().coerceAtMost(size.height / 2f)
+                        val f = fraction
+                        val topBrush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0f to containerColor,
+                                0.36f to containerColor.copy(alpha = 1f - 0.02f * f),
+                                0.72f to containerColor.copy(alpha = 1f - 0.5f * f),
+                                1f to containerColor.copy(alpha = 0f)
+                            ),
+                            startY = 0f, endY = topH
+                        )
+                        val bottomBrush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0f to containerColor.copy(alpha = 0f),
+                                0.35f to containerColor.copy(alpha = 0.3f),
+                                0.75f to containerColor.copy(alpha = 0.85f),
+                                1f to containerColor
+                            ),
+                            startY = size.height - botH, endY = size.height
+                        )
+                        onDrawBehind {
+                            if (f > 0.001f) drawRect(brush = topBrush, size = androidx.compose.ui.geometry.Size(size.width, topH))
+                            drawRect(
+                                brush = bottomBrush,
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - botH),
+                                size = androidx.compose.ui.geometry.Size(size.width, botH)
+                            )
+                        }
+                    }
+            )
         }
         // Scroll-aware scrim behind the floating header (3.1.0 look, non-prayer screens
         // only): keeps scrolled content from colliding with the status bar. The prayer
@@ -267,7 +321,7 @@ fun OneUIScreen(
         ) {
             Box(modifier = Modifier.weight(1f, fill = false)) {
                 // Glass tile fades in on scroll as a background layer; icons/labels stay visible.
-                Box(Modifier.matchParentSize().alpha(tileAlpha).then(HeaderTools.glassTile(Modifier, frost, headerHaze)))
+                Box(Modifier.matchParentSize().graphicsLayer { alpha = tileAlpha }.then(HeaderTools.glassTile(Modifier, frost, headerHaze)))
                 Row(
                     modifier = Modifier
                         .height(52.dp)
@@ -291,7 +345,7 @@ fun OneUIScreen(
                 }
                 Text(
                     title,
-                    modifier = Modifier.alpha(if (alwaysShowHeaderTiles) tileAlpha else barAlpha),
+                    modifier = Modifier.graphicsLayer { alpha = if (alwaysShowHeaderTiles) tileAlpha else barAlpha },
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 18.sp,
@@ -352,7 +406,7 @@ fun OneUICard(
     color: Color = MaterialTheme.colorScheme.surface,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(OneUIDimens.CardRadius)
+    val shape = OneUICardShape
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -544,7 +598,7 @@ fun OneUISegmented(
     val cs = MaterialTheme.colorScheme
     val pos = remember { androidx.compose.animation.core.Animatable(selected.toFloat()) }
     androidx.compose.runtime.LaunchedEffect(selected) {
-        pos.animateTo(selected.toFloat(), tween(280, easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 0.25f, 0f, 1f)))
+        pos.animateTo(selected.toFloat(), tween(280, easing = OneUIStandardEase))
     }
     val density = LocalDensity.current
     androidx.compose.foundation.layout.BoxWithConstraints(
@@ -789,6 +843,7 @@ fun OneUIProgressBar(
     }
 }
 
+@androidx.compose.runtime.Immutable
 class BottomTab(
     val route: String,
     val label: String,
@@ -904,6 +959,7 @@ fun OneUITextField(
     }
 }
 
+@androidx.compose.runtime.Immutable
 class OneUIDrawerItem(
     val route: String,
     val label: String,
@@ -948,8 +1004,10 @@ fun OneUIDrawer(
 ) {
     val cs = MaterialTheme.colorScheme
     val drawerDark = com.example.ThemeSettings.isDark()
-    val drawerFrost = if (drawerDark) FrostSpec(Color(0xFF2E2E2E), 0.90f, Color.White.copy(alpha = 0.06f))
-    else FrostSpec(Color(0xFFF3F3F4), 0.90f, Color.Black.copy(alpha = 0.05f))
+    val drawerFrost = remember(drawerDark) {
+        if (drawerDark) FrostSpec(Color(0xFF2E2E2E), 0.90f, Color.White.copy(alpha = 0.06f))
+        else FrostSpec(Color(0xFFF3F3F4), 0.90f, Color.Black.copy(alpha = 0.05f))
+    }
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var backProgress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -1179,7 +1237,7 @@ fun OneUIChipGroup(
     androidx.compose.runtime.LaunchedEffect(selected, target) {
         val b = target
         if (selected < 0 || b == null) { pillReady = false; return@LaunchedEffect }
-        val easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 0.25f, 0f, 1f)
+        val easing = OneUIStandardEase
         if (!pillReady) {
             animX.snapTo(b.left); animW.snapTo(b.width); pillReady = true
         } else {

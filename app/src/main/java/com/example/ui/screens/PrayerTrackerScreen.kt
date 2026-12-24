@@ -236,8 +236,11 @@ private fun prayerNameKey(prayer: Int) = when (prayer) {
 }
 
 private fun formatTime(millis: Long): String {
+    // 4.2.5: read the fields instead of building a SimpleDateFormat per call (same "hh:mm" output).
     val cal = Calendar.getInstance().apply { timeInMillis = millis }
-    val hm = SimpleDateFormat("hh:mm", Locale.US).format(cal.time)
+    val h24 = cal.get(Calendar.HOUR_OF_DAY)
+    val h12 = if (h24 % 12 == 0) 12 else h24 % 12
+    val hm = String.format(Locale.US, "%02d:%02d", h12, cal.get(Calendar.MINUTE))
     val marker = L10n.t(if (cal.get(Calendar.AM_PM) == 0) S.AmMarker else S.PmMarker)
     return "$hm $marker"
 }
@@ -314,7 +317,7 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
                 // RTL: the earlier month is on the right, so its arrow is the auto-mirrored LEFT one.
                 OneUIIconAction(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, L10n.t(S.TrackerPrevMonth)) { shift(-1) }
                 Text(
-                    SimpleDateFormat("MMMM yyyy", locale).format(month.time),
+                    com.example.utils.DateFormats.of("MMMM yyyy", locale).format(month.time),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
@@ -336,7 +339,7 @@ private fun TrackerCalendarSheet(selected: Calendar, onPick: (Calendar) -> Unit,
                 for (i in 0 until 7) {
                     headerCal.set(Calendar.DAY_OF_WEEK, Calendar.SUNDAY + i)
                     Text(
-                        SimpleDateFormat("EEEEE", locale).format(headerCal.time),
+                        com.example.utils.DateFormats.of("EEEEE", locale).format(headerCal.time),
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center,
                         fontSize = 13.sp,

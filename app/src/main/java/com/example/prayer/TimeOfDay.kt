@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,7 @@ enum class DayPeriod(val drawableRes: Int, val darkScene: Boolean) {
 }
 
 /** Per-scene content colors so text stays legible over bright and dark skies. */
+@Immutable
 class SceneColors(
     val textPrimary: Color,
     val textSecondary: Color,

@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +108,10 @@ val oneUIDrawerItems: List<OneUIDrawerItem> get() = listOf(
 )
 
 
+/** One UI page transition curves: shared constants instead of two allocations per recomposition. */
+private val OneUiPageEase = CubicBezierEasing(0.15f, 0.5f, 0.1f, 0.9f)
+private val OneUiParallaxEase = CubicBezierEasing(0.15f, 0.0f, 0.3f, 0.85f)
+
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
     val navController = rememberNavController()
@@ -120,9 +125,11 @@ fun MainScreen(viewModel: MainViewModel) {
     }
     val hazeState = rememberHazeState()
     val selectedDhikrNotif by viewModel.selectedDhikrFromNotification.collectAsStateWithLifecycle()
-    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
     val hisnViewModel: HisnViewModel = viewModel()
     var showAddDialog by remember { mutableStateOf(false) }
+    // 4.2.5: the tag list is only needed by the add dialog. Collecting it unconditionally kept a
+    // Room flow alive for the whole session; the state simply resets when the dialog closes.
+    val allTags = if (showAddDialog) viewModel.allTags.collectAsStateWithLifecycle().value else emptyList()
     var drawerOpen by remember { mutableStateOf(false) }
     val tabs = remember(L10n.lang) { oneUITabs }
     val drawerItems = remember(L10n.lang) { oneUIDrawerItems }
@@ -131,7 +138,10 @@ fun MainScreen(viewModel: MainViewModel) {
     val backEntry by navController.currentBackStackEntryAsState()
     val route = backEntry?.destination?.route
     val isTab = route == "tabs"
-    val currentTabRoute = tabs[pagerState.currentPage.coerceIn(0, tabs.size - 1)].route
+    // 4.2.5: read through derivedStateOf so the page change, not every pager frame, drives this.
+    val currentTabRoute by remember(tabs) {
+        derivedStateOf { tabs[pagerState.currentPage.coerceIn(0, tabs.size - 1)].route }
+    }
 
     CompositionLocalProvider(LocalHazeState provides hazeState) {
         Box(Modifier.fillMaxSize()) {
@@ -146,8 +156,8 @@ fun MainScreen(viewModel: MainViewModel) {
             //  - back is the exact mirror; Navigation 2.8 seeks these transitions for
             //    predictive back automatically (enableOnBackInvokedCallback is set).
             //  - mirrored for RTL like the platform does.
-            val oneUiEase = CubicBezierEasing(0.15f, 0.5f, 0.1f, 0.9f)
-            val oneUiParallaxEase = CubicBezierEasing(0.15f, 0.0f, 0.3f, 0.85f)
+            val oneUiEase = OneUiPageEase
+            val oneUiParallaxEase = OneUiParallaxEase
             val dirSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
             // 3.4: one full-screen blur source under the pages. The frosted bottom bar used to blur only the list
             // that sat under it, so on wide pages (centred frame, two-pane Hisn) and mid-swipe the bar had no
@@ -155,7 +165,7 @@ fun MainScreen(viewModel: MainViewModel) {
             // Prayer supplies its own full-screen sky source. Recording the whole rendered
             // prayer page as another source captures all its frosted cards as well,
             // creating a nested blur path when a shell effect (especially the drawer) moves.
-            val prayerSkySource = isTab && currentTabRoute == "prayer"
+            val prayerSkySource by remember(isTab) { derivedStateOf { isTab && currentTabRoute == "prayer" } }
             Box(Modifier.fillMaxSize()
                 .then(if (prayerSkySource) Modifier else Modifier.hazeSource(hazeState))
                 .background(MaterialTheme.colorScheme.background)) {
@@ -214,7 +224,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         id,
                         hisnViewModel,
                         { navController.popBackStack() },
-                        addedDhikr.map { it.title }.toSet(),
+                        remember(addedDhikr) { addedDhikr.map { it.title }.toSet() },
                         { title, content -> viewModel.addDhikrWithSchedule(title, content, listOf("09:00")) }
                     )
                 } }
@@ -336,7 +346,7 @@ fun HisnTwoPane(hisnViewModel: HisnViewModel, viewModel: MainViewModel, onMenu: 
                     id,
                     hisnViewModel,
                     { selected = null },
-                    addedDhikr.map { it.title }.toSet(),
+                    remember(addedDhikr) { addedDhikr.map { it.title }.toSet() },
                     { title, content -> viewModel.addDhikrWithSchedule(title, content, listOf("09:00")) }
                 )
             } else {

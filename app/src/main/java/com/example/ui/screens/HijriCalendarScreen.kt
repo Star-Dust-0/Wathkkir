@@ -177,8 +177,7 @@ private fun MonthView(
         else "$m1 – $m2 ${lastH.component1()}" + (if (isAr) " هـ" else " AH")
     }
     val gregTitle = remember(viewMonth, L10n.lang) {
-        val f = SimpleDateFormat("MMMM yyyy", locale)
-        f.format(viewMonth.time)
+        com.example.utils.DateFormats.of("MMMM yyyy", locale).format(viewMonth.time)
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
@@ -321,7 +320,7 @@ private fun EventRow(o: HijriEvents.Occasion, day: Calendar, locale: Locale, tic
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val on = HijriEvents.isReminderOn(context, o.id)
-    val gDate = SimpleDateFormat("d MMM", locale).format(day.time)
+    val gDate = com.example.utils.DateFormats.of("d MMM", locale).format(day.time)
     val off = PrayerAdjustments.hijriOffsetDays(context)
     val hcal = if (off != 0) (day.clone() as Calendar).apply { add(Calendar.DATE, off) } else day
     val hDate = HijriDate.format(hcal as Calendar, L10n.lang.code)
@@ -364,7 +363,7 @@ private fun SelectedDayEvents(selected: Calendar, locale: Locale, tick: Int, onT
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val events = remember(selected, tick) { HijriEvents.forDay(context, selected) }
-    val weekday = SimpleDateFormat("EEEE", locale).format(selected.time)
+    val weekday = com.example.utils.DateFormats.of("EEEE", locale).format(selected.time)
     Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -62,7 +63,15 @@ fun themeFrostSpec(alphaOverride: Float? = null): FrostSpec {
 }
 
 /** Frosted-material spec (base tint, tint alpha, border) shared across surfaces. */
-class FrostSpec(val base: Color, val alpha: Float, val border: Color)
+@Immutable
+class FrostSpec(val base: Color, val alpha: Float, val border: Color) {
+    // 4.2.5: value equality, so an unchanged spec lets Compose skip the surface instead of
+    // re-running the blur because the instance is new.
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is FrostSpec && other.base == base && other.alpha == alpha && other.border == border)
+
+    override fun hashCode(): Int = 31 * (31 * base.hashCode() + alpha.hashCode()) + border.hashCode()
+}
 
 /**
  * Same blur recipe as oneUIGlass (haze, 0.04 noise) but with an explicit tint alpha

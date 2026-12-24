@@ -21,7 +21,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
    finally { try { pending.finish() } catch (t: Throwable) { android.util.Log.w("NotificationAction", "finish failed", t) } }
   }
  }
- private fun handle(context: Context, intent: Intent) {
+ private suspend fun handle(context: Context, intent: Intent) {
   L10n.init(context)
   val notificationId = intent.getIntExtra("NOTIFICATION_ID",-1)
   val id = intent.getIntExtra("DHIKR_ID",-1)

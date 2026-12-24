@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import com.example.ui.oneui.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -143,7 +144,10 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
 
     val method = remember(calculationMethodId) { CalculationMethod.INSTANCE.fromId(calculationMethodId) }
     // Heavy astronomy math: once per day/location/method, not every second of countdown.
-    val minuteTick = nowState.longValue / 60_000L
+    // 4.2.5: the per-second tick used to recompose this whole screen once a second because the
+    // minute value was read in the composition body. derivedStateOf only reports a change when the
+    // minute actually flips.
+    val minuteTick by remember { derivedStateOf { nowState.longValue / 60_000L } }
     val dayKey = remember(minuteTick) {
         Calendar.getInstance().apply { timeInMillis = minuteTick * 60_000L }
             .let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
@@ -259,15 +263,22 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
     }
     // The row's own name, so Friday reads الجمعة exactly like the list above.
     val reminderName: String? = reminderPrayer?.let { ordered[trackerRowOf[it]].first }
-    val onReminderYes: (Int) -> Unit = { p ->
-        com.example.utils.PrayerTrackerStore.setDone(
-            context.applicationContext, com.example.utils.PrayerTrackerStore.todayKey(), p, true
-        )
+    // 4.2.5: these lambdas were rebuilt on every recomposition (i.e. every second), which made
+    // the reminder card and the row list see new parameters and recompose with them.
+    val appContextForReminder = remember { context.applicationContext }
+    val onReminderYes: (Int) -> Unit = remember(appContextForReminder) {
+        { p ->
+            com.example.utils.PrayerTrackerStore.setDone(
+                appContextForReminder, com.example.utils.PrayerTrackerStore.todayKey(), p, true
+            )
+        }
     }
-    val onReminderDismiss: (Int) -> Unit = { p ->
-        com.example.utils.PrayerTrackerStore.dismissReminder(
-            context.applicationContext, com.example.utils.PrayerTrackerStore.todayKey(), p
-        )
+    val onReminderDismiss: (Int) -> Unit = remember(appContextForReminder) {
+        { p ->
+            com.example.utils.PrayerTrackerStore.dismissReminder(
+                appContextForReminder, com.example.utils.PrayerTrackerStore.todayKey(), p
+            )
+        }
     }
 
     // Time-of-day sky (v3.2.0): period flips at each prayer-time boundary; the
@@ -304,16 +315,18 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
         reminderName = reminderName,
         onReminderYes = onReminderYes,
         onReminderDismiss = onReminderDismiss,
-        onChangeCity = { if (onLocation != null) onLocation() else showCitySearch = true },
+        onChangeCity = remember(onLocation) { { if (onLocation != null) onLocation() else showCitySearch = true } },
         onMenu = onMenu,
         onQibla = onQibla,
         bellStates = remember(bellTick, resumeTick, L10n.lang) { (0..5).map { PrayerAlertStore.isEnabled(context, it) } },
-        onBellClick = { idx ->
-            PrayerAlertStore.setEnabled(context, idx, !PrayerAlertStore.isEnabled(context, idx))
-            PrayerAlertScheduler.scheduleAll(context)
-            bellTick++
+        onBellClick = remember(context) {
+            { idx: Int ->
+                PrayerAlertStore.setEnabled(context, idx, !PrayerAlertStore.isEnabled(context, idx))
+                PrayerAlertScheduler.scheduleAll(context)
+                bellTick++
+            }
         },
-        onBellLongClick = { idx -> alertDialogPrayer = idx }
+        onBellLongClick = remember { { idx: Int -> alertDialogPrayer = idx } }
     )
 
 
@@ -342,10 +355,14 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
 }
 
 private fun formatPrayerTime(millis: Long): String {
+    // 4.2.5: no SimpleDateFormat per call - the hour and minute are read off the Calendar.
+    // Output is identical to the old "hh:mm" pattern (12-hour, zero padded).
     val cal = Calendar.getInstance()
     cal.timeInMillis = millis
+    val h24 = cal.get(Calendar.HOUR_OF_DAY)
+    val h12 = if (h24 % 12 == 0) 12 else h24 % 12
     val ampm = if (cal.get(Calendar.AM_PM) == 0) L10n.t(S.AmMarker) else L10n.t(S.PmMarker)
-    return SimpleDateFormat("hh:mm", Locale.US).format(cal.time) + " " + ampm
+    return String.format(Locale.US, "%02d:%02d", h12, cal.get(Calendar.MINUTE)) + " " + ampm
 }
 
 private fun formatCountdown(millis: Long, minutesOnly: Boolean = false): String {
@@ -473,11 +490,12 @@ fun PrayerTimesContent(
         // scene alpha/border), shared with the bottom bar and drawer while this
         // tab is visible so every surface over the sky is the same glass.
         // Border-free glass (his call): bottom bar + header pills share this spec.
-        val frost = FrostSpec(
-            base = MaterialTheme.colorScheme.surfaceContainerHigh,
-            alpha = sc.glassAlpha,
-            border = Color.Transparent
-        )
+        // 4.2.5: one FrostSpec instance per (theme, scene) instead of a new object on every
+        // recomposition - a fresh instance is never equal, so every frosted surface re-blurred.
+        val frostBase = MaterialTheme.colorScheme.surfaceContainerHigh
+        val frost = remember(frostBase, sc.glassAlpha) {
+            FrostSpec(base = frostBase, alpha = sc.glassAlpha, border = Color.Transparent)
+        }
         DisposableEffect(frost.base, frost.alpha, frost.border) {
             PrayerSkyGlass.set(frost)
             onDispose { PrayerSkyGlass.set(null) }

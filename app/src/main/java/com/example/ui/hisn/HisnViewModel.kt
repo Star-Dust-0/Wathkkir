@@ -23,7 +23,8 @@ class HisnViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
     private val dao = db.hisnDao()
 
-    private val today: String get() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    // 4.2.5: the cached formatter replaces one SimpleDateFormat allocation per call.
+    private val today: String get() = com.example.utils.DateFormats.of("yyyy-MM-dd", Locale.US).format(Date())
     private val todayFlow = MutableStateFlow(today)
     fun refreshToday() { todayFlow.value = today }
 

@@ -1,6 +1,16 @@
 package com.example.lockwidgets
 
-/** Shared, clock-injected countdown state. Fixed iqama delays are unchanged. */
+import androidx.compose.runtime.Immutable
+
+/**
+ * Shared, clock-injected countdown state. Fixed iqama delays are unchanged.
+ *
+ * 4.2.5: [equals]/[hashCode] are by value and the type is marked [Immutable], so a
+ * `derivedStateOf` over it (the prayer screen's phase) compares structurally instead of by
+ * reference identity and stops invalidating the whole screen once per second.
+ * The fields stay `@JvmField` because tools/parity/tests/Parity.java reads them by reflection.
+ */
+@Immutable
 class PrayerPhase private constructor(
     @JvmField val targetIndex: Int,
     @JvmField val previousIndex: Int,
@@ -10,6 +20,25 @@ class PrayerPhase private constructor(
 ) {
     fun label(names: Array<String>, code: String): String =
         if (iqama) iqamaFor(code, names[targetIndex]) else names[targetIndex]
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is PrayerPhase) return false
+        return targetIndex == other.targetIndex && previousIndex == other.previousIndex &&
+            start == other.start && target == other.target && iqama == other.iqama
+    }
+
+    override fun hashCode(): Int {
+        var result = targetIndex
+        result = 31 * result + previousIndex
+        result = 31 * result + (start xor (start ushr 32)).toInt()
+        result = 31 * result + (target xor (target ushr 32)).toInt()
+        result = 31 * result + if (iqama) 1 else 0
+        return result
+    }
+
+    override fun toString(): String =
+        "PrayerPhase(target=$targetIndex, previous=$previousIndex, start=$start, target=$target, iqama=$iqama)"
 
     companion object {
         /** 4.0 (his decision): a per-prayer setting, 0 = no iqama for that prayer. */

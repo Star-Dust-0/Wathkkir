@@ -139,10 +139,14 @@ object UpdateChecker {
         }
     }
 
+    /** Compiled once: these ran a Regex compile on every release asset inspected. */
+    private val PHONE_APK_NAME = Regex("^Wathkkir-phone-([0-9]+(?:\\.[0-9]+)*)\\.apk$")
+    private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
+
     /** The release tags are dates, so the version comes from the phone APK's name: Wathkkir-phone-3.7.apk. */
     internal fun phoneVersion(release: JSONObject): String? {
         val assets = release.optJSONArray("assets") ?: return null
-        val rx = Regex("^Wathkkir-phone-([0-9]+(?:\\.[0-9]+)*)\\.apk$")
+        val rx = PHONE_APK_NAME
         for (i in 0 until assets.length()) {
             val m = rx.find(assets.getJSONObject(i).optString("name"))
             if (m != null) return m.groupValues[1]
@@ -153,13 +157,13 @@ object UpdateChecker {
     /** The phone APK with its direct download link, size and sha256 (GitHub lists it as "sha256:<hex>"). */
     internal fun phoneAsset(release: JSONObject): Asset? {
         val assets = release.optJSONArray("assets") ?: return null
-        val rx = Regex("^Wathkkir-phone-([0-9]+(?:\\.[0-9]+)*)\\.apk$")
+        val rx = PHONE_APK_NAME
         for (i in 0 until assets.length()) {
             val a = assets.getJSONObject(i)
             val m = rx.find(a.optString("name")) ?: continue
             val url = a.optString("browser_download_url")
             if (!safeUrl(url)) continue
-            val sha = a.optString("digest").removePrefix("sha256:").lowercase(Locale.ROOT).takeIf { Regex("^[0-9a-f]{64}$").matches(it) }
+            val sha = a.optString("digest").removePrefix("sha256:").lowercase(Locale.ROOT).takeIf { SHA256_HEX.matches(it) }
             return Asset(m.groupValues[1], url, a.optLong("size", 0L), sha)
         }
         return null

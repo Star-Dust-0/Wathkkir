@@ -115,9 +115,12 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
     var accuracy by remember { mutableIntStateOf(-1) }
     var hasSensor by remember { mutableStateOf(true) }
     var buzzed by remember { mutableStateOf(false) }
-    var isResumed by remember { mutableStateOf(true) }
-
+    // 4.2.5: starting at `true` meant a screen restored while paused still started the sensor
+    // stream (and its frame loop) until the first ON_PAUSE arrived.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var isResumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+    }
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
@@ -271,6 +274,41 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
             180 to L10n.t(S.DirS), 270 to L10n.t(S.DirW)
         )
     }
+    // 4.2.5: the dial rebuilt 12 number strings, 12 ARGB ints, four dp conversions and 132
+    // sin/cos pairs on every compass frame. Everything that does not depend on the heading is
+    // computed once; the draw loop only rotates the cached unit vectors.
+    val qDensity = androidx.compose.ui.platform.LocalDensity.current
+    val degTextPx = with(qDensity) { 11.dp.toPx() }
+    val cardTextPx = with(qDensity) { 19.dp.toPx() }
+    val minorStroke = with(qDensity) { 1.2.dp.toPx() }
+    val majorStroke = with(qDensity) { 2.6.dp.toPx() }
+    val labelArgb = remember(cs) {
+        android.graphics.Color.argb(
+            255, (cs.onSurfaceVariant.red * 255).toInt(),
+            (cs.onSurfaceVariant.green * 255).toInt(), (cs.onSurfaceVariant.blue * 255).toInt()
+        )
+    }
+    val northArgb = remember {
+        android.graphics.Color.argb(
+            255, (northColor.red * 255).toInt(),
+            (northColor.green * 255).toInt(), (northColor.blue * 255).toInt()
+        )
+    }
+    val labelTexts = remember(L10n.lang) { Array(12) { com.example.utils.Digits.ui((it * 30).toString()) } }
+    val labelUnit = remember {
+        FloatArray(24) { i ->
+            val deg = (i / 2) * 30 - 90
+            if (i % 2 == 0) cos(Math.toRadians(deg.toDouble())).toFloat()
+            else sin(Math.toRadians(deg.toDouble())).toFloat()
+        }
+    }
+    val tickUnit = remember {
+        FloatArray(240) { i ->
+            val deg = (i / 2) * 3 - 90
+            if (i % 2 == 0) cos(Math.toRadians(deg.toDouble())).toFloat()
+            else sin(Math.toRadians(deg.toDouble())).toFloat()
+        }
+    }
     val arrowPath = remember { Path() }
     OneUIScreen(title = L10n.t(S.QiblaTitle), onBack = onBack) {
         item(key = "dial") {
@@ -287,46 +325,46 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                     val az = displayDeg // draw-phase read: redraw only
                     val al = aligned
                     val ringColor = if (al) alignedTint else cs.primary
-                    degPaint.textSize = 11.dp.toPx()
-                    cardPaint.textSize = 19.dp.toPx()
+                    degPaint.textSize = degTextPx
+                    cardPaint.textSize = cardTextPx
+                    // Only the heading changes per frame: rotate the cached unit vectors with
+                    // cos(a - az) = cos(a)cos(az) + sin(a)sin(az) instead of recomputing 132 angles.
+                    val azRad = Math.toRadians(az.toDouble())
+                    val ca = cos(azRad).toFloat()
+                    val sa = sin(azRad).toFloat()
 
                     // degree labels every 30, inside the canvas edge
-                    var ld = 0
-                    while (ld < 360) {
-                        val a = Math.toRadians((ld - az - 90f).toDouble())
-                        val x = c.x + (r * 0.965f * cos(a)).toFloat()
-                        val y = c.y + (r * 0.965f * sin(a)).toFloat() + degPaint.textSize / 3f
-                        degPaint.color = android.graphics.Color.argb(
-                            255, (cs.onSurfaceVariant.red * 255).toInt(),
-                            (cs.onSurfaceVariant.green * 255).toInt(),
-                            (cs.onSurfaceVariant.blue * 255).toInt()
-                        )
-                        drawContext.canvas.nativeCanvas.drawText(com.example.utils.Digits.ui(ld.toString()), x, y, degPaint)
-                        ld += 30
+                    degPaint.color = labelArgb
+                    for (li in 0 until 12) {
+                        val cosA = labelUnit[li * 2] * ca + labelUnit[li * 2 + 1] * sa
+                        val sinA = labelUnit[li * 2 + 1] * ca - labelUnit[li * 2] * sa
+                        val x = c.x + r * 0.965f * cosA
+                        val y = c.y + r * 0.965f * sinA + degTextPx / 3f
+                        drawContext.canvas.nativeCanvas.drawText(labelTexts[li], x, y, degPaint)
                     }
                     // tick ring: fine every 3 deg, bold every 30
-                    var deg = 0
-                    while (deg < 360) {
-                        val a = Math.toRadians((deg - az - 90f).toDouble())
-                        val major = deg % 30 == 0
+                    var ti = 0
+                    while (ti < 120) {
+                        val cosA = tickUnit[ti * 2] * ca + tickUnit[ti * 2 + 1] * sa
+                        val sinA = tickUnit[ti * 2 + 1] * ca - tickUnit[ti * 2] * sa
+                        val major = ti % 10 == 0
                         val inner = if (major) r * 0.76f else r * 0.82f
                         drawLine(
                             if (major) cs.onSurface else cs.outline,
-                            Offset(c.x + (inner * cos(a)).toFloat(), c.y + (inner * sin(a)).toFloat()),
-                            Offset(c.x + (r * 0.87f * cos(a)).toFloat(), c.y + (r * 0.87f * sin(a)).toFloat()),
-                            strokeWidth = if (major) 2.6.dp.toPx() else 1.2.dp.toPx()
+                            Offset(c.x + inner * cosA, c.y + inner * sinA),
+                            Offset(c.x + r * 0.87f * cosA, c.y + r * 0.87f * sinA),
+                            strokeWidth = if (major) majorStroke else minorStroke
                         )
-                        deg += 3
+                        ti++
                     }
                     // cardinal words inside the ring (N colored)
                     for ((cd, label) in cards) {
-                        val a = Math.toRadians((cd - az - 90f).toDouble())
-                        val x = c.x + (r * 0.56f * cos(a)).toFloat()
-                        val y = c.y + (r * 0.56f * sin(a)).toFloat() + cardPaint.textSize / 3f
-                        val col = if (cd == 0) northColor else cs.onSurface
-                        cardPaint.color = android.graphics.Color.argb(
-                            255, (col.red * 255).toInt(), (col.green * 255).toInt(), (col.blue * 255).toInt()
-                        )
+                        val k = cd / 30
+                        val cosA = labelUnit[k * 2] * ca + labelUnit[k * 2 + 1] * sa
+                        val sinA = labelUnit[k * 2 + 1] * ca - labelUnit[k * 2] * sa
+                        val x = c.x + r * 0.56f * cosA
+                        val y = c.y + r * 0.56f * sinA + cardTextPx / 3f
+                        cardPaint.color = if (cd == 0) northArgb else labelArgb
                         drawContext.canvas.nativeCanvas.drawText(label, x, y, cardPaint)
                     }
                     // Qibla marker on the ring (Kaaba-styled square with band)

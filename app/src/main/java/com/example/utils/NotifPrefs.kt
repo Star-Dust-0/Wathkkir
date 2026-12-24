@@ -160,6 +160,9 @@ object NotifPrefs {
             base + "_s" + Integer.toHexString(key.hashCode())
         }
 
+    /** Matches the "_s<hash>" channel variant suffix; compiled once. */
+    private val VARIANT_SUFFIX = Regex("^_s[0-9a-f]{1,8}$")
+
     /** The channel id to post to, for the global tone/vibration. */
     @JvmStatic
     fun channelId(c: Context, base: String): String = variantId(base, effectiveTone(c), vibration(c), vibrationOnly(c))
@@ -168,7 +171,8 @@ object NotifPrefs {
     @JvmStatic
     fun deleteVariants(nm: NotificationManager?, base: String, keep: String?) {
         if (nm == null || android.os.Build.VERSION.SDK_INT < 26) return
-        val rx = Regex("^_s[0-9a-f]{1,8}$")
+        // 4.2.5: hoisted - this ran a Regex compile for every channel on every refresh.
+        val rx = VARIANT_SUFFIX
         for (x in nm.notificationChannels) {
             val id = x.id
             if (id == keep) continue
