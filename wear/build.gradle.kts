@@ -11,8 +11,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 30
     targetSdk = 36
-    versionCode = 202103
-    versionName = "2.1.3"
+    versionCode = 202104
+    versionName = "2.1.4"
   }
 
   signingConfigs {
@@ -94,4 +94,6 @@ dependencies {
   debugImplementation("androidx.wear.watchface:watchface-complications-rendering:1.2.1")
   // 4.0: the iqama sync parser is unit-tested in CI (:wear:testDebugUnitTest).
   testImplementation(libs.junit)
+  // The unit tests parse a release payload with org.json; the mockable android.jar stub would throw.
+  testImplementation("org.json:json:20240303")
 }

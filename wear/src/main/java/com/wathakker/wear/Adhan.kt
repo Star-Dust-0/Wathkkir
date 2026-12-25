@@ -2,6 +2,9 @@ package com.wathakker.wear
 import androidx.compose.ui.unit.dp
 
 import android.app.AlarmManager
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
@@ -39,13 +43,58 @@ import kotlinx.coroutines.delay
 
 /** One alert at the exact adhan time for the five prayers (no sunrise). One on/off switch in Settings. */
 object Adhan {
-    const val CHANNEL = "adhan_v1"
     const val SHOW_SECONDS = 5
-    fun enabled(c: Context) = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).getBoolean("adhan", true)
-    fun setEnabled(c: Context, v: Boolean) { c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putBoolean("adhan", v).apply(); schedule(c) }
+    // 2.1.4: a notification channel cannot be changed after it is created, so each sound/vibration
+    // pair gets its own channel; the single 1.x channel is removed when the new ones are created.
+    const val CH_SOUND_VIBRATE = "adhan_v2_sv"
+    const val CH_SOUND = "adhan_v2_s"
+    const val CH_VIBRATE = "adhan_v2_v"
+    const val CH_SILENT = "adhan_v2_silent"
+    private const val LEGACY_CHANNEL = "adhan_v1"
+    private val VIBRATION = longArrayOf(0, 400, 200, 400)
+
+    private fun prefs(c: Context) = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
+
+    fun enabled(c: Context) = prefs(c).getBoolean("adhan", true)
+    fun setEnabled(c: Context, v: Boolean) { prefs(c).edit().putBoolean("adhan", v).apply(); schedule(c) }
     /** Alert style: true = full-screen (current behavior, default), false = plain notification. */
-    fun fullScreen(c: Context) = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).getBoolean("adhan_fullscreen", true)
-    fun setFullScreen(c: Context, v: Boolean) { c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putBoolean("adhan_fullscreen", v).apply() }
+    fun fullScreen(c: Context) = prefs(c).getBoolean("adhan_fullscreen", true)
+    fun setFullScreen(c: Context, v: Boolean) { prefs(c).edit().putBoolean("adhan_fullscreen", v).apply() }
+
+    /** 2.1.4: sound and vibration inside the alert, both on by default. */
+    fun soundEnabled(c: Context) = prefs(c).getBoolean("adhan_sound", true)
+    fun setSoundEnabled(c: Context, v: Boolean) { prefs(c).edit().putBoolean("adhan_sound", v).apply() }
+    fun vibrateEnabled(c: Context) = prefs(c).getBoolean("adhan_vibrate", true)
+    fun setVibrateEnabled(c: Context, v: Boolean) { prefs(c).edit().putBoolean("adhan_vibrate", v).apply() }
+
+    fun channelFor(sound: Boolean, vibrate: Boolean) = when {
+        sound && vibrate -> CH_SOUND_VIBRATE
+        sound -> CH_SOUND
+        vibrate -> CH_VIBRATE
+        else -> CH_SILENT
+    }
+
+    /** Creates the channel for these switches. Idempotent: an existing channel keeps its settings. */
+    private fun ensureChannel(c: Context, sound: Boolean, vibrate: Boolean): String {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        try { nm.deleteNotificationChannel(LEGACY_CHANNEL) } catch (_: Throwable) {}
+        val id = channelFor(sound, vibrate)
+        val ch = NotificationChannel(id, T("تنبيه الأذان", "Adhan alert"), NotificationManager.IMPORTANCE_HIGH)
+        if (sound) {
+            ch.setSound(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+        } else {
+            ch.setSound(null, null)
+        }
+        if (vibrate) { ch.enableVibration(true); ch.vibrationPattern = VIBRATION } else { ch.enableVibration(false); ch.vibrationPattern = null }
+        nm.createNotificationChannel(ch)
+        return id
+    }
 
     private fun pi(c: Context, id: Int, at: Long, flags: Int) = PendingIntent.getBroadcast(
         c, 7001, Intent(c, AdhanReceiver::class.java).putExtra("id", id).putExtra("at", at), flags or PendingIntent.FLAG_IMMUTABLE)
@@ -79,21 +128,22 @@ object Adhan {
     fun fire(c: Context, id: Int, at: Long) {
         Loc.refresh(c)
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, T("تنبيه الأذان", "Adhan alert"), NotificationManager.IMPORTANCE_HIGH).apply {
-            enableVibration(true); vibrationPattern = longArrayOf(0, 400, 200, 400); setSound(null, null)
-        })
+        val isFull = fullScreen(c)
+        // With the full-screen alert AdhanActivity plays the sound and the vibration itself, so the
+        // channel that posts the notification stays silent: no double ring and no double buzz.
+        val channel = ensureChannel(c, sound = soundEnabled(c) && !isFull, vibrate = vibrateEnabled(c) && !isFull)
         val i = Intent(c, AdhanActivity::class.java).putExtra("id", id).putExtra("at", at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        val full = PendingIntent.getActivity(c, 7002, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val open = PendingIntent.getActivity(c, 7002, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val name = Prayer.names[id.coerceIn(0, 5)]
         // The notification removes itself 5 minutes after it appears, in both styles, so it
         // never lingers in the list.
-        val b = Notification.Builder(c, CHANNEL).setSmallIcon(R.mipmap.ic_launcher).setContentTitle(T("حان موعد أذان ", "Time for adhan: ") + name)
-            .setCategory(Notification.CATEGORY_ALARM).setContentIntent(full).setAutoCancel(true)
+        val b = Notification.Builder(c, channel).setSmallIcon(R.mipmap.ic_launcher).setContentTitle(T("حان موعد أذان ", "Time for adhan: ") + name)
+            .setCategory(Notification.CATEGORY_ALARM).setContentIntent(open).setAutoCancel(true)
             .setTimeoutAfter(300_000)
-        if (fullScreen(c)) b.setFullScreenIntent(full, true)
+        if (isFull) b.setFullScreenIntent(open, true)
         nm.notify(7000 + id, b.build())
         c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putLong("adhan_last_fire", System.currentTimeMillis()).apply()
-        if (fullScreen(c)) { try { c.startActivity(i) } catch (_: Throwable) {} }
+        if (isFull) { try { c.startActivity(i) } catch (_: Throwable) {} }
     }
 }
 
@@ -134,6 +184,9 @@ class BootReceiver : BroadcastReceiver() {
 }
 
 class AdhanActivity : ComponentActivity() {
+    private var ringtone: Ringtone? = null
+    private var vibrator: Vibrator? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true); setTurnScreenOn(true)
@@ -143,7 +196,51 @@ class AdhanActivity : ComponentActivity() {
         Prayer.h24 = getSharedPreferences("wear_prefs", MODE_PRIVATE).getBoolean("h24", false)
         val id = intent.getIntExtra("id", 0).coerceIn(0, 5)
         val at = intent.getLongExtra("at", System.currentTimeMillis())
+        playFeedback()
         setContent { AdhanScreen(id, at) { finish() } }
+    }
+
+    /** 2.1.4: the full-screen alert rings and buzzes here, because its channel is silent. */
+    private fun playFeedback() {
+        if (Adhan.soundEnabled(this)) {
+            try {
+                val r = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+                r.audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                r.play()
+                ringtone = r
+            } catch (t: Throwable) { android.util.Log.w("AdhanActivity", "ringtone failed", t) }
+        }
+        if (Adhan.vibrateEnabled(this)) {
+            try {
+                val effect = VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400), -1)
+                if (Build.VERSION.SDK_INT >= 31) {
+                    val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                    val v = vm.defaultVibrator
+                    v.vibrate(effect)
+                    vibrator = v
+                } else {
+                    @Suppress("DEPRECATION")
+                    val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                    v.vibrate(effect)
+                    vibrator = v
+                }
+            } catch (t: Throwable) { android.util.Log.w("AdhanActivity", "vibration failed", t) }
+        }
+    }
+
+    private fun stopFeedback() {
+        try { ringtone?.stop() } catch (_: Throwable) {}
+        ringtone = null
+        try { vibrator?.cancel() } catch (_: Throwable) {}
+        vibrator = null
+    }
+
+    override fun onDestroy() {
+        stopFeedback()
+        super.onDestroy()
     }
 }
 

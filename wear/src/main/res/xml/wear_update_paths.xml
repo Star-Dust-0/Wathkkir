@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.1.4: the downloaded watch APK lives in cacheDir/updates and reaches the installer through this provider. -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>

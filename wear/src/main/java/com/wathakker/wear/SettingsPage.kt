@@ -43,6 +43,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -151,6 +154,28 @@ private fun M3RowButton(
     )
 }
 
+/** One dark Wear Material 3 card row with a gold switch: the same styling as the adhan alert switch. */
+@Composable
+private fun M3SwitchRow(w: Float, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    SwitchButton(
+        checked = checked,
+        onCheckedChange = onChange,
+        modifier = Modifier.fillMaxWidth(),
+        colors = SwitchButtonDefaults.switchButtonColors(
+            checkedContainerColor = Color(0xFF26262B),
+            checkedContentColor = Color.White,
+            checkedSecondaryContentColor = Gold,
+            checkedTrackColor = Gold,
+            uncheckedContainerColor = Color(0xFF26262B),
+            uncheckedContentColor = Color.White,
+            uncheckedSecondaryContentColor = Gold
+        ),
+        label = {
+            Text1(title, tx(w * 0.068f, Color.White, align = TextAlign.Start), maxLines = 2)
+        }
+    )
+}
+
 @Composable
 private fun SectionHeader(w: Float, text: String) {
     ListSubHeader(modifier = Modifier.fillMaxWidth()) {
@@ -183,8 +208,19 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perm++; triggerGps() }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { perm++ }
     fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    // 2.1.4: the permissions page must re-read the switches after the user comes back from the
+    // system screen, so every ON_RESUME bumps the same counter the permission launchers bump.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) perm++
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     val locOk = perm >= 0 && has(Manifest.permission.ACCESS_COARSE_LOCATION)
     val notifOk = perm >= 0 && has(Manifest.permission.POST_NOTIFICATIONS)
+    val installOk = perm >= 0 && WearUpdater.canInstall(ctx)
 
     val title = if (langTick < 0) "" else when (sub) {
         1 -> T("الزخرفة", "Pattern")
@@ -295,6 +331,28 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                             Text1(appVer, tx(w * 0.052f, Gold, align = TextAlign.Start), maxLines = 1)
                         }
                     }
+                    item {
+                        val st = WearUpdater.state
+                        M3RowButton(
+                            w,
+                            T("البحث عن التحديثات", "Check for updates"),
+                            when (st) {
+                                is WearUpdater.State.Idle -> T("اضغط للتحقق", "Tap to check")
+                                is WearUpdater.State.Checking -> T("جارٍ البحث...", "Checking...")
+                                is WearUpdater.State.UpToDate -> T("التطبيق محدّث", "Up to date")
+                                is WearUpdater.State.Available -> T("تحديث متاح v${st.version} — اضغط للتحميل", "Update v${st.version} — tap to download")
+                                is WearUpdater.State.Downloading -> T("جارٍ التحميل ${st.percent}%", "Downloading ${st.percent}%")
+                                is WearUpdater.State.Ready -> T("جاهز للتثبيت v${st.version}", "Ready to install v${st.version}")
+                                is WearUpdater.State.Failed -> T("تعذّر التحقق — حاول مجددًا", "Check failed — retry")
+                            }
+                        ) {
+                            when (st) {
+                                is WearUpdater.State.Available, is WearUpdater.State.Ready -> WearUpdater.downloadAndInstall(ctx)
+                                is WearUpdater.State.Checking, is WearUpdater.State.Downloading -> Unit
+                                else -> WearUpdater.check(ctx)
+                            }
+                        }
+                    }
                     item { Spacer(Modifier.height((w * 0.12f).dp)) }
                 }
                 7 -> {
@@ -360,6 +418,20 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                             RadioOpt(T("تنبيه إشعار بملء الشاشة", "Full-screen notification alert"), fs == 1, onClick = { fs = 1; Adhan.setFullScreen(ctx, true) })
                         ))
                     }
+                    item {
+                        var snd by remember { mutableIntStateOf(if (Adhan.soundEnabled(ctx)) 1 else 0) }
+                        M3SwitchRow(w, T("تفعيل الصوت", "Sound"), snd == 1) { want ->
+                            snd = if (want) 1 else 0
+                            Adhan.setSoundEnabled(ctx, want)
+                        }
+                    }
+                    item {
+                        var vib by remember { mutableIntStateOf(if (Adhan.vibrateEnabled(ctx)) 1 else 0) }
+                        M3SwitchRow(w, T("تفعيل الاهتزاز", "Vibration"), vib == 1) { want ->
+                            vib = if (want) 1 else 0
+                            Adhan.setVibrateEnabled(ctx, want)
+                        }
+                    }
                     item { Spacer(Modifier.height((w * 0.12f).dp)) }
                 }
                 1 -> {
@@ -413,6 +485,11 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                     item {
                         M3RowButton(w, T("الإشعارات", "Notifications"), if (notifOk) T("مسموح", "Allowed") else T("غير مسموح", "Not allowed"), {
                             if (!notifOk) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        })
+                    }
+                    item {
+                        M3RowButton(w, T("تثبيت التحديثات", "Install updates"), if (installOk) T("مسموح", "Allowed") else T("غير مسموح", "Not allowed"), {
+                            if (!installOk) WearUpdater.openUnknownSources(ctx)
                         })
                     }
                     item { Spacer(Modifier.height((w * 0.12f).dp)) }
