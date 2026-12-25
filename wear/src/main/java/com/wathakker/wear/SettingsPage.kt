@@ -344,14 +344,15 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                                 is WearUpdater.State.Downloading -> T("جارٍ التحميل ${st.percent}%", "Downloading ${st.percent}%")
                                 is WearUpdater.State.Ready -> T("جاهز للتثبيت v${st.version}", "Ready to install v${st.version}")
                                 is WearUpdater.State.Failed -> T("تعذّر التحقق — حاول مجددًا", "Check failed — retry")
+                            },
+                            onClick = {
+                                when (st) {
+                                    is WearUpdater.State.Available, is WearUpdater.State.Ready -> WearUpdater.downloadAndInstall(ctx)
+                                    is WearUpdater.State.Checking, is WearUpdater.State.Downloading -> Unit
+                                    else -> WearUpdater.check(ctx)
+                                }
                             }
-                        ) {
-                            when (st) {
-                                is WearUpdater.State.Available, is WearUpdater.State.Ready -> WearUpdater.downloadAndInstall(ctx)
-                                is WearUpdater.State.Checking, is WearUpdater.State.Downloading -> Unit
-                                else -> WearUpdater.check(ctx)
-                            }
-                        }
+                        )
                     }
                     item { Spacer(Modifier.height((w * 0.12f).dp)) }
                 }

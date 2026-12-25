@@ -243,18 +243,20 @@ object WearUpdater {
     }
 
     /** The download must be signed by the same key as the installed watch app, or the installer would reject it anyway. */
-    private fun verifyApkSignature(context: Context, apk: File): Boolean = try {
-        val pm = context.packageManager
-        val flags = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
-        val archiveInfo = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return false
-        if (archiveInfo.packageName != context.packageName) return false
-        val installedInfo = pm.getPackageInfo(context.packageName, flags)
-        val archiveSigners = signerDigests(archiveInfo)
-        val installedSigners = signerDigests(installedInfo)
-        archiveSigners.isNotEmpty() && installedSigners.isNotEmpty() && archiveSigners.intersect(installedSigners).isNotEmpty()
-    } catch (t: Throwable) {
-        android.util.Log.w("WearUpdater", "signature verification failed", t)
-        false
+    private fun verifyApkSignature(context: Context, apk: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            val flags = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            val archiveInfo = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return false
+            if (archiveInfo.packageName != context.packageName) return false
+            val installedInfo = pm.getPackageInfo(context.packageName, flags)
+            val archiveSigners = signerDigests(archiveInfo)
+            val installedSigners = signerDigests(installedInfo)
+            archiveSigners.isNotEmpty() && installedSigners.isNotEmpty() && archiveSigners.intersect(installedSigners).isNotEmpty()
+        } catch (t: Throwable) {
+            android.util.Log.w("WearUpdater", "signature verification failed", t)
+            false
+        }
     }
 
     /** Compiled once: a Regex compile per asset inspected was wasted work on the phone. */
