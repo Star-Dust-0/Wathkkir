@@ -19,15 +19,14 @@
 
 - [Overview](#-overview)
 - [Key features](#-key-features)
-- [New in 4.2.0 & Watch 2.1.0](#-new-in-420--watch-210)
-- [New in 4.1.0 & Watch 2.0.0](#-new-in-410--watch-200)
-- [New in 4.0](#-new-in-40)
-- [New in 3.8](#-new-in-38)
-- [New in 3.7](#-new-in-37)
 - [Gallery](#-gallery)
 - [Watch app](#-watch-app)
 - [Supported languages](#-supported-languages)
-- [Download](#-download)
+- [Download and install](#-download-and-install)
+- [Requirements](#-requirements)
+- [Project structure](#-project-structure)
+- [Branches and releases](#-branches-and-releases)
+- [License](#-license)
 
 ---
 
@@ -55,88 +54,6 @@ Wathkkir is an open-source Android app that brings the everyday tools a Muslim n
 | **Widgets** | live previews in the picker on Android 15+. |
 | **Onboarding and icon** | New onboarding, new icon, and the name Wathkkir (وذكّر) in every language. |
 | **Time wheels** | the selected value sits inside the selection band, and AM/PM is a plain two-item wheel with no looping. |
-
-## 🆕 New in 4.2.0 & Watch 2.1.0
-
-- **Higher efficiency in widgets & UI**: removed per-minute widget alarms in favor of prayer/midnight boundary alarms, removed `OneUIWidget` `saveLayer`/`BlurMaskFilter`, recycled bitmaps after IPC with `ComponentCallbacks2`, isolated the 1 Hz countdown leaf, added pre-packaged SQLite FTS4 city search (`cities.db`), and streamed `HisnImporter` with Room v9→10.
-- **Security & Google Play compliance**: raised phone `minSdk` to `24`, removed `USE_EXACT_ALARM` from phone, eliminated background `startActivity()` calls with API 34+ `canUseFullScreenIntent()` guards, enforced fail-closed SHA-256 + signature verification and download host allowlist in the updater, set `exported="false"` on lock widget receivers, and gated watch debug extras behind `BuildConfig.DEBUG`.
-- **Modern native Android architecture**: extracted shared `:core-prayer` JVM module, migrated all 11 locales (431 strings + 7 CLDR plurals) to Android XML resources with Per-App Language API (`locales_config.xml`), replaced dynamic `getIdentifier()` lookups with static `R.*` refs, enabled `isShrinkResources = true`, deduplicated 6 TTF fonts, adopted M3 `TimePicker`/`TimeInput`, exposed the API 31+ Material You Dynamic Color toggle, and migrated `FajrPreferences` to **Jetpack DataStore**.
-- **Watch App 2.1.0 (Wear OS)**: upgraded complications to 24h `ComplicationDataTimeline` (removing legacy alarm receivers), added multi-entry `TimelineBuilders.Timeline` to `PrayerTileService`, and migrated the Watch UI to **Wear Compose Material 3 (1.5.0)**.
-
-## 🆕 New in 4.1.0 & Watch 2.0.0
-
-### Critical Prayer Alerts & Auto-DND Fixes
-
-- **Reliable Auto-DND restoration**: fixed a scheduling bug where `KIND_DND_OFF` was cancelled and pushed to tomorrow whenever the Iqama notification fired, when Iqama gap was `0`, or when Isha crossed midnight. Also preserves the user's original DND filter across duplicate calls, commits DND state synchronously, checks policy access before clearing state, refreshes DND permission on resume in the prayer alert dialog, and restores owned DND immediately when disabling Auto-DND or tapping "Prayed".
-- **True Silent & Vibrate-Only channels**: explicitly calls `setSound(null, null)` on silent and vibrate-only notification channels so Android no longer plays the default notification sound.
-- **Full-screen prayer alerts & Fajr alarm**: registered `PrayerAlertActivity` in `AndroidManifest.xml`, eliminated double audio on Fajr alarm, honored `maxDurationMinutes`, kept screen awake on API 27+, fixed MediaPlayer leak, and cancelled the Fajr notification on dismiss.
-- **Hardened boot & exact-alarm recovery**: reschedules Hijri events and dhikr reminders on boot/date-change/exact-alarm permission changes, adds a 2s jitter buffer against duplicate triggers, and catches background coroutine errors.
-
-### Battery, Widgets & Qibla Improvements
-
-- **Major widget battery savings**: stops strict `setExactAndAllowWhileIdle` per-minute wakeups while the screen is off, replaces the 1-slot `timesCached` with a 3-day cache, caches LockWidget typefaces, caches `wallblur` fallback on Android 13+, sets `updatePeriodMillis="0"` on lock widgets, gates Samsung FaceWidget updates to Samsung devices, and fixes Lock-screen Tasbeeh tap-to-increment.
-- **Qibla compass**: pauses 50Hz sensors and frame loop on `ON_PAUSE`, fixes green alignment indicator on `TYPE_ROTATION_VECTOR` devices, cleans up partial sensor registration, and respects `AppHaptics.enabled`.
-- **Smarter GPS fix**: fixes race condition with `AtomicBoolean`, aborts immediately if no provider registers, and avoids prematurely cancelling GPS on a coarse network fix.
-
-### Native Android, Predictive Back & UX
-
-- **Predictive Back Animations**: added interactive `PredictiveBackHandler` to `OneUIDrawer` and `Onboarding`, and preserved native predictive back-to-home when editing existing widgets in `WidgetConfigActivity`.
-- **Live language & UI polish**: bottom tabs, drawer items, and widget config options now update immediately on language change; fixed `TasbeehScreen` back button & accessibility, `PrayerTrackerScreen` future-prayers-of-today marking, `OneUIMenuItem` icons & destructive styling, navigation bar contrast, `OneUIBottomBar` blur downsampling, and `isShrinkResources = true` for smaller release APKs.
-
-### Watch App 2.0.0 (Wear OS)
-
-- **Full prayer calculation sync**: the watch now syncs calculation method, Asr juristic choice, high-latitude rule, per-prayer minute adjustments, and Hijri offset from the phone, with a forced manual "Sync now" and automatic Tile refresh.
-- **Watch battery optimizations**: removed 5-minute complication polling (`UPDATE_PERIOD_SECONDS = 0`) in favor of exact boundary alarms (including `NextTimeComplication`), optimized `PrayerTileService` freshness for Wear OS 4+ `DynamicInstant`, fixed cold-wake Adhan notification locale, and eliminated double vibration.
-
-## 🆕 New in 4.0
-
-### New
-
-- **Iqama gap for each prayer**: set the time between the adhan and the iqama for each prayer separately, from Settings → Location and times → Iqama gap, 0 to 60 minutes. Zero means no iqama for that prayer. Sunrise has no iqama, and Friday Dhuhr stays without one.
-- **App permissions page**: one page listing every permission the app asks for, with its state and a short explanation, opened from Settings.
-
-### Improvements
-
-- **A clearer prayer alert sheet**: the bell now sits beside the prayer name in the sheet header, the first row reads "Adhan sound notification", and the tone button lines up with the switches.
-- **"Location and times" header** in Settings instead of "Location".
-- **Bottom spacing**: a wider bottom inset and a reserved navigation slot, so the last item no longer touches the edge.
-- **Selection mark in the adhan sound list**: the check mark for the chosen sound is green; every other selection in the app is unchanged.
-
-### Fixes
-
-- **Pre-adhan reminder**: it could fail to arrive. The cause is fixed; it now arrives on the same day and on later days after rescheduling.
-- **"Choose country and city"**: the row now opens the city list as it should.
-- **"Auto silent during prayer"**: now works after fixing the access permission, explains the reason before asking, and is requested on first launch.
-
-### Watch app 1.3.0
-
-- **Iqama gap follows the phone**: the watch countdown now uses the same per-prayer iqama gap set in the phone app; the values arrive with the location sync over the Data Layer.
-- **Safe defaults**: when the values are not there yet (an older phone or a first sync), the watch keeps working with 25/20/20/10/20 instead of losing the countdown.
-
-## 🆕 New in 3.8
-
-### New features
-
-- **In-app updates**: an "Update available" card appears on the home screen and in Settings. One tap downloads the update and opens the install screen. The check runs once a day and can be turned off in Settings.
-- **Worldwide cities database**: more than 70,000 cities available in search.
-
-### Fixes
-
-- **Prayer highlight during iqama**: the current prayer stays highlighted until the iqama ends.
-- **"Prayer done" button**: now records the correct prayer in the prayer tracker.
-- **Settings consistency**: uniform dividers, and selector buttons keep one size when pressed or selected.
-
-## 🆕 New in 3.7
-
-- **A second adhkar book**: the complete Nawawi Adhkar alongside Hisn al-Muslim, with search and favorites.
-- **Custom tasbeeh target**: choose the count you want to reach, from 1 to 10000.
-- **Six bundled adhan sounds**: Makkah, Madinah (the default), Egyptian, Al-Quds, Rashid Al-Afasy, and Al-Qatami, each with a play preview, a "Takbir only" option per sound, and the option to add your own sound from your device.
-- **One alert mode with three states**: sound with vibration, vibration only, or a silent notification, and your existing settings move over automatically. Alerts arrive precisely on time and are automatically rescheduled after the device reboots. Each prayer has its own settings sheet via a long-press on its bell: timing, iqama reminder, and automatic DND. If the Do-Not-Disturb policy permission is missing, the app routes you to the system permission screen.
-- **An independent sound per prayer**: follow the chosen adhan, pick a tone from your device files, or get a soundless notification.
-- **Prayer tracker**: log what you prayed each day, browse earlier days, and open the month grid from the calendar icon to jump to any day.
-- **A "Prayer done" action** on the adhan and iqama notifications logs the prayer in the tracker right away.
-- **A "Did you pray?" card** on the home screen asks after a prayer's time starts, with a switch in Settings.
-- **The bottom tab now reads "Adhkar"** instead of "Hisn al-Muslim", and there is a new line on the About page.
 
 ## 📸 Gallery
 
@@ -171,9 +88,38 @@ The watch app is a separate download and runs on Wear OS 3 and newer. Its featur
 
 العربية · English · Français · Deutsch · Español · Italiano · Türkçe · اردو · Indonesia · Русский · Português
 
-## 📥 Download
+## 📥 Download and install
 
 - [Releases page](https://github.com/Star-Dust-0/Wathkkir/releases) for phone and watch APKs.
+
+## ✅ Requirements
+
+- Android 7.0 or newer for the phone, and Wear OS 3 or newer for the watch.
+- Location permission, or a city you pick by hand, for the prayer times.
+- Notification and exact-alarm permission for the adhan and iqama alerts.
+
+## 🧩 Project structure
+
+```
+Wathkkir/
+├── app/                    the phone app (Android)
+├── core-prayer/            the prayer-time maths shared by the phone and the watch
+├── docs/
+│   ├── icon.png            the app icon used by this README
+│   └── screenshots/        the screenshots above
+├── gradle/                 version catalog and wrapper
+├── tools/readme/           the gallery capture scripts
+├── build.gradle.kts        root build file
+└── settings.gradle.kts     module list
+```
+
+## 🌿 Branches and releases
+
+`main` is the only branch, and every change lands on it. Releases are cut from `main` and published on the [releases page](https://github.com/Star-Dust-0/Wathkkir/releases) for the phone and the watch, and the notes for each one live in `CHANGELOG.md` and the release description, not in this file.
+
+## 📜 License
+
+MIT. See the `LICENSE` file in the repository.
 
 ---
 
