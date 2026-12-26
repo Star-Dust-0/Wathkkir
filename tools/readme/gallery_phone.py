@@ -19,7 +19,7 @@ def dismiss_dialogs():
     """Clear ANR (Pixel Launcher isn't responding), system prompts and the app's own extra-permissions sheet."""
     for _ in range(6):
         x = dump()
-        if 'الإذن بالإشعارات' in x or 'Notification permission' in x:
+        if ('الإذن ب' in x and ('السماح' in x or 'Allow' in x)) or 'Notification permission' in x:
             # The app raises its own notification-consent sheet over the main
             # screen on first run; allow it so the capture shows the app.
             tapped = False
