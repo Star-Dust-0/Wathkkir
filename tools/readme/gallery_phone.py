@@ -100,6 +100,121 @@ def tap(text, exact=False, settle=1.2, last=False):
             target = t2 if t2 is not None and t2.get('clickable') == 'true' else n
             x, y = center(target.get('bounds'))
             if y > 60:
+Captures every screen with a hierarchy dump so failures are diagnosable.
+Runs only inside an isolated CI emulator; no network disclosure or real-device changes.
+"""
+import subprocess, time, pathlib, re, xml.etree.ElementTree as ET
+
+out = pathlib.Path('evidence'); out.mkdir(exist_ok=True)
+PKG = 'com.wathakker.app'
+
+def adb(*a, t=60):
+    r = subprocess.run(['adb', *a], capture_output=True, timeout=t)
+    return (r.stdout + r.stderr).decode(errors='replace')
+
+def dump():
+    adb('shell', 'uiautomator', 'dump', '/sdcard/_ui.xml')
+    return adb('shell', 'cat', '/sdcard/_ui.xml')
+
+def dismiss_dialogs():
+    """Clear ANR (Pixel Launcher isn't responding), system prompts and the app's own extra-permissions sheet."""
+    for _ in range(4):
+        x = dump()
+        if 'أذونات إضافية' in x or 'Additional permissions' in x or 'صلاحيات إضافية' in x:
+            handled = False
+            for label in ['متابعة', 'حسنًا', 'حسناً', 'سماح', 'إغلاق', 'لاحقًا', 'تخطي', 'Continue', 'OK', 'Allow', 'Close', 'Skip']:
+                if label in x:
+                    _tap_in(x, label); time.sleep(2); handled = True
+                    break
+            if not handled:
+                adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+            continue
+        if "isn" in x and 'responding' in x:
+            for label in ['Wait', 'انتظار', 'Close app', 'إغلاق التطبيق']:
+                if label in x:
+                    _tap_in(x, label)
+                    time.sleep(2)
+                    adb('shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher')
+                    break
+            continue
+        if "Don't allow" in x or 'عدم السماح' in x:
+            for label in ['Allow all the time', 'While using the app', 'Allow only while using the app', 'Allow', 'ALLOW', 'السماح', 'السماح دائمًا']:
+                if label in x:
+                    _tap_in(x, label)
+                    time.sleep(2)
+                    break
+            continue
+        break
+
+def _tap_in(x, label):
+    try:
+        root = ET.fromstring(x)
+    except Exception:
+        return
+    ns = list(root.iter('node'))
+    parents = {c: p for p in ns for c in p}
+    for n in ns:
+        if n.get('text', '') != label and n.get('content-desc', '') != label:
+            continue
+        t2 = n
+        while t2 is not None and t2.get('clickable') != 'true' and t2 in parents:
+            t2 = parents[t2]
+        target = t2 if t2 is not None else n
+        cx, cy = center(target.get('bounds'))
+        adb('shell', 'input', 'tap', str(cx), str(cy))
+        return
+
+def foreground(tries=3):
+    """Make sure the app itself owns the screen before a capture: no launcher, no system dialog."""
+    for _ in range(tries):
+        x = dump()
+        if in_app(x):
+            return True
+        print('not in app, bringing it back', flush=True)
+        adb('shell', 'am', 'start', '-W', '-n', PKG + '/com.example.MainActivity')
+        time.sleep(5)
+        dismiss_dialogs()
+    return in_app(dump())
+
+def shot(n):
+    dismiss_dialogs()
+    if not foreground():
+        print('WARNING: capture is not the app:', n, flush=True)
+    (out/(n+'.xml')).write_text(dump())
+    (out/(n+'.png')).write_bytes(subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'], timeout=30))
+    print('shot', n, flush=True)
+
+def nodes():
+    try:
+        return list(ET.fromstring(dump()).iter('node'))
+    except Exception:
+        return []
+
+def center(b):
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', b))
+    return (x1+x2)//2, (y1+y2)//2
+
+def tap_xy(x, y, settle=1.2):
+    adb('shell', 'input', 'tap', str(x), str(y)); time.sleep(settle)
+
+def tap(text, exact=False, settle=1.2, last=False):
+    """Tap the visible node whose text or content-desc matches, climbing to the clickable parent.
+    last=True taps the last match in the hierarchy (topmost when a sheet duplicates labels)."""
+    for _ in range(3):
+        dismiss_dialogs()
+        ns = nodes()
+        parents = {c: p for p in ns for c in p}
+        for n in (reversed(ns) if last else ns):
+            t, d = n.get('text', ''), n.get('content-desc', '')
+            ok = (t == text or d == text) if exact else (text in t or text in d)
+            if not ok or n.get('enabled', 'true') != 'true':
+                continue
+            t2 = n
+            while t2 is not None and t2.get('clickable') != 'true' and t2 in parents:
+                t2 = parents[t2]
+            target = t2 if t2 is not None and t2.get('clickable') == 'true' else n
+            x, y = center(target.get('bounds'))
+            if y > 60:
                 tap_xy(x, y, settle)
                 return True
         time.sleep(1)
@@ -195,6 +310,14 @@ launch(5)
 shot('02-calculation')
 set_prefs({'app_prefs': APP.replace('</map>', '<int name="onb_page" value="5"/></map>')})
 launch(5)
+dismiss_dialogs()
+if not in_app(dump()):
+    relaunch()
+    dismiss_dialogs()
+if visible('الإذن بالإشعارات') or visible('Notification permission'):
+    tap('السماح', exact=True)
+    time.sleep(2)
+    dismiss_dialogs()
 shot('03-alerts')
 
 # ---- Phase 2: main app ----
