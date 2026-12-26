@@ -16,9 +16,18 @@ def dump():
     return adb('shell', 'cat', '/sdcard/_ui.xml')
 
 def dismiss_dialogs():
-    """Clear ANR (Pixel Launcher isn't responding) and system permission prompts."""
-    for _ in range(3):
+    """Clear ANR (Pixel Launcher isn't responding), system prompts and the app's own extra-permissions sheet."""
+    for _ in range(4):
         x = dump()
+        if 'أذونات إضافية' in x or 'Additional permissions' in x or 'صلاحيات إضافية' in x:
+            handled = False
+            for label in ['متابعة', 'حسنًا', 'حسناً', 'سماح', 'إغلاق', 'لاحقًا', 'تخطي', 'Continue', 'OK', 'Allow', 'Close', 'Skip']:
+                if label in x:
+                    _tap_in(x, label); time.sleep(2); handled = True
+                    break
+            if not handled:
+                adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+            continue
         if "isn" in x and 'responding' in x:
             for label in ['Wait', 'انتظار', 'Close app', 'إغلاق التطبيق']:
                 if label in x:
@@ -189,6 +198,13 @@ launch(5)
 shot('03-alerts')
 
 # ---- Phase 2: main app ----
+# The home screen raises an "additional permissions" sheet when an alarm/DND
+# permission is missing; grant them before the main-app phase so the shots are clean.
+for op in ['SCHEDULE_EXACT_ALARM', 'ACCESS_NOTIFICATION_POLICY']:
+    adb('shell', 'appops', 'set', PKG, op, 'allow')
+for p in ['POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM']:
+    adb('shell', 'pm', 'grant', PKG, 'android.permission.' + p)
+
 main_prefs = APP.replace('</map>',
     '<boolean name="onboarding_done" value="true"/><boolean name="perm_flow_done" value="true"/>'
     '<string name="theme_mode">dark</string></map>')
