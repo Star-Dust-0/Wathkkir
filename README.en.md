@@ -104,11 +104,17 @@ The watch app is a separate download and runs on Wear OS 3 and newer. Its featur
 Wathkkir/
 ├── app/                    the phone app (Android)
 ├── core-prayer/            the prayer-time maths shared by the phone and the watch
+├── wear/                   the watch app (Wear OS)
+├── tilehost/               the watch tile and its host
+├── widgethost/             the home screen widget
+├── uiprobe/                the watch UI probe
 ├── docs/
 │   ├── icon.png            the app icon used by this README
-│   └── screenshots/        the screenshots above
-├── gradle/                 version catalog and wrapper
+│   ├── screenshots/        the screenshots above
+│   └── RELEASE.md          the release steps
+├── screenshots/            raw captures from the capture scripts
 ├── tools/readme/           the gallery capture scripts
+├── gradle/                 version catalog and wrapper
 ├── build.gradle.kts        root build file
 └── settings.gradle.kts     module list
 ```
