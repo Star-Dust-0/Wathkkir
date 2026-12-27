@@ -19,6 +19,9 @@ object BootRecovery {
         val app = context.applicationContext
         AppScopes.io.launch {
             try {
+                try { com.example.fajr.data.FajrPreferences(app).awaitLoaded() } catch (t: Throwable) {
+                    Log.w(TAG, "preferences hydration failed", t)
+                }
                 try { PrayerAlertScheduler.scheduleAll(app) } catch (t: Throwable) {
                     Log.w(TAG, "prayer alerts reschedule failed", t)
                 }

@@ -24,14 +24,15 @@ class AlarmReceiver : BroadcastReceiver() {
         val content = intent.getStringExtra("DHIKR_CONTENT") ?: ""
         val nm = context.getSystemService(NotificationManager::class.java)
         createNotificationChannel(context)
+        val notifId = 10_000 + id
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val launch = Intent(context, MainActivity::class.java).setFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         )
-            .putExtra("DHIKR_ID",id).putExtra("NOTIFICATION_ID",id)
+            .putExtra("DHIKR_ID",id).putExtra("NOTIFICATION_ID",notifId)
         fun action(name: String, code: Int) = PendingIntent.getBroadcast(context,code,
             Intent(context,NotificationActionReceiver::class.java).setAction(name).putExtra("DHIKR_ID",id)
-                .putExtra("DHIKR_TITLE",title).putExtra("DHIKR_CONTENT",content).putExtra("NOTIFICATION_ID",id),flags)
+                .putExtra("DHIKR_TITLE",title).putExtra("DHIKR_CONTENT",content).putExtra("NOTIFICATION_ID",notifId),flags)
         val rtlContent = L10n.rtl(content)
         val notification = NotificationCompat.Builder(context,NotifPrefs.channelId(context,"dhikr_channel"))
             .setContentTitle(L10n.rtl(title)).setContentText(rtlContent).setSmallIcon(R.drawable.ic_stat_prayer)
@@ -39,7 +40,7 @@ class AlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(context,id*10+1,launch,flags))
             .addAction(0,L10n.rtl(L10n.t(S.NotifReadDone)),action(NotificationActionReceiver.ACTION_MARK_AS_READ,id*10+2))
             .addAction(0,L10n.rtl(L10n.t(S.NotifRemindLater)),action(NotificationActionReceiver.ACTION_SNOOZE,id*10+3)).build()
-        try { nm?.notify(id,notification) } catch (t: Throwable) { android.util.Log.w("AlarmReceiver", "notify failed", t) }
+        try { nm?.notify(notifId,notification) } catch (t: Throwable) { android.util.Log.w("AlarmReceiver", "notify failed", t) }
         if (!intent.getBooleanExtra("IS_SNOOZE",false)) {
             val pending = goAsync()
             AppScopes.io.launch {

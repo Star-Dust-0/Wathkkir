@@ -262,9 +262,10 @@ class LocationManagerHelper(private val context: Context) {
             val cancel = CancellationSignal()
             val handler = mainHandler
             val done = AtomicBoolean(false)
+            var timeoutRunnable: Runnable? = null
             fun finish(loc: Location?) {
                 if (!done.compareAndSet(false, true)) return
-                handler.removeCallbacksAndMessages(null)
+                timeoutRunnable?.let { handler.removeCallbacks(it) }
                 if (cont.isActive) cont.resumeWith(Result.success(loc))
             }
             try {
@@ -273,12 +274,14 @@ class LocationManagerHelper(private val context: Context) {
                     cancel,
                     ContextCompat.getMainExecutor(context)
                 ) { location -> finish(location) }
-                handler.postDelayed({
+                val timeout = Runnable {
                     cancel.cancel()
                     finish(null)
-                }, timeoutMs)
+                }
+                timeoutRunnable = timeout
+                handler.postDelayed(timeout, timeoutMs)
                 cont.invokeOnCancellation {
-                    handler.removeCallbacksAndMessages(null)
+                    timeoutRunnable?.let { handler.removeCallbacks(it) }
                     cancel.cancel()
                 }
             } catch (e: SecurityException) {
@@ -296,9 +299,10 @@ class LocationManagerHelper(private val context: Context) {
             val done = AtomicBoolean(false)
             var listener: android.location.LocationListener? = null
             var bestFallback: Location? = null
+            var timeoutRunnable: Runnable? = null
             fun finish(loc: Location?) {
                 if (!done.compareAndSet(false, true)) return
-                handler.removeCallbacksAndMessages(null)
+                timeoutRunnable?.let { handler.removeCallbacks(it) }
                 listener?.let { l -> try { lm.removeUpdates(l) } catch (t: Throwable) { Log.w("LocationHelper", "removeUpdates failed", t) } }
                 if (cont.isActive) cont.resumeWith(Result.success(loc))
             }
@@ -337,10 +341,12 @@ class LocationManagerHelper(private val context: Context) {
                 return@suspendCancellableCoroutine
             }
             val remaining = (deadlineElapsedMs - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-            handler.postDelayed({
+            val timeout = Runnable {
                 Log.w("LocationHelper", "fix timed out after ${FIX_TIMEOUT_MS}ms total; providers=$providers")
                 finish(bestFallback)
-            }, remaining)
+            }
+            timeoutRunnable = timeout
+            handler.postDelayed(timeout, remaining)
             cont.invokeOnCancellation { finish(null) }
         }
 

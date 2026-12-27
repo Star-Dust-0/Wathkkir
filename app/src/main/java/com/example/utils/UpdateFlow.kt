@@ -65,6 +65,12 @@ object UpdateFlow {
     @Volatile private var cancelled = false
     @Volatile private var running = false
 
+    private fun postUi(block: () -> Unit) {
+        val looper = try { android.os.Looper.getMainLooper() } catch (_: Throwable) { null }
+        if (looper == null || android.os.Looper.myLooper() === looper) block()
+        else android.os.Handler(looper).post(block)
+    }
+
     private fun dir(c: Context) = File(c.applicationContext.cacheDir, "updates").apply { mkdirs() }
     internal fun fileFor(c: Context, version: String) = File(dir(c), "Wathkkir-phone-$version.apk")
 
@@ -77,7 +83,9 @@ object UpdateFlow {
                 if (v == null || !UpdateChecker.newer(v, cur)) f.delete()
             }
             val a = UpdateChecker.asset
-            if (a != null && fileFor(c, a.version).exists() && state !is State.Downloading) state = State.Ready(a.version)
+            if (a != null && fileFor(c, a.version).exists()) {
+                postUi { if (state !is State.Downloading) state = State.Ready(a.version) }
+            }
         } catch (t: Throwable) { android.util.Log.w("UpdateFlow", "init failed", t) }
     }
 
@@ -87,15 +95,17 @@ object UpdateFlow {
         val a = UpdateChecker.asset
         val s = state
         if (s is State.Ready && a != null) { installer.install(app, fileFor(app, a.version)); return }
-        if (a == null || running || !UpdateChecker.allowed) { if (a == null) state = State.Failed; return }
+        if (a == null || running || !UpdateChecker.allowed) { if (a == null) postUi { state = State.Failed }; return }
         if (a.sha256.isNullOrBlank()) {
             android.util.Log.w("UpdateFlow", "refusing update without sha256 digest")
-            state = State.Failed
+            postUi { state = State.Failed }
             return
         }
         running = true; cancelled = false
-        state = State.Downloading(0, 0, a.size)
-        progressScreen = true
+        postUi {
+            state = State.Downloading(0, 0, a.size)
+            progressScreen = true
+        }
         thread(name = "update-download", isDaemon = true) {
             val part = File(dir(app), "Wathkkir-phone-${a.version}.apk.part")
             val out = fileFor(app, a.version)
@@ -121,7 +131,11 @@ object UpdateFlow {
                             if (n < 0) break
                             os.write(buf, 0, n); md.update(buf, 0, n); done += n
                             val pct = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else 0
-                            if (pct != lastPct) { lastPct = pct; state = State.Downloading(pct, done, total) }
+                            if (pct != lastPct) {
+                                lastPct = pct
+                                val doneSnap = done
+                                postUi { if (!cancelled) state = State.Downloading(pct, doneSnap, total) }
+                            }
                         }
                     }
                 }
@@ -131,15 +145,22 @@ object UpdateFlow {
                 if (!verifyApkSignature(app, part)) throw SecurityException("APK signature mismatch")
                 if (out.exists()) out.delete()
                 if (!part.renameTo(out)) throw IllegalStateException("could not store the file")
-                state = State.Ready(a.version)
-                progressScreen = false
-                installer.install(app, out)
+                postUi {
+                    state = State.Ready(a.version)
+                    progressScreen = false
+                    installer.install(app, out)
+                }
             } catch (e: InterruptedException) {
-                part.delete(); state = State.Idle; progressScreen = false
+                part.delete()
+                postUi { state = State.Idle; progressScreen = false }
             } catch (t: Throwable) {
-                part.delete(); progressScreen = false
-                if (cancelled) state = State.Idle
-                else { android.util.Log.w("UpdateFlow", "download failed", t); state = State.Failed }
+                part.delete()
+                val wasCancelled = cancelled
+                if (!wasCancelled) android.util.Log.w("UpdateFlow", "download failed", t)
+                postUi {
+                    progressScreen = false
+                    state = if (wasCancelled) State.Idle else State.Failed
+                }
             } finally {
                 try { conn?.disconnect() } catch (_: Throwable) {}
                 current = null; running = false
@@ -189,7 +210,7 @@ object UpdateFlow {
     /** Stops the download at once, even while it waits on a slow connection, and returns to the available card. */
     fun cancel() {
         cancelled = true
-        state = State.Idle
+        postUi { state = State.Idle; progressScreen = false }
         val k = current
         if (k != null) thread(name = "update-cancel", isDaemon = true) { try { k.disconnect() } catch (_: Throwable) {} }
     }

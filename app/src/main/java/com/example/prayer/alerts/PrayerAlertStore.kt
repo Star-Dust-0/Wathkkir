@@ -208,6 +208,9 @@ object PrayerAlertStore {
         val prefs = p(context)
         if (prefs.getBoolean("migrated_v1", false)) return
         val legacy = FajrPreferences(context)
+        // If called on the main thread before DataStore has hydrated, defer migration rather than
+        // reading default false and permanently marking migrated_v1 = true.
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper() && !legacy.isHydrated) return
         if (legacy.isAlarmEnabled) {
             prefs.edit()
                 .putBoolean("enabled_0", true)
@@ -215,6 +218,6 @@ object PrayerAlertStore {
             // Silence the legacy scheduler path so only the new bell fires.
             legacy.isAlarmEnabled = false
         }
-        prefs.edit().putBoolean("migrated_v1", true).apply()
+        if (legacy.isHydrated) prefs.edit().putBoolean("migrated_v1", true).apply()
     }
 }

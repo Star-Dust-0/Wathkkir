@@ -84,7 +84,9 @@ open class LockWidgets : AppWidgetProvider() {
                     return@execute
                 }
                 if (Intent.ACTION_BOOT_COMPLETED == actionStr || Intent.ACTION_TIME_CHANGED == actionStr || Intent.ACTION_TIMEZONE_CHANGED == actionStr || Intent.ACTION_DATE_CHANGED == actionStr || Intent.ACTION_MY_PACKAGE_REPLACED == actionStr) {
+                    resetScheduleDedup()
                     updateAll(app)
+                    schedule(app)
                     try { com.example.widget.WidgetUpdater.updateAll(app) } catch (t: Throwable) { android.util.Log.w("WathakkerLock", "home widget updater failed", t) }
                     return@execute
                 }
@@ -193,6 +195,11 @@ open class LockWidgets : AppWidgetProvider() {
         private fun locale(c: Context): Locale = Locale(lang(c))
         private fun pulse(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700001, Intent(c, LockWidgets::class.java).setAction(action(c, "TICK")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private fun boundaryPi(c: Context): PendingIntent = PendingIntent.getBroadcast(c, 700002, Intent(c, LockWidgets::class.java).setAction(action(c, "BOUNDARY")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        private fun cancelExisting(c: Context, a: AlarmManager, code: Int, suffix: String) {
+            val existing = PendingIntent.getBroadcast(c, code, Intent(c, LockWidgets::class.java).setAction(action(c, suffix)), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+            if (existing != null) { a.cancel(existing); existing.cancel() }
+        }
+        private fun resetScheduleDedup() { lastPulseAt = -1L; lastBoundaryAt = -1L; lastInteractive = null; lastPulseOn = false }
         private fun anyOf(c: Context, types: Array<Class<*>>, homeKinds: Array<String>): Boolean {
             val m = AppWidgetManager.getInstance(c)
             for (t in types) if (m.getAppWidgetIds(ComponentName(c, t)).isNotEmpty()) return true
@@ -212,11 +219,12 @@ open class LockWidgets : AppWidgetProvider() {
                 // 4.2.5: the dedup signature is dropped with the widgets. Removing the last widget and
                 // adding one back inside the same minute used to look like "already armed" and skipped
                 // re-arming the alarms entirely.
-                lastPulseAt = -1L; lastBoundaryAt = -1L; lastInteractive = null; lastPulseOn = false
-                a.cancel(pulse(c))
-                a.cancel(boundaryPi(c))
+                resetScheduleDedup()
+                cancelExisting(c, a, 700001, "TICK")
+                cancelExisting(c, a, 700002, "BOUNDARY")
                 return
             }
+            IqamaMinutes.load(c)
             watchLanguage(c)
             watchScreenState(c)
             val now = System.currentTimeMillis()
@@ -246,8 +254,10 @@ open class LockWidgets : AppWidgetProvider() {
             // 4.2.5: schedule() is called on every tick and every widget update. Re-arming an alarm
             // that is already armed for the same minute and boundary is pure binder traffic, so an
             // unchanged (pulseAt, boundaryAt, interactive, pulseOn) signature returns here.
+            // 4.2.6: static-only widgets (pulseOn == false) still need an inexact boundary when
+            // exact alarms are not granted, otherwise dates/schedules never roll over at midnight.
             val armed = if (pulseOn) minute else 0L
-            val armedBoundary = if (canExact && target > 0) target else 0L
+            val armedBoundary = if (target > 0 && (canExact || !pulseOn)) target else 0L
             if (armed == lastPulseAt && armedBoundary == lastBoundaryAt && interactive == lastInteractive && pulseOn == lastPulseOn) return
             lastPulseAt = armed; lastBoundaryAt = armedBoundary; lastInteractive = interactive; lastPulseOn = pulseOn
             if (pulseOn) {
@@ -268,14 +278,18 @@ open class LockWidgets : AppWidgetProvider() {
                     a.setWindow(AlarmManager.RTC, minute, 10_000L, pulse(c))
                 }
             } else {
-                a.cancel(pulse(c))
+                cancelExisting(c, a, 700001, "TICK")
             }
-            // 4.2.5: the boundary alarm is only armed when exact alarms are allowed. Without the grant
-            // it fell back to an inexact wakeup that Doze could push by minutes; the minute pulse
-            // already detects the boundary and does the full pass.
             if (armedBoundary > 0) {
-                try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) }
-                catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) }
+                if (canExact) {
+                    try { a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) }
+                    catch (e: SecurityException) { boundExact = false; a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c)) }
+                } else {
+                    boundExact = false
+                    a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target, boundaryPi(c))
+                }
+            } else {
+                cancelExisting(c, a, 700002, "BOUNDARY")
             }
             android.util.Log.i("WathakkerLock", "arm next=$minute target=$target pulseOn=$pulseOn interactive=$interactive canExact=$canExact pulseExact=$pulseExact boundExact=$boundExact")
         }

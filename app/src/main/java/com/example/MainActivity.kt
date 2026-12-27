@@ -33,6 +33,8 @@ class MainActivity : AppCompatActivity() {
         // 4.2.5: the watch sync talks to Play Services and refreshing the channels is a binder call
         // per channel. Both used to run on the main thread on every resume, before the first frame.
         lifecycleScope.launch(Dispatchers.IO) {
+            try { FajrPreferences(this@MainActivity).awaitLoaded() }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "prefs hydrate failed", t) }
             try { com.example.utils.WearSync.push(this@MainActivity) }
             catch (t: Throwable) { android.util.Log.w("MainActivity", "wear sync failed", t) }
             try { com.example.utils.NotifPrefs.refreshChannels(this@MainActivity) }
@@ -64,10 +66,13 @@ class MainActivity : AppCompatActivity() {
             catch (t: Throwable) { android.util.Log.w("MainActivity", "update check failed", t) }
         }
         FajrPreferences.preload(this)
-        lifecycleScope.launch {
-            FajrPreferences(this@MainActivity).awaitLoaded()
-            WidgetUpdater.updateAll(this@MainActivity)
-            com.example.prayer.alerts.PrayerAlertScheduler.scheduleAll(this@MainActivity)
+        lifecycleScope.launch(Dispatchers.IO) {
+            try { FajrPreferences(this@MainActivity).awaitLoaded() }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "startup prefs load failed", t) }
+            try { WidgetUpdater.updateAll(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "startup widget update failed", t) }
+            try { com.example.prayer.alerts.PrayerAlertScheduler.scheduleAll(this@MainActivity) }
+            catch (t: Throwable) { android.util.Log.w("MainActivity", "startup alert schedule failed", t) }
         }
         handleIntent(intent)
         enableEdgeToEdge()

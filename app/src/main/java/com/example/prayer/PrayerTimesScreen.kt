@@ -1,6 +1,7 @@
 package com.example.prayer
 
 import android.content.Context
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.background
 import com.example.utils.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,19 +117,20 @@ fun PrayerTimesScreen(onQibla: (() -> Unit)? = null, onMenu: (() -> Unit)? = nul
     var showCitySearch by remember { mutableStateOf(false) }
     var alertDialogPrayer by remember { mutableStateOf<Int?>(null) }
     var bellTick by remember { mutableIntStateOf(0) }
-    // 1 Hz tick for the countdown only. The state object is passed down and read inside the
-    // overview card, so only that card recomposes every second - not the whole screen.
+    // 1 Hz tick for the countdown only. Scoped to RESUMED so backgrounding stops all 1s wakeups.
     val nowState = remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowState.longValue = System.currentTimeMillis()
-            delay(1000L)
-        }
-    }
     // Real refresh when returning from Settings / Location & calculation (city, method,
     // offsets, optional rows, bells) instead of relying on the per-second recomposition.
     var resumeTick by remember { mutableIntStateOf(0) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                nowState.longValue = System.currentTimeMillis()
+                delay(1000L)
+            }
+        }
+    }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick++

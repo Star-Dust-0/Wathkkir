@@ -92,7 +92,7 @@ abstract class AppDatabase : RoomDatabase() {
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
-                            seedScope.launch { seedDefaults(instance) }
+                            seedScope.launch { seedDefaults(app, instance) }
                         }
                     })
                     .build()
@@ -102,7 +102,7 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** First-run content: a few starter duas and the default tags. */
-        private suspend fun seedDefaults(db: AppDatabase) {
+        private suspend fun seedDefaults(app: Context, db: AppDatabase) {
             try {
                 val dhikrDao = db.dhikrDao()
                 val starters = listOf(
@@ -113,6 +113,12 @@ abstract class AppDatabase : RoomDatabase() {
                     starter("الإعانة على الذكر", "اللهم أعني على ذكرك وشكرك وحسن عبادتك", "20:00")
                 )
                 dhikrDao.insertAll(starters)
+                try {
+                    val scheduler = com.example.alarm.AlarmScheduler(app)
+                    dhikrDao.getEnabledDhikrSync().forEach { scheduler.schedule(it) }
+                } catch (t: Throwable) {
+                    android.util.Log.w("AppDatabase", "scheduling starter dhikrs failed", t)
+                }
                 val tagDao = db.tagDao()
                 listOf(
                     Tag(0L, "أذكار الصباح", "#008080"),

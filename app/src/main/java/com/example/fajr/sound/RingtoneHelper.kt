@@ -97,13 +97,12 @@ class RingtoneHelper(private val context: Context) {
                         .setAcceptsDelayedFocusGain(false)
                         .setOnAudioFocusChangeListener { }
                         .build()
-                    am.requestAudioFocus(req)
-                    req
+                    if (am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) req else null
                 } else {
                     val listener = AudioManager.OnAudioFocusChangeListener { }
                     @Suppress("DEPRECATION")
-                    am.requestAudioFocus(listener, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
-                    listener
+                    val res = am.requestAudioFocus(listener, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                    if (res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) listener else null
                 }
             } catch (t: Throwable) {
                 android.util.Log.w("RingtoneHelper", "audio focus request failed", t)

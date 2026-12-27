@@ -1,5 +1,33 @@
 # Changelog — سجل التغييرات
 
+## [Phone 4.2.6 / Watch 2.1.5] — 2026-12-27 (Reliability, Alerts & Wear Complication Fix)
+
+### ما الجديد في الإصدار 4.2.6 (الهاتف) و 2.1.5 (الساعة)
+
+**تطبيق الساعة (Wear OS 2.1.5) — إصلاح تعليق الإضافات (Complications) واستقرار المزامنة**
+- **إصلاح تعليق الإضافة عند «الفجر 00:00»**: اعتماد نظام هجين يجمع بين جدول `ComplicationDataTimeline` متعدد الفترات ومنبّه حدود خفيف (`ComplicationBoundaryReceiver`) يُضبط بعد ثانيتين من أقرب انتقال للصلاة أو الإقامة أو منتصف الليل — فقط أثناء تفعيل الإضافات — مع إعادة استخدام `PendingIntent` واحد، وإلغاء حسابات الفلك للإضافات النصية (التاريخ الهجري والميلادي)، وإزالة كتلة مكررة ميتة، وخفض فترة الأمان إلى ساعة واحدة (`3600` ثانية)، وتشغيل `onComplicationRequest` خارج الخيط الرئيسي.
+- **موثوقية الأذان والمنطقة الزمنية والقبلة**: إضافة قناة صوتية احتياطية لأذان الساعة على Android 14+ عند رفض إذن ملء الشاشة، ومعالجة أحداث تغيير التاريخ واللغة والمنطقة الزمنية (`ACTION_DATE_CHANGED`/`ACTION_LOCALE_CHANGED`)، وإصلاح `SimpleDateFormat` وكاش التواريخ عند تغير المنطقة الزمنية، ودعم انتقال اليوم الثالث في أيام التوقيت الصيفي (23 ساعة) وإقامة العشاء المتأخرة العابرة لمنتصف الليل، وتصحيح انحراف البوصلة المغناطيسي (`GeomagneticField`)، واختيار أحدث عنصر مزامنة من الهاتف حسب الطابع الزمني، وإصلاح تحديث `WearUpdater` على الخيط الرئيسي.
+
+**تطبيق الهاتف (4.2.6) — استقرار التنبيهات والبطارية والأداء**
+- **إصلاح تنبيهات الصلوات والفجر (لا صوت مزدوج ولا منبّه صامت)**: فصل قناة التنبيه بملء الشاشة (`ALERT_CHANNEL + "_fs"`) الصامتة عن القناة الصوتية لمنع ازدواج الصوت والاهتزاز، وإضافة قناة صوتية احتياطية لمنبّه الفجر على Android 14+ عند عدم منح إذن ملء الشاشة (`canUseFullScreenIntent()`).
+- **إصلاح تهيئة DataStore والسباقات عند الإقلاع والإنذار**: منع تعليم `FajrPreferences` كمُحمَّلة عند فشل القراءة، وتأجيل ترحيل `PrayerAlertStore` حتى اكتمال التحميل، وانتظار `awaitLoaded()` في `BootRecovery` و`PrayerAlertActivity` و`FajrAlarmActivity` و`MainActivity` قبل القراءة أو المزامنة.
+- **البطارية وسلاسة الواجهة**: ربط عدّاد شاشة المواقيت (1 Hz) بدورة `repeatOnLifecycle(RESUMED)` لإيقافه في الخلفية، ونقل مزامنة الساعة وتحديثات الويدجيت وجدولة المنبهات والترميز الجغرافي إلى خيوط `IO`/المنفّذ المخصص، وإصلاح إلغاء مهلة الـ GPS الخاصة بكل طلب على حدة، وتحديث `QiblaScreen` بـ `rememberUpdatedState` و`collectAsStateWithLifecycle`.
+- **دقة الويدجيتس والمنبهات والمنطقة الزمنية**: تحديث المنطقة الزمنية ديناميكيًا في `DateFormats`، وتصحيح بصمة `HomeWidgets` عند تغير الخلفية أو وقت الإقامة، واستعادة منبّه الحدود للويدجيتس الساكنة وتصفير الـ dedup عند الإقلاع/تغير الوقت، وتنسيق جدولة أيام البيض باللغة المختارة في `HijriEvents`، وعزل معرّفات إشعارات الأذكار (`10_000 + id`) عن إشعارات الصلوات، وجدولة الأذكار الافتراضية تلقائيًا عند التثبيت الجديد، وإرسال تحديثات حالة المحدِّث (`UpdateChecker`/`UpdateFlow`) على الخيط الرئيسي، والتحقق من منح `AudioFocus` قبل حفظ مقبضه.
+
+### What's New in Phone 4.2.6 & Watch 2.1.5
+
+**Watch App (Wear OS 2.1.5) — Complication "Fajr 00:00" Fix & Sync Hardening**
+- **Fixed complications getting stuck at "Fajr 00:00"**: paired the multi-entry `ComplicationDataTimeline` with a lightweight, deduplicated `ComplicationBoundaryReceiver` armed 2 seconds after the earliest prayer/iqama/midnight transition — only while complications are active — with single `PendingIntent` reuse, zero astronomy for date-only kinds, removal of a dead duplicate block, a 1-hour (`3600`s) safety-net interval, and off-main-thread `onComplicationRequest` execution.
+- **Adhan, timezone, DST & Qibla reliability**: added an audible/vibrating fallback channel on Android 14+ when full-screen intent is denied, handled `ACTION_DATE_CHANGED`/`ACTION_LOCALE_CHANGED` in `BootReceiver`, synced `SimpleDateFormat` & date cache keys to the live `TimeZone`, handled 23-hour DST `dayAfterTomorrow` rollover and midnight-crossing Isha iqama, applied `GeomagneticField` declination in `QiblaPage`, selected the newest synced `DataItem` by timestamp, and dispatched `WearUpdater` state updates on the main thread.
+
+**Phone App (4.2.6) — Alerts, Battery & Stability Fixes**
+- **Fixed prayer & Fajr alarms (no double audio, no silent fallback)**: split a silent full-screen notification channel (`ALERT_CHANNEL + "_fs"`) to prevent overlapping notification + activity audio/vibration, and added an audible fallback channel in `FajrAlarmReceiver` when `canUseFullScreenIntent()` is false on Android 14+.
+- **Eliminated DataStore cold-start & migration races**: guarded `FajrPreferences.isHydrated`, deferred `PrayerAlertStore.migrate()` until hydrated, and awaited `awaitLoaded()` in `BootRecovery`, `PrayerAlertActivity`, `FajrAlarmActivity`, and `MainActivity`.
+- **Battery & UI responsiveness**: scoped the 1 Hz prayer screen ticker to `repeatOnLifecycle(RESUMED)`, offloaded Wear sync, widget refreshes, startup scheduling, and city Geocoder lookups off the main thread, scoped `LocationManagerHelper` timeout cancellation per request, and fixed `QiblaScreen` stale state & synchronous preference reads.
+- **Widget, timezone, events & updater reliability**: synced `DateFormats` with live `TimeZone`, fixed `HomeWidgets` render signatures for wallpaper/iqama/slot changes and `LockWidgets` static-widget boundary scheduling + boot/time dedup reset, wired White Days + active app locale into `HijriEvents`, namespaced Dhikr notification IDs (`10_000 + id`) away from prayer IDs, scheduled starter dhikrs on fresh DB seed, dispatched `UpdateChecker`/`UpdateFlow` Compose state writes onto the main thread, and checked `AUDIOFOCUS_REQUEST_GRANTED` in `RingtoneHelper`.
+
+---
+
 ## [Phone 4.2.2 / Watch 2.1.1] — 2026-12-22 (Hotfix)
 
 - Preserve the Expo Arabic bitmap countdown while throttling minute pulses according to screen interactivity and exact-alarm availability.

@@ -77,16 +77,27 @@ class PrayerAlertReceiver : BroadcastReceiver() {
 
         val isIqama = kind == PrayerAlertScheduler.KIND_IQAMA
         val isEarly = kind == PrayerAlertScheduler.KIND_EARLY
+        val wantFullScreen = kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.fullScreen(context, prayer)
+        val canFullScreen = wantFullScreen && (Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+        val screenAwakeUnlocked = (pm?.isInteractive == true) && (km?.isKeyguardLocked != true)
+        val willAutoLaunchFullScreen = canFullScreen && !screenAwakeUnlocked
         // 4.0.1 (his report): the pre-adhan reminder used the ADHAN channel, so it rang with the adhan
         // recording instead of a notification tone. It gets its own channel, like the iqama bell.
+        // 4.2.6: when full-screen intent will auto-launch PrayerAlertActivity (screen off or locked),
+        // the activity plays audio and vibration itself, so the notification uses a silent channel to
+        // prevent double audio/vibration. When unlocked (heads-up banner) or denied on Android 14+,
+        // it uses the audible adhan channel so the user still hears the alert.
         val baseId = when {
             isIqama -> IQAMA_CHANNEL
             isEarly -> EARLY_CHANNEL
+            willAutoLaunchFullScreen -> ALERT_CHANNEL + "_fs"
             else -> ALERT_CHANNEL
         }
         // A prayer with its own tone/vibration gets its own channel, so it never touches the others.
-        val channelBase = if (PrayerAlertStore.hasOverride(context, prayer)) baseId + "_p" + prayer else baseId
-        val channelId = ensureChannel(context, nm, channelBase, prayer, prayerName)
+        val channelBase = if (!willAutoLaunchFullScreen && PrayerAlertStore.hasOverride(context, prayer)) baseId + "_p" + prayer else baseId
+        val channelId = if (willAutoLaunchFullScreen) ensureFullScreenSilentChannel(context, nm) else ensureChannel(context, nm, channelBase, prayer, prayerName)
         val openIntent = PendingIntent.getActivity(
             context, 500 + prayer + kind * 10,
             Intent(context, MainActivity::class.java)
@@ -159,7 +170,7 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             )
             if (com.example.utils.PrayerTrackerStore.trackerIndexOfAlert(prayer) >= 0) builder.addAction(0, L10n.rtl(L10n.t(S.PrayerDone)), doneIntent)
         }
-        if (kind == PrayerAlertScheduler.KIND_ADHAN && PrayerAlertStore.fullScreen(context, prayer)) {
+        if (wantFullScreen) {
             val fsIntent = PendingIntent.getActivity(
                 context, 600 + prayer,
                 Intent(context, com.example.prayer.PrayerAlertActivity::class.java)
@@ -169,10 +180,10 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             )
             builder.setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setContentIntent(fsIntent)
-            if (Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()) {
+            if (canFullScreen) {
                 builder.setFullScreenIntent(fsIntent, true)
             } else {
-                android.util.Log.w("PrayerAlertReceiver", "full-screen intent permission denied; posting alarm notification")
+                android.util.Log.w("PrayerAlertReceiver", "full-screen intent permission denied; posting audible alarm notification")
             }
         }
         // 4.0: posting the alert can fail (a channel problem, a bad translation, an OEM quirk). The
@@ -194,6 +205,20 @@ class PrayerAlertReceiver : BroadcastReceiver() {
             // Schedule the next occurrence (tomorrow or later today).
             PrayerAlertScheduler.scheduleAll(context)
         }
+    }
+
+    /** Silent high-importance channel for full-screen alerts where PrayerAlertActivity handles audio & vibration. */
+    private fun ensureFullScreenSilentChannel(context: Context, nm: NotificationManager): String {
+        val id = ALERT_CHANNEL + "_fs"
+        if (Build.VERSION.SDK_INT < 26) return id
+        val channel = NotificationChannel(id, L10n.t(S.AdhanReminder), NotificationManager.IMPORTANCE_HIGH).apply {
+            setShowBadge(true)
+            setSound(null, null)
+            enableVibration(false)
+            if (com.example.utils.NotificationAccess.granted(context)) setBypassDnd(true)
+        }
+        nm.createNotificationChannel(channel)
+        return id
     }
 
     /**
