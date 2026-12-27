@@ -292,18 +292,21 @@ object HomeWidgets {
      */
     private fun renderSignature(c: Context, kind: String, id: Int, wd: Int, ht: Int, one: Boolean, settingsHash: Int, st: State?): String? {
         if (st == null) return null
-        val sb = StringBuilder(96)
+        val sb = StringBuilder(128)
         sb.append(kind).append('#').append(id).append('|').append(wd).append('x').append(ht)
         sb.append('|').append(one).append('|').append(settingsHash)
         sb.append('|').append(st.code).append('|').append(st.targetName).append('|').append(st.at).append('|').append(st.iqama)
+        sb.append('|').append(st.ts.contentHashCode())
         sb.append('|').append(st.day).append('|').append(st.hijri).append('|').append(st.greg).append('|').append(st.city)
         sb.append('|').append(c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+        val wpId = try { android.app.WallpaperManager.getInstance(c).getWallpaperId(android.app.WallpaperManager.FLAG_SYSTEM) } catch (_: Throwable) { -1 }
+        sb.append('|').append(wpId)
         // Digits.forWidget has two overloads (String? and CharSequence) and neither is more specific
         // for a literal, so the argument is typed explicitly as a nullable String.
         val digitProbe: String? = "1"
         sb.append('|').append(com.example.utils.Digits.forWidget(digitProbe) ?: "")
-        // Countdown widgets: the drawn text changes at minute granularity; iqama ticks natively.
-        if (!st.iqama && REFRESH_KINDS.contains(kind)) sb.append('|').append(st.now / 60000L)
+        // Countdown/progress widgets: keep redrawing each minute including during iqama so bitmap progress bars advance.
+        if (REFRESH_KINDS.contains(kind)) sb.append('|').append(st.now / 60000L)
         return sb.toString()
     }
     private const val LRI = 0x2066.toChar()

@@ -83,22 +83,51 @@ class FajrAlarmReceiver : BroadcastReceiver() {
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                val channel = NotificationChannel(
-                    FAJR_CHANNEL, L10n.t(S.FajrAlarm), NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = L10n.t(S.NotifChannelFajr)
-                    setBypassDnd(true)
-                    setSound(null, null)
-                    enableVibration(false)
-                    setShowBadge(true)
-                }
-                notificationManager.createNotificationChannel(channel)
+            val canFullScreen = Build.VERSION.SDK_INT < 34 || notificationManager.canUseFullScreenIntent()
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+            val screenAwakeUnlocked = (pm?.isInteractive == true) && (km?.isKeyguardLocked != true)
+            val willAutoLaunchFullScreen = canFullScreen && !screenAwakeUnlocked
+            val channelId = if (Build.VERSION.SDK_INT >= 26) {
                 notificationManager.deleteNotificationChannel("fajr_alarm_channel")
+                if (willAutoLaunchFullScreen) {
+                    val channel = NotificationChannel(
+                        FAJR_CHANNEL, L10n.t(S.FajrAlarm), NotificationManager.IMPORTANCE_HIGH
+                    ).apply {
+                        description = L10n.t(S.NotifChannelFajr)
+                        setBypassDnd(true)
+                        setSound(null, null)
+                        enableVibration(false)
+                        setShowBadge(true)
+                    }
+                    notificationManager.createNotificationChannel(channel)
+                    FAJR_CHANNEL
+                } else {
+                    // Android 14+ with full-screen intent denied, or screen awake & unlocked (heads-up):
+                    // FajrAlarmActivity will not auto-launch, so the notification carries sound & vibration.
+                    val uri = com.example.fajr.sound.RingtoneHelper(context).getValidRingtoneUri(prefs)
+                    val audioAttrs = android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    val fallback = NotificationChannel(
+                        FAJR_FALLBACK_CHANNEL, L10n.t(S.FajrAlarm), NotificationManager.IMPORTANCE_HIGH
+                    ).apply {
+                        description = L10n.t(S.NotifChannelFajr)
+                        setBypassDnd(true)
+                        setSound(uri, audioAttrs)
+                        enableVibration(prefs.isVibrationEnabled)
+                        if (prefs.isVibrationEnabled) vibrationPattern = longArrayOf(0, 800, 500, 800)
+                        setShowBadge(true)
+                    }
+                    notificationManager.createNotificationChannel(fallback)
+                    FAJR_FALLBACK_CHANNEL
+                }
+            } else {
+                FAJR_CHANNEL
             }
 
-            val canFullScreen = Build.VERSION.SDK_INT < 34 || notificationManager.canUseFullScreenIntent()
-            val builder = NotificationCompat.Builder(context, FAJR_CHANNEL)
+            val builder = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_stat_prayer)
                 .setContentTitle(L10n.rtl(L10n.t(S.FajrPrayer)))
                 .setContentText(L10n.rtl(L10n.t(S.FajrNow)))
@@ -109,7 +138,7 @@ class FajrAlarmReceiver : BroadcastReceiver() {
             if (canFullScreen) {
                 builder.setFullScreenIntent(fullScreenPendingIntent, true)
             } else {
-                Log.w(TAG, "full-screen intent permission denied; posting high-priority alarm notification")
+                Log.w(TAG, "full-screen intent permission denied; posting audible alarm notification")
             }
             notificationManager.notify(FajrAlarmScheduler.ALARM_REQUEST_CODE, builder.build())
         } catch (t: Throwable) {
@@ -122,5 +151,6 @@ class FajrAlarmReceiver : BroadcastReceiver() {
     private companion object {
         const val TAG = "FajrAlarmReceiver"
         const val FAJR_CHANNEL = "fajr_alarm_silent_channel"
+        const val FAJR_FALLBACK_CHANNEL = "fajr_alarm_audible_fallback_channel"
     }
 }

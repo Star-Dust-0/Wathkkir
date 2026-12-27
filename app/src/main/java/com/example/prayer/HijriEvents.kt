@@ -81,15 +81,20 @@ object HijriEvents {
         scheduleAll(context)
     }
 
-    /** Schedules the next upcoming notification for every enabled occasion. */
+    private val ALL_OCCASIONS: List<Occasion> by lazy {
+        FIXED + (1..12).flatMap { whiteDays(it) }
+    }
+
+    /** Schedules the next upcoming notification for every enabled occasion (fixed + White Days). */
     fun scheduleAll(context: Context) {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val enabled = sp.getStringSet(KEY_ENABLED, emptySet()) ?: emptySet()
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (enabled.isEmpty()) {
-            for (o in FIXED) am.cancel(pending(context, o, null))
+            for (o in ALL_OCCASIONS) cancelExisting(context, am, o)
             return
         }
+        val lang = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE).getString("language", "ar") ?: "ar"
         val now = System.currentTimeMillis()
         val offsetDays = PrayerAdjustments.hijriOffsetDays(context)
         val scan = Calendar.getInstance()
@@ -106,7 +111,7 @@ object HijriEvents {
             islamic.timeInMillis = shifted.timeInMillis
             val hm = islamic.get(Calendar.MONTH) + 1
             val hd = islamic.get(Calendar.DAY_OF_MONTH)
-            for (o in FIXED) {
+            for (o in ALL_OCCASIONS) {
                 if (o.hijriMonth == hm && o.hijriDay == hd && o.id in enabled && !found.containsKey(o.id)) {
                     val fireAt = scan.apply {
                         set(Calendar.HOUR_OF_DAY, 9); set(Calendar.MINUTE, 0)
@@ -117,17 +122,30 @@ object HijriEvents {
             }
             scan.add(Calendar.DATE, 1)
         }
-        for (o in FIXED) {
-            val pi = pending(context, o, null)
-            am.cancel(pi)
+        for (o in ALL_OCCASIONS) {
+            cancelExisting(context, am, o)
             val t = found[o.id]
             if (t != null) {
+                val title = name(o, lang)
                 try {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pending(context, o, name(o, "ar")))
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pending(context, o, title))
                 } catch (_: SecurityException) {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pending(context, o, name(o, "ar")))
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pending(context, o, title))
                 }
             }
+        }
+    }
+
+    private fun requestCodeFor(o: Occasion): Int = 7000 + Math.abs(o.id.hashCode() % 500)
+
+    private fun cancelExisting(context: Context, am: AlarmManager, o: Occasion) {
+        val existing = PendingIntent.getBroadcast(
+            context, requestCodeFor(o), Intent(context, EventReminderReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (existing != null) {
+            am.cancel(existing)
+            existing.cancel()
         }
     }
 
@@ -135,7 +153,7 @@ object HijriEvents {
         val i = Intent(context, EventReminderReceiver::class.java)
             .putExtra("event_name", title ?: o.nameAr)
         return PendingIntent.getBroadcast(
-            context, 7000 + Math.abs(o.id.hashCode() % 500), i,
+            context, requestCodeFor(o), i,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
@@ -148,6 +166,7 @@ class EventReminderReceiver : BroadcastReceiver() {
         com.example.utils.AppScopes.io.launch {
             try {
                 val app = context.applicationContext
+                com.example.ui.i18n.L10n.init(app)
                 val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 val chId = if (android.os.Build.VERSION.SDK_INT >= 26) {
                     com.example.utils.NotifPrefs.configureChannel(

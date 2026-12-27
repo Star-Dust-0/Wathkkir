@@ -286,7 +286,8 @@ class WidgetConfigActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 android.util.Log.i("WidgetConfig", "back isNew=" + isNew + " id=" + appWidgetId)
                 sp.edit().putString(keyFor("widget_tap"), "open").apply()
-                WidgetUpdater.updateAll(this@WidgetConfigActivity)
+                val appCtx = applicationContext
+                com.example.lockwidgets.LockWidgets.widgetExecutor.execute { WidgetUpdater.updateAll(appCtx) }
                 setResult(RESULT_OK, Intent().putExtra("appWidgetId", appWidgetId))
                 finish()
             }
@@ -306,7 +307,8 @@ class WidgetConfigActivity : ComponentActivity() {
                         val ed = sp.edit()
                         if (!tapOnly) ed.putString(keyFor("widget_bar_color"), bar).putString(keyFor("widget_bg_color"), bg).putInt(keyFor("widget_pattern"), pat).putInt(keyFor("widget_oneui_color"), accent)
                         ed.putString(keyFor("widget_tap"), tap).apply()
-                        WidgetUpdater.updateAll(this@WidgetConfigActivity)
+                        val appCtx = applicationContext
+                        com.example.lockwidgets.LockWidgets.widgetExecutor.execute { WidgetUpdater.updateAll(appCtx) }
                         setResult(RESULT_OK, Intent().putExtra("appWidgetId", appWidgetId))
                         finish()
                     }

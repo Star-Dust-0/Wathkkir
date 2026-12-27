@@ -91,6 +91,15 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
         LocationAliasStore.put(getApplication(), key, trimmed); prefs.setCityNames(trimmed, trimmed)
         refreshCityDisplay(); _aliasVersion.value++; return true
     }
+    /** Non-blocking alias save: geocodes missing place_key on IO instead of blocking the main thread up to 5s. */
+    fun setCityAliasAsync(alias: String?, onDone: (Boolean) -> Unit) {
+        val trimmed = alias?.trim().orEmpty()
+        if (trimmed.isEmpty()) { onDone(false); return }
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = setCityAlias(trimmed)
+            kotlinx.coroutines.withContext(Dispatchers.Main) { onDone(ok) }
+        }
+    }
     fun clearCityAlias() {
         prefs.placeKey?.let { LocationAliasStore.remove(getApplication(), it) }
         val ar = prefs.cityNameArOrig
@@ -217,15 +226,17 @@ class FajrViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleVibration(enabled: Boolean) { prefs.isVibrationEnabled = enabled; _uiState.update { it.copy(isVibrationEnabled = enabled) } }
     fun setMaxDuration(minutes: Int) { prefs.maxDurationMinutes = minutes; _uiState.update { it.copy(maxDurationMinutes = minutes) } }
     fun setAlarmVolume(volume: Int) { prefs.alarmVolume = volume; _uiState.update { it.copy(alarmVolume = volume) } }
-    fun refreshFajrTimeManually() { viewModelScope.launch(Dispatchers.IO) {
-        // The GPS path awaits the fix and re-arms everything itself, so the alarm is never
-        // scheduled from coordinates that are about to be replaced.
-        if (prefs.useCurrentLocation) { updateLocationFromGpsInternal(); return@launch }
-        _uiState.update { it.copy(isRefreshing = true) }
-        refreshFajrTimeInternal()
-        rescheduleAll()
-        _uiState.update { it.copy(isRefreshing = false) }
-    } }
+    fun refreshFajrTimeManually() {
+        // The GPS path awaits the fix and re-arms everything itself, guarded by [refreshing] so
+        // overlapping GPS requests cannot race.
+        if (prefs.useCurrentLocation) { startLocationRefresh("manual"); return }
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(isRefreshing = true) }
+            refreshFajrTimeInternal()
+            rescheduleAll()
+            _uiState.update { it.copy(isRefreshing = false) }
+        }
+    }
     private fun refreshFajrTimeInternal() {
         val state = _uiState.value; val calendar = Calendar.getInstance()
         var time = PrayerAdjustments.fajrTime(getApplication(), calendar, state.latitude, state.longitude, state.calculationMethod)

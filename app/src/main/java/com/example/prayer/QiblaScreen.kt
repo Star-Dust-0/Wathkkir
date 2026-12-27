@@ -99,6 +99,7 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
     val prefs = remember { FajrPreferences(context) }
     val latitude by prefs.latitudeFlow.collectAsStateWithLifecycle(30.0444)
     val longitude by prefs.longitudeFlow.collectAsStateWithLifecycle(31.2357)
+    val cityName by prefs.cityNameFlow.collectAsStateWithLifecycle("القاهرة")
     val hasLocation = latitude != 0.0 || longitude != 0.0
     val qibla = remember(latitude, longitude) { qiblaBearing(latitude, longitude).toFloat() }
     // declination depends on location, not the sensor stream: compute once
@@ -134,6 +135,8 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
     }
 
     val sensorWakeup = remember { kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+    val curDeclination by androidx.compose.runtime.rememberUpdatedState(declination)
+    val curQibla by androidx.compose.runtime.rememberUpdatedState(qibla)
 
     DisposableEffect(isResumed) {
         if (!isResumed) return@DisposableEffect onDispose {}
@@ -166,7 +169,7 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                 }
                 if (!have) return
                 SensorManager.getOrientation(rotMatrix, orient)
-                val deg = (Math.toDegrees(orient[0].toDouble()).toFloat() + declination + 360f) % 360f
+                val deg = (Math.toDegrees(orient[0].toDouble()).toFloat() + curDeclination + 360f) % 360f
                 val t = SensorTargetHolder.value
                 SensorTargetHolder.value = if (t.isNaN()) {
                     deg
@@ -219,7 +222,7 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                     val ri = displayDeg.roundToInt().mod(360)
                     if (ri != headingInt) headingInt = ri
                     val accOk = accuracy == -1 || accuracy > 1
-                    val al = abs(circularDelta(displayDeg, qibla)) < 3f && accOk
+                    val al = abs(circularDelta(displayDeg, curQibla)) < 3f && accOk
                     if (al != aligned) aligned = al
                 } else {
                     lastNs = ns
@@ -441,7 +444,7 @@ fun QiblaScreen(onBack: (() -> Unit)? = null) {
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    L10n.t(S.QiblaCityFmt).format(prefs.cityName),
+                    L10n.t(S.QiblaCityFmt).format(cityName),
                     color = cs.onSurfaceVariant, fontSize = 12.sp
                 )
             }

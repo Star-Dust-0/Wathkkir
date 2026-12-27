@@ -37,7 +37,7 @@ open class PrayerTileService : TileService() {
     // Same for the SYSTEM font scale: his watch rendered the tile content ~1.35x after a system
     // font change, which overflowed the layout. Dividing by the system fontScale keeps the tile's
     // designed geometry identical on every watch (glanceable fixed layout, like a watch face).
-    private val fontScale: Float get() = resources.configuration.fontScale
+    private val fontScale: Float get() = resources.configuration.fontScale.coerceAtLeast(0.5f)
     private fun text(t: String, size: Float, color: Int, bold: Boolean, dynamic: DynamicBuilders.DynamicString? = null) =
         LayoutElementBuilders.Text.Builder()
             .setText(TypeBuilders.StringProp.Builder(t).apply { if(dynamic != null) setDynamicValue(dynamic) }.build())
@@ -130,8 +130,9 @@ open class PrayerTileService : TileService() {
         val todaySlots = days.today
         val tomorrowSlots = days.tomorrow
         val dayAfterTomorrowSlots = days.dayAfterTomorrow
+        val gaps = IqamaSync.allMinutes(this)
         val s = Prayer.stateAt(now, yesterdaySlots, todaySlots, tomorrowSlots, dayAfterTomorrowSlots)
-        val iq = Prayer.iqamaAt(this, now, yesterdaySlots, todaySlots, tomorrowSlots)
+        val iq = Prayer.iqamaAt(this, now, yesterdaySlots, todaySlots, tomorrowSlots, dayAfterTomorrowSlots, gaps)
         val native = requestParams.deviceConfiguration.rendererSchemaVersion.let { it.major > 1 || (it.major == 1 && it.minor >= 200) }
         // Built once per request instead of once per timeline entry (see layout()).
         val themeColors = tc
@@ -148,7 +149,9 @@ open class PrayerTileService : TileService() {
                         .build()
                 )
             val horizon = now + PrayerComplicationService.DAY_MS
-            val boundaries = PrayerComplicationService.collectPrayerBoundaries(this, now, horizon, 14, todaySlots, tomorrowSlots, dayAfterTomorrowSlots)
+            val boundaries = PrayerComplicationService.collectPrayerBoundariesFromGaps(
+                now, horizon, 14, gaps, yesterdaySlots, todaySlots, tomorrowSlots, dayAfterTomorrowSlots
+            )
             val marks = ArrayList<Long>(boundaries.size + 2)
             marks.add(now)
             for (b in boundaries) if (b > marks.last()) marks.add(b)
@@ -159,7 +162,7 @@ open class PrayerTileService : TileService() {
                 if (end <= start) continue
                 val sampleAt = (start + 1_000L).coerceAtMost(end)
                 val es = Prayer.stateAt(sampleAt, yesterdaySlots, todaySlots, tomorrowSlots, dayAfterTomorrowSlots)
-                val eiq = Prayer.iqamaAt(this, sampleAt, yesterdaySlots, todaySlots, tomorrowSlots)
+                val eiq = Prayer.iqamaAt(this, sampleAt, yesterdaySlots, todaySlots, tomorrowSlots, dayAfterTomorrowSlots, gaps)
                 tlBuilder.addTimelineEntry(
                     TimelineBuilders.TimelineEntry.Builder()
                         .setValidity(
@@ -173,7 +176,7 @@ open class PrayerTileService : TileService() {
                 )
             }
             timeline = tlBuilder.build()
-            freshnessMs = 21_600_000L
+            freshnessMs = 3_600_000L
         } else {
             timeline = TimelineBuilders.Timeline.fromLayoutElement(layout(s, iq, false, themeColors, nowInstant, twoDigits, leftPrefix))
             freshnessMs = 60_000L

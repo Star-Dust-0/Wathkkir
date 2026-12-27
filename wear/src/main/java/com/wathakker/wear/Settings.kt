@@ -48,15 +48,19 @@ object Settings {
     fun locMode(c: Context) = c.getSharedPreferences(P, Context.MODE_PRIVATE).getInt("locmode", 0)
     fun saveLocMode(c: Context, v: Int) {
         c.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("locmode", v).apply()
+        bumpWearPrefsTick()
         try { Adhan.schedule(c) } catch (_: Throwable) {}
         try { requestAllComplications(c) } catch (_: Throwable) {}
+        try { PrayerComplicationService.scheduleNextBoundary(c, force = true) } catch (_: Throwable) {}
         refreshTile(c)
     }
     fun saveGps(c: Context, lat: Double, lon: Double) {
         c.getSharedPreferences(P, Context.MODE_PRIVATE).edit()
             .putLong("gps_lat", java.lang.Double.doubleToLongBits(lat)).putLong("gps_lon", java.lang.Double.doubleToLongBits(lon)).apply()
+        bumpWearPrefsTick()
         try { Adhan.schedule(c) } catch (_: Throwable) {}
         try { requestAllComplications(c) } catch (_: Throwable) {}
+        try { PrayerComplicationService.scheduleNextBoundary(c, force = true) } catch (_: Throwable) {}
         refreshTile(c)
     }
 }
@@ -78,4 +82,16 @@ object Loc {
     }
 }
 var langTick by mutableIntStateOf(0)
+var wearPrefsTick by mutableIntStateOf(0)
+    private set
+
+private val wearMainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+internal fun bumpWearPrefsTick() {
+    val mainLooper = try { android.os.Looper.getMainLooper() } catch (_: Throwable) { null }
+    if (mainLooper == null || android.os.Looper.myLooper() == mainLooper) {
+        wearPrefsTick++
+    } else {
+        wearMainHandler.post { wearPrefsTick++ }
+    }
+}
 fun T(ar: String, en: String) = if (Loc.en) en else ar

@@ -236,18 +236,21 @@ class FajrAlarmActivity : ComponentActivity() {
     }
 
     private fun startAlarmEffects(prefs: FajrPreferences) {
-        val volume = prefs.alarmVolume / 100.0f
-        val vibrate = prefs.isVibrationEnabled
-        val maxMs = prefs.maxDurationMinutes.coerceIn(1, 30) * 60_000L
-        // 4.2.5: resolving the ringtone opens the content resolver and MediaPlayer.setDataSource()
-        // reads the file - both block. They run on the shared IO scope, so the alarm screen shows at
-        // once instead of after the tone has been opened, and rotation no longer restarts the audio
-        // (configChanges on the activity keeps it alive).
-        AppScopes.io.launch { preparePlayer(volume) }
-        if (vibrate) startVibration()
-        val r = Runnable { handleAutoStop() }
-        autoStopRunnable = r
-        handler.postDelayed(r, maxMs)
+        AppScopes.io.launch {
+            try { prefs.awaitLoaded() } catch (t: Throwable) { android.util.Log.w("FajrAlarmActivity", "prefs load failed", t) }
+            if (destroyed) return@launch
+            val volume = prefs.alarmVolume / 100.0f
+            val vibrate = prefs.isVibrationEnabled
+            val maxMs = prefs.maxDurationMinutes.coerceIn(1, 30) * 60_000L
+            handler.post {
+                if (destroyed) return@post
+                if (vibrate) startVibration()
+                val r = Runnable { handleAutoStop() }
+                autoStopRunnable = r
+                handler.postDelayed(r, maxMs)
+            }
+            preparePlayer(volume)
+        }
     }
 
     /** Runs on [AppScopes.io]: everything here touches disk. */

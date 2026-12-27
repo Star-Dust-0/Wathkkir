@@ -114,17 +114,22 @@ class PrayerAlertActivity : ComponentActivity() {
 
     private fun startAlertEffects() {
         val prefs = FajrPreferences(this)
-        val silent = prayer in 0..5 && PrayerAlertStore.alertSilent(this, prayer)
-        val vibrate = if (prayer in 0..5) PrayerAlertStore.alertVibrate(this, prayer) else prefs.isVibrationEnabled
-        val volume = prefs.alarmVolume / 100.0f
-        // 4.2.5: the tone lookup, the content resolver open and MediaPlayer.setDataSource() all block.
-        // They run on the shared IO scope so the alert screen is not delayed, and configChanges keeps
-        // the activity (and its audio) alive through rotation.
-        if (!silent) AppScopes.io.launch { preparePlayer(volume) }
-        if (vibrate) startVibration()
-        val r = Runnable { stopAndFinish() }
-        autoStop = r
-        handler.postDelayed(r, prefs.maxDurationMinutes.coerceIn(1, 30) * 60000L)
+        AppScopes.io.launch {
+            try { prefs.awaitLoaded() } catch (t: Throwable) { android.util.Log.w("PrayerAlertActivity", "prefs load failed", t) }
+            if (destroyed) return@launch
+            val silent = prayer in 0..5 && PrayerAlertStore.alertSilent(this@PrayerAlertActivity, prayer)
+            val vibrate = if (prayer in 0..5) PrayerAlertStore.alertVibrate(this@PrayerAlertActivity, prayer) else prefs.isVibrationEnabled
+            val volume = prefs.alarmVolume / 100.0f
+            val maxMs = prefs.maxDurationMinutes.coerceIn(1, 30) * 60000L
+            handler.post {
+                if (destroyed) return@post
+                if (vibrate) startVibration()
+                val r = Runnable { stopAndFinish() }
+                autoStop = r
+                handler.postDelayed(r, maxMs)
+            }
+            if (!silent) preparePlayer(volume)
+        }
     }
 
     /** Runs on [AppScopes.io]: everything here touches disk. */

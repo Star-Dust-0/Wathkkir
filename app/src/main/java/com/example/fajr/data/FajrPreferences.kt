@@ -44,6 +44,9 @@ class FajrPreferences(context: Context) {
     private val appCtx: Context = context.applicationContext ?: context
     private val holder: StoreHolder = getOrCreateHolder(appCtx)
 
+    /** True once the DataStore snapshot has been loaded at least once. */
+    val isHydrated: Boolean get() = holder.hydrated
+
     private fun currentPrefs(): Preferences {
         if (!holder.hydrated) {
             // Never block first composition; UI callers collect the exposed flows instead.
@@ -63,8 +66,10 @@ class FajrPreferences(context: Context) {
                     }
                     if (loaded != null) {
                         holder.snapshot.update { loaded }
+                        holder.hydrated = true
+                    } else {
+                        Log.w("FajrPreferences", "DataStore hydration timed out; leaving hydrated=false for retry")
                     }
-                    holder.hydrated = true
                 }
             }
         }

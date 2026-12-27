@@ -196,10 +196,15 @@ fun LocationCalculationScreen(viewModel: FajrViewModel, onBack: () -> Unit) {
                             singleLine = true
                         )
                         IconButton(onClick = {
-                            if (viewModel.setCityAlias(cityEditText)) {
-                                editingCity = false
-                                recalc()
-                                try { com.example.utils.WearSync.push(context, null) } catch (t: Throwable) { android.util.Log.w("LocCalc", "operation failed", t) }
+                            viewModel.setCityAliasAsync(cityEditText) { ok ->
+                                if (ok) {
+                                    editingCity = false
+                                    recalc()
+                                    val appCtx = context.applicationContext
+                                    com.example.lockwidgets.LockWidgets.widgetExecutor.execute {
+                                        try { com.example.utils.WearSync.push(appCtx, null) } catch (t: Throwable) { android.util.Log.w("LocCalc", "operation failed", t) }
+                                    }
+                                }
                             }
                         }) { Icon(Icons.Outlined.Check, L10n.t(S.Save), tint = cs.primary) }
                         IconButton(onClick = { editingCity = false }) { Icon(Icons.Outlined.Close, L10n.t(S.Cancel), tint = cs.onSurfaceVariant) }

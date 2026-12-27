@@ -19,7 +19,10 @@ object DateFormats {
     fun of(pattern: String, locale: Locale): SimpleDateFormat {
         val map = cache.get()!!
         val key = locale.toLanguageTag() + "|" + pattern
-        return map.getOrPut(key) { SimpleDateFormat(pattern, locale) }
+        val sdf = map.getOrPut(key) { SimpleDateFormat(pattern, locale) }
+        val tz = java.util.TimeZone.getDefault()
+        if (sdf.timeZone != tz) sdf.timeZone = tz
+        return sdf
     }
 
     fun format(pattern: String, locale: Locale, millis: Long): String =

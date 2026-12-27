@@ -12,8 +12,8 @@ android {
     applicationId = "com.wathakker.app" + (if (providers.gradleProperty("compareSuffix").isPresent) ".compare" else "")
     minSdk = 24
     targetSdk = 36
-    versionCode = 104205
-    versionName = "4.2.5"
+    versionCode = 104206
+    versionName = "4.2.6"
   }
 
   signingConfigs {

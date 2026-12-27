@@ -101,18 +101,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun updateAppFont(choice: FontChoice) { _appFont.value = choice; appPrefs.edit().putString("app_font", choice.id).apply() }
     fun updateLanguage(lang: String) {
         _language.value = lang; appPrefs.edit().putString("language", lang).apply()
-        WearSync.push(getApplication())
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { WearSync.push(app) }
     }
-    fun updateVibrationEnabled(enabled: Boolean) { _vibrationEnabled.value = enabled; NotifPrefs.setVibration(getApplication(), enabled) }
-    fun updateVibrationOnly(on: Boolean) { _vibrationOnly.value = on; NotifPrefs.setVibrationOnly(getApplication(), on) }
+    fun updateVibrationEnabled(enabled: Boolean) {
+        _vibrationEnabled.value = enabled
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { NotifPrefs.setVibration(app, enabled) }
+    }
+    fun updateVibrationOnly(on: Boolean) {
+        _vibrationOnly.value = on
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { NotifPrefs.setVibrationOnly(app, on) }
+    }
     // 3.7.0 (his call): one notification mode - sound + vibration, vibration only, or a silent notification.
     private val _alertMode: MutableStateFlow<Int> = MutableStateFlow(NotifPrefs.alertMode(application))
     val alertMode: StateFlow<Int> = _alertMode.asStateFlow()
-    fun updateAlertMode(mode: Int) { _alertMode.value = mode; NotifPrefs.setAlertMode(getApplication(), mode) }
+    fun updateAlertMode(mode: Int) {
+        _alertMode.value = mode
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { NotifPrefs.setAlertMode(app, mode) }
+    }
     fun updateUseDeviceFont(use: Boolean) { _useDeviceFont.value = use; appPrefs.edit().putBoolean("use_device_font", use).apply() }
     fun updateNotificationSound(sound: String) {
         _notificationSound.value = sound
-        NotifPrefs.setTone(getApplication(), sound, NotifPrefs.titleFor(getApplication(), sound))
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { NotifPrefs.setTone(app, sound, NotifPrefs.titleFor(app, sound)) }
     }
     fun setSearchQuery(query: String) { _searchQuery.value = query }
     fun setSelectedTag(tag: Tag?) { _selectedTag.value = tag }

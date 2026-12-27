@@ -152,6 +152,8 @@ class MainActivity : ComponentActivity() {
         LocationSync.refresh(this)
         Settings.load(this)
         Adhan.schedule(this)
+        requestComplicationsIfDue(this)
+        if (Settings.locMode(this) == 1) refreshGps(this)
         applyIntentExtras(intent)
         val prefs = getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("perm_asked", false) && !intent.hasExtra("page")) {
@@ -213,7 +215,7 @@ fun WearApp(
             }
         }
     }
-    val state = remember(now / 60_000L) { Prayer.compute(ctx, now) }
+    val state = remember(now / 60_000L, langTick, wearPrefsTick) { Prayer.compute(ctx, now) }
     val appDir = if (langTick >= 0 && Loc.en) LayoutDirection.Ltr else LayoutDirection.Rtl
     val colorScheme = remember(WTheme.idx) {
         ColorScheme(
@@ -488,6 +490,15 @@ fun QiblaPage(w: Float, active: Boolean = true) {
     }
     val coordinates = remember(ctx, locationRevision) { Prayer.coordinates(ctx) }
     val bearing = remember(coordinates.first, coordinates.second) { Prayer.qiblaBearing(ctx) }
+    val declination = remember(coordinates.first, coordinates.second) {
+        android.hardware.GeomagneticField(
+            coordinates.first.toFloat(),
+            coordinates.second.toFloat(),
+            0f,
+            System.currentTimeMillis()
+        ).declination
+    }
+    val curDeclination by rememberUpdatedState(declination)
     DisposableEffect(active) {
         if (!active) return@DisposableEffect onDispose {}
         val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -499,7 +510,7 @@ fun QiblaPage(w: Float, active: Boolean = true) {
             override fun onSensorChanged(e: SensorEvent) {
                 SensorManager.getRotationMatrixFromVector(r, e.values)
                 SensorManager.getOrientation(r, o)
-                val newHeading = ((Math.toDegrees(o[0].toDouble()) + 360.0) % 360.0).toFloat()
+                val newHeading = ((Math.toDegrees(o[0].toDouble()) + curDeclination + 360.0) % 360.0).toFloat()
                 val rawDelta = abs(newHeading - lastHeading)
                 val delta = minOf(rawDelta, 360f - rawDelta)
                 if (lastHeading < 0f || delta >= 0.5f) {
@@ -581,6 +592,7 @@ fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color
             }
         }
     }
+    val localDensity = androidx.compose.ui.platform.LocalDensity.current.density
     val ids = listOf(0, 2, 3, 4, 5)  // clockwise from the top: Fajr, Dhuhr, Asr, Maghrib, Isha
     val slots = ids.map { id -> if (id == 0 && s.next.at == s.nextFajrTomorrow.at) s.nextFajrTomorrow else s.today[id] }
     val d = w * 0.295f
@@ -593,7 +605,7 @@ fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color
             val past = slot.at <= now && !isNext
             Box(
                 Modifier.align(Alignment.Center)
-                    .offset { IntOffset((tx0 * anim.value * density).roundToInt(), (ty0 * anim.value * density).roundToInt()) }
+                    .offset { IntOffset((tx0 * anim.value * localDensity).roundToInt(), (ty0 * anim.value * localDensity).roundToInt()) }
                     .size(d.dp)
                     .graphicsLayer { scaleX = anim.value.coerceAtLeast(0.001f); scaleY = anim.value.coerceAtLeast(0.001f); alpha = anim.value.coerceIn(0f, 1f) },
                 contentAlignment = Alignment.Center
@@ -622,8 +634,6 @@ fun CirclesPage(s: PrayerState, now: Long, w: Float, visible: Boolean, bg: Color
         }
     }
 }
-
-private val density: Float get() = android.content.res.Resources.getSystem().displayMetrics.density
 
 fun openOnPhone(ctx: Context, report: (String) -> Unit) {
     try {

@@ -28,6 +28,7 @@ import com.example.ui.oneui.OneUIScreen
 import com.example.ui.oneui.OneUISwitch
 import com.example.ui.oneui.SectionLabel
 import com.example.utils.WearSync
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -102,10 +103,15 @@ fun WatchSettingsScreen(onBack: () -> Unit) {
                     onClick = {
                         if (!syncing) {
                             syncing = true; failed = false
-                            WearSync.push(ctx, force = true, onDone = { ok ->
-                                syncing = false; failed = !ok; last = WearSync.lastSyncMillis(ctx)
-                                WearSync.connectedWatches(ctx) { watches = it }
-                            })
+                            val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+                            com.example.utils.AppScopes.io.launch {
+                                WearSync.push(ctx, force = true, onDone = { ok ->
+                                    mainHandler.post {
+                                        syncing = false; failed = !ok; last = WearSync.lastSyncMillis(ctx)
+                                        WearSync.connectedWatches(ctx) { watches = it }
+                                    }
+                                })
+                            }
                         }
                     }
                 )
@@ -118,8 +124,8 @@ fun WatchSettingsScreen(onBack: () -> Unit) {
                     title = w("نظام 24 ساعة", "24-hour time"),
                     summary = w("عرض أوقات الصلاة على الساعة بنظام 24 ساعة", "Show prayer times on the watch in 24-hour format"),
                     leading = { OneUIIconBadge(Icons.Outlined.AccessTime) },
-                    trailing = { OneUISwitch(h24, { h24 = it; WearSync.setHour24(ctx, it) }) },
-                    onClick = com.example.utils.AppHaptics.tap { h24 = !h24; WearSync.setHour24(ctx, h24) }
+                    trailing = { OneUISwitch(h24, { v -> h24 = v; com.example.utils.AppScopes.io.launch { WearSync.setHour24(ctx, v) } }) },
+                    onClick = com.example.utils.AppHaptics.tap { val v = !h24; h24 = v; com.example.utils.AppScopes.io.launch { WearSync.setHour24(ctx, v) } }
                 )
             }
         }

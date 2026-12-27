@@ -54,8 +54,10 @@ object LocationSync {
         if (hijriOffset != null) ed.putInt("hijri_offset", hijriOffset)
         ed.apply()
         if (lang != null) Loc.refresh(c)
+        bumpWearPrefsTick()
         try { Adhan.schedule(c) } catch (_: Throwable) {}
         try { requestAllComplications(c) } catch (_: Throwable) {}
+        try { PrayerComplicationService.scheduleNextBoundary(c, force = true) } catch (_: Throwable) {}
         try { androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
     }
 
@@ -80,16 +82,24 @@ object LocationSync {
         )
     }
 
-    /** Reads the last item the phone sent (also works if the phone synced while the watch app was closed). */
+    /** Reads the newest item the phone sent (also works if the phone synced while the watch app was closed). */
     fun refresh(c: Context) {
         try {
             Wearable.getDataClient(c).getDataItems(Uri.parse("wear://*/wathakker/location")).addOnSuccessListener { items ->
                 try {
+                    var newestMap: com.google.android.gms.wearable.DataMap? = null
+                    var newestTs = Long.MIN_VALUE
                     for (item in items) {
                         if (item.uri.path == "/wathakker/location") {
-                            saveFromMap(c, DataMapItem.fromDataItem(item).dataMap)
+                            val map = DataMapItem.fromDataItem(item).dataMap
+                            val ts = map.getLong("ts", 0L)
+                            if (newestMap == null || ts >= newestTs) {
+                                newestMap = map
+                                newestTs = ts
+                            }
                         }
                     }
+                    if (newestMap != null) saveFromMap(c, newestMap)
                 } finally { items.release() }
             }
         } catch (_: Throwable) {}

@@ -87,9 +87,19 @@ object Prayer {
         val dayAfterTomorrow: List<Slot>
     )
 
+    /** Load language and display preferences (h24, hijri offset) without running astronomy. */
+    internal fun loadDisplayConfig(c: Context) {
+        val sp = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
+        displayConfig = DisplayConfig(
+            h24 = sp.getBoolean("h24", false),
+            hijriOffsetDays = sp.getInt("hijri_offset", 0)
+        )
+        Loc.refresh(c)
+    }
+
     /** Precompute four day windows once for a 24-hour complication/tile timeline. */
     internal fun timelineDays(c: Context, now: Long): TimelineDays {
-        Loc.refresh(c)
+        loadDisplayConfig(c)
         return TimelineDays(day(c, -1, now), day(c, 0, now), day(c, 1, now), day(c, 2, now))
     }
 
@@ -104,18 +114,29 @@ object Prayer {
         val all = yesterday + today + tomorrow + dayAfterTomorrow
         val next = all.firstOrNull { it.at > now } ?: dayAfterTomorrow.first()
         val prev = all.lastOrNull { it.at <= now } ?: yesterday.last()
-        val isTomorrow = sameLocalDate(now, tomorrow.first().at)
-        val currentDay = if (isTomorrow) tomorrow else today
-        val nextFajrTomorrow = if (isTomorrow) dayAfterTomorrow.first() else tomorrow.first()
+        val isDayAfter = sameLocalDate(now, dayAfterTomorrow.first().at)
+        val isTomorrow = !isDayAfter && sameLocalDate(now, tomorrow.first().at)
+        val currentDay = when {
+            isDayAfter -> dayAfterTomorrow
+            isTomorrow -> tomorrow
+            else -> today
+        }
+        val nextFajrTomorrow = if (isTomorrow || isDayAfter) dayAfterTomorrow.first() else tomorrow.first()
         return PrayerState(now, currentDay, prev, next, nextFajrTomorrow)
     }
 
-    internal fun iqamaAt(c: Context, now: Long, yesterday: List<Slot>, today: List<Slot>, tomorrow: List<Slot>): Iqama? {
+    internal fun iqamaAt(
+        c: Context,
+        now: Long,
+        yesterday: List<Slot>,
+        today: List<Slot>,
+        tomorrow: List<Slot>,
+        dayAfterTomorrow: List<Slot> = emptyList(),
+        gaps: IntArray = IqamaSync.allMinutes(c)
+    ): Iqama? {
         val cal = Calendar.getInstance(TimeZone.getDefault())
-        val relevantDays = if (sameLocalDate(now, tomorrow.first().at)) today + tomorrow else yesterday + today
-        // 4.2.5: one read of the synced gaps instead of one per slot.
-        val gaps = IqamaSync.allMinutes(c)
-        for (slot in relevantDays) {
+        val allSlots = yesterday + today + tomorrow + dayAfterTomorrow
+        for (slot in allSlots) {
             if (slot.id == 1 || slot.at > now) continue
             val minutes = gaps.getOrElse(slot.id) { 0 }
             if (minutes <= 0) continue
@@ -162,12 +183,7 @@ object Prayer {
         set(value) { displayConfig = displayConfig.copy(h24 = value) }
 
     fun compute(c: Context, now: Long = System.currentTimeMillis()): PrayerState {
-        val sp = c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE)
-        displayConfig = DisplayConfig(
-            h24 = sp.getBoolean("h24", false),
-            hijriOffsetDays = sp.getInt("hijri_offset", 0)
-        )
-        Loc.refresh(c)
+        loadDisplayConfig(c)
         val y = day(c, -1, now); val t = day(c, 0, now); val n = day(c, 1, now)
         val all = y + t + n
         val next = all.firstOrNull { it.at > now } ?: n.first()
@@ -176,12 +192,16 @@ object Prayer {
     }
 
     // 4.2.5: the formatter is cached per pattern instead of being built on every formatted time.
-    // (The app module's DateFormats cache is not visible here: :wear does not depend on :app.)
+    // Always sync timeZone to TimeZone.getDefault() so timezone changes take effect immediately.
     private val fmtCache = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
         override fun initialValue(): HashMap<String, SimpleDateFormat> = HashMap()
     }
-    private fun fmt(p: String, ms: Long): String =
-        fmtCache.get()!!.getOrPut(p) { SimpleDateFormat(p, Locale.ENGLISH) }.format(Date(ms))
+    private fun fmt(p: String, ms: Long): String {
+        val sdf = fmtCache.get()!!.getOrPut(p) { SimpleDateFormat(p, Locale.ENGLISH) }
+        val tz = TimeZone.getDefault()
+        if (sdf.timeZone != tz) sdf.timeZone = tz
+        return sdf.format(Date(ms))
+    }
 
     /** "05:32 ص" */
     fun time12(ms: Long): String {
@@ -227,14 +247,14 @@ object Prayer {
 
     /**
      * 4.2.5: the tile and every complication ask for the same three date strings several times per
-     * request (once per timeline entry). They only change with the day, the language and the Hijri
+     * request (once per timeline entry). They only change with the day, timezone, language and Hijri
      * offset, so they are memoised on exactly that.
      */
     private val dateTextCache = object : android.util.LruCache<String, String>(64) {}
     private fun localDay(ms: Long): Long =
         Math.floorDiv(ms + TimeZone.getDefault().getOffset(ms).toLong(), 86_400_000L)
     private fun cachedDate(kind: String, ms: Long, produce: () -> String): String {
-        val key = kind + "|" + localDay(ms) + "|" + Loc.en + "|" + displayConfig.hijriOffsetDays
+        val key = kind + "|" + localDay(ms) + "|" + TimeZone.getDefault().id + "|" + Loc.en + "|" + displayConfig.hijriOffsetDays
         dateTextCache.get(key)?.let { return it }
         val v = produce()
         dateTextCache.put(key, v)

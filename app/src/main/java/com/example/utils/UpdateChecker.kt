@@ -52,22 +52,33 @@ object UpdateChecker {
     /** The phone APK of the newest release: where to fetch it and what it must look like (size, sha256). */
     class Asset(val version: String, val url: String, val size: Long, val sha256: String?)
 
+    @Volatile
     var asset: Asset? = null
         private set
 
     @Volatile private var inFlight = false
 
+    private fun postUi(block: () -> Unit) {
+        val looper = try { android.os.Looper.getMainLooper() } catch (_: Throwable) { null }
+        if (looper == null || android.os.Looper.myLooper() === looper) block()
+        else android.os.Handler(looper).post(block)
+    }
+
     private fun sp(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun init(c: Context) {
         val p = sp(c)
-        allowed = p.getBoolean(K_ALLOWED, false)
-        auto = p.getBoolean(K_AUTO, true)
+        val isAllowed = p.getBoolean(K_ALLOWED, false)
+        val isAuto = p.getBoolean(K_AUTO, true)
         val known = p.getString(K_LATEST, null)
         // With the automatic check off, an old finding is not shown again on its own.
-        if (allowed && auto && known != null && newer(known, currentVersion(c))) {
-            state = State.Available(known)
-            asset = storedAsset(p, known)
+        val foundAvailable = isAllowed && isAuto && known != null && newer(known, currentVersion(c))
+        val stored = if (foundAvailable) storedAsset(p, known!!) else null
+        if (foundAvailable) asset = stored
+        postUi {
+            allowed = isAllowed
+            auto = isAuto
+            if (foundAvailable) state = State.Available(known!!)
         }
         UpdateFlow.init(c)
     }
@@ -77,8 +88,8 @@ object UpdateChecker {
         return Asset(version, url, p.getLong(K_SIZE, 0L), p.getString(K_SHA, null))
     }
 
-    fun setAllowed(c: Context, on: Boolean) { sp(c).edit().putBoolean(K_ALLOWED, on).apply(); allowed = on }
-    fun setAuto(c: Context, on: Boolean) { sp(c).edit().putBoolean(K_AUTO, on).apply(); auto = on }
+    fun setAllowed(c: Context, on: Boolean) { sp(c).edit().putBoolean(K_ALLOWED, on).apply(); postUi { allowed = on } }
+    fun setAuto(c: Context, on: Boolean) { sp(c).edit().putBoolean(K_AUTO, on).apply(); postUi { auto = on } }
 
     fun currentVersion(c: Context): String = try {
         c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
@@ -99,7 +110,7 @@ object UpdateChecker {
     private fun run(c: Context) {
         if (inFlight) return
         inFlight = true
-        state = State.Checking
+        postUi { state = State.Checking }
         val app = c.applicationContext
         thread(name = "update-check", isDaemon = true) {
             var next: State = State.Failed
@@ -133,9 +144,10 @@ object UpdateChecker {
                 android.util.Log.w("UpdateChecker", "check failed", t)
             } finally {
                 try { conn?.disconnect() } catch (_: Throwable) {}
+                inFlight = false
             }
-            state = next
-            inFlight = false
+            val finalState = next
+            postUi { state = finalState }
         }
     }
 

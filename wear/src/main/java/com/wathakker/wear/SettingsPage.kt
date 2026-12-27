@@ -200,7 +200,6 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
     var locMode by remember { mutableIntStateOf(Settings.locMode(ctx)) }
     var perm by remember { mutableIntStateOf(0) }
     var activeGpsSignal by remember { mutableStateOf<android.os.CancellationSignal?>(null) }
-    DisposableEffect(Unit) { onDispose { activeGpsSignal?.cancel(); activeGpsSignal = null } }
     val triggerGps = {
         activeGpsSignal?.cancel()
         activeGpsSignal = refreshGps(ctx)
