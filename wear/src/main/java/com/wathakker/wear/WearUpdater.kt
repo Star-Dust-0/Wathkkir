@@ -48,8 +48,9 @@ object WearUpdater {
         private set
 
     private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
-    private fun setState(next: State) {
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+    private fun postState(next: State) {
+        val mainLooper = try { android.os.Looper.getMainLooper() } catch (_: Throwable) { null }
+        if (mainLooper == null || android.os.Looper.myLooper() == mainLooper) {
             state = next
         } else {
             mainHandler.post { state = next }
@@ -81,7 +82,7 @@ object WearUpdater {
     fun check(c: Context) {
         if (inFlight || running) return
         inFlight = true
-        setState(State.Checking)
+        postState(State.Checking)
         val app = c.applicationContext
         thread(name = "wear-update-check", isDaemon = true) {
             var next: State = State.Failed
@@ -121,7 +122,7 @@ object WearUpdater {
             } finally {
                 try { conn?.disconnect() } catch (_: Throwable) {}
             }
-            setState(next)
+            postState(next)
             inFlight = false
         }
     }
@@ -136,11 +137,11 @@ object WearUpdater {
         if (a.sha256.isNullOrBlank()) {
             // Without a digest there is nothing to verify the download against, so it is not offered.
             android.util.Log.w("WearUpdater", "refusing update without sha256 digest")
-            setState(State.Failed)
+            postState(State.Failed)
             return
         }
         running = true
-        setState(State.Downloading(0))
+        postState(State.Downloading(0))
         thread(name = "wear-update-download", isDaemon = true) {
             val part = File(dir(app), "Wathkkir-watch-${a.version}.apk.part")
             val out = fileFor(app, a.version)
@@ -167,7 +168,7 @@ object WearUpdater {
                             if (n < 0) break
                             os.write(buf, 0, n); md.update(buf, 0, n); done += n
                             val pct = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else 0
-                            if (pct != lastPct) { lastPct = pct; setState(State.Downloading(pct)) }
+                            if (pct != lastPct) { lastPct = pct; postState(State.Downloading(pct)) }
                         }
                     }
                 }
@@ -177,12 +178,12 @@ object WearUpdater {
                 if (!verifyApkSignature(app, part)) throw SecurityException("APK signature mismatch")
                 if (out.exists()) out.delete()
                 if (!part.renameTo(out)) throw IllegalStateException("could not store the file")
-                setState(State.Ready(a.version))
+                postState(State.Ready(a.version))
                 install(app, out)
             } catch (t: Throwable) {
                 part.delete()
                 android.util.Log.w("WearUpdater", "download failed", t)
-                setState(State.Failed)
+                postState(State.Failed)
             } finally {
                 try { conn?.disconnect() } catch (_: Throwable) {}
                 current = null
