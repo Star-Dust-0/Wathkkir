@@ -52,6 +52,7 @@ class CirclesActivity : ComponentActivity() {
         lifecycle.addObserver(ambientObserver)
         Settings.load(this)
         LocationSync.refresh(this)
+        requestComplicationsIfDue(this)
         setContent {
             val ctx = LocalContext.current
             val lifecycleOwner = LocalLifecycleOwner.current
@@ -68,7 +69,7 @@ class CirclesActivity : ComponentActivity() {
                     }
                 }
             }
-            val state = remember(now / 60_000L) { Prayer.compute(ctx, now) }
+            val state = remember(now / 60_000L, langTick, wearPrefsTick) { Prayer.compute(ctx, now) }
             CompositionLocalProvider(LocalLayoutDirection provides if (Loc.en) LayoutDirection.Ltr else LayoutDirection.Rtl) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     CirclesPage(state, now, maxWidth.value, true, Color.Black.copy(alpha = 0.8f), isAmbient)

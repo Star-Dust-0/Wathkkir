@@ -129,9 +129,11 @@ object Adhan {
         Loc.refresh(c)
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val isFull = fullScreen(c)
-        // With the full-screen alert AdhanActivity plays the sound and the vibration itself, so the
-        // channel that posts the notification stays silent: no double ring and no double buzz.
-        val channel = ensureChannel(c, sound = soundEnabled(c) && !isFull, vibrate = vibrateEnabled(c) && !isFull)
+        val canFull = isFull && (Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
+        // With an active full-screen alert AdhanActivity plays sound and vibration itself, so the
+        // channel stays silent (no double ring/buzz). If full-screen intent permission is denied on
+        // Wear OS 5+ (API 34+), fall back to the audible/vibrating notification channel.
+        val channel = ensureChannel(c, sound = soundEnabled(c) && !canFull, vibrate = vibrateEnabled(c) && !canFull)
         val i = Intent(c, AdhanActivity::class.java).putExtra("id", id).putExtra("at", at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val open = PendingIntent.getActivity(c, 7002, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val name = Prayer.names[id.coerceIn(0, 5)]
@@ -140,37 +142,59 @@ object Adhan {
         val b = Notification.Builder(c, channel).setSmallIcon(R.mipmap.ic_launcher).setContentTitle(T("حان موعد أذان ", "Time for adhan: ") + name)
             .setCategory(Notification.CATEGORY_ALARM).setContentIntent(open).setAutoCancel(true)
             .setTimeoutAfter(300_000)
-        if (isFull) b.setFullScreenIntent(open, true)
+        if (canFull) b.setFullScreenIntent(open, true)
         nm.notify(7000 + id, b.build())
         c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putLong("adhan_last_fire", System.currentTimeMillis()).apply()
-        if (isFull) { try { c.startActivity(i) } catch (_: Throwable) {} }
+        if (canFull) { try { c.startActivity(i) } catch (_: Throwable) {} }
     }
 }
 
 class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putLong("adhan_last_receive", System.currentTimeMillis()).apply()
-        if (i.hasExtra("id")) {
-            // ignore a stale alarm delivered long after its time (e.g. phone was off)
-            val at = i.getLongExtra("at", 0L)
-            if (Adhan.enabled(c) && System.currentTimeMillis() - at < 5 * 60_000L) Adhan.fire(c, i.getIntExtra("id", 0), at)
+        val app = c.applicationContext
+        val pending = goAsync()
+        PrayerComplicationService.complicationExecutor.execute {
+            try {
+                app.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putLong("adhan_last_receive", System.currentTimeMillis()).apply()
+                if (i.hasExtra("id")) {
+                    // ignore a stale alarm delivered long after its time (e.g. watch was off)
+                    val at = i.getLongExtra("at", 0L)
+                    if (Adhan.enabled(app) && System.currentTimeMillis() - at < 5 * 60_000L) Adhan.fire(app, i.getIntExtra("id", 0), at)
+                }
+                Adhan.schedule(app)
+                // Prayer transition just happened: refresh complications & tile at zero extra wakeups.
+                try { requestAllComplications(app) } catch (_: Throwable) {}
+                try { androidx.wear.tiles.TileService.getUpdater(app).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
+                try { PrayerComplicationService.scheduleNextBoundary(app, force = true) } catch (_: Throwable) {}
+            } finally {
+                try { pending.finish() } catch (_: Throwable) {}
+            }
         }
-        Adhan.schedule(c)
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
-    // BOOT_COMPLETED / MY_PACKAGE_REPLACED / TIME_SET / TIMEZONE_CHANGED (manifest). With
-    // UPDATE_PERIOD_SECONDS=0 the host never re-queries on its own, so time and timezone
-    // changes push an immediate refresh; main_complication_refresh_seconds=21600 (6h)
-    // remains the safety-net refresh interval.
+    // BOOT_COMPLETED / MY_PACKAGE_REPLACED / TIME_SET / TIMEZONE_CHANGED / DATE_CHANGED / LOCALE_CHANGED.
+    // Pushes immediate complication & tile refresh and re-arms both Adhan and complication boundary alarms.
     override fun onReceive(c: Context, i: Intent) {
         val action = i.action ?: return
         if (action !in ALLOWED_ACTIONS) return
-        android.util.Log.i("WathakkerCd", "bootreceiver action=$action")
-        requestAllComplications(c)
-        try { androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
-        Adhan.schedule(c)
+        val app = c.applicationContext
+        val pending = goAsync()
+        PrayerComplicationService.complicationExecutor.execute {
+            try {
+                android.util.Log.i("WathakkerCd", "bootreceiver action=$action")
+                requestAllComplications(app)
+                try { androidx.wear.tiles.TileService.getUpdater(app).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
+                Adhan.schedule(app)
+                PrayerComplicationService.scheduleNextBoundary(app, force = true)
+                if ((action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) && Settings.locMode(app) == 1) {
+                    refreshGps(app)
+                }
+            } finally {
+                try { pending.finish() } catch (_: Throwable) {}
+            }
+        }
     }
 
     private companion object {
@@ -178,7 +202,9 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED
         )
     }
 }
