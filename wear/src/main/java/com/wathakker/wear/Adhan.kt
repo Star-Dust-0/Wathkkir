@@ -5,6 +5,7 @@ import android.app.AlarmManager
 import android.media.AudioAttributes
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.net.Uri
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -74,13 +75,86 @@ object Adhan {
         else -> CH_SILENT
     }
 
-    /** Creates the channel for these switches. Idempotent: an existing channel keeps its settings. */
-    private fun ensureChannel(c: Context, sound: Boolean, vibrate: Boolean): String {
+    /**
+     * 2.1.6: the channel an alert starts on. A full-screen alert starts silent because AdhanActivity
+     * plays the sound and vibration itself, so the alert never double-rings.
+     */
+    internal fun initialChannel(isFull: Boolean, sound: Boolean, vibrate: Boolean) =
+        channelFor(sound && !isFull, vibrate && !isFull)
+
+    /** 2.1.6: the exact alert time of the last AdhanActivity that actually opened, or -1. */
+    internal val lastActivityAt = java.util.concurrent.atomic.AtomicLong(-1L)
+
+    /** 2.1.6: the audible fallback is due only when no AdhanActivity opened for this exact alert. */
+    internal fun fallbackDue(lastActivityAt: Long, at: Long) = lastActivityAt != at
+
+    /** 2.1.6: only Wear OS 5+ builds that deny the full-screen intent need the fallback. */
+    internal fun needsFallbackCheck(c: Context): Boolean {
+        if (!fullScreen(c)) return false
+        if (Build.VERSION.SDK_INT < 34) return false
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return !nm.canUseFullScreenIntent()
+    }
+
+    /** 2.1.6: whether this build may show a full-screen intent (always true below API 34). */
+    fun canUseFullScreenIntent(c: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return true
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return nm.canUseFullScreenIntent()
+    }
+
+    /** 2.1.6: the system screen that grants full-screen intents, or null when this build has none. */
+    fun fullScreenIntentSettingsIntent(c: Context): Intent? {
+        if (Build.VERSION.SDK_INT < 34) return null
+        val i = Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${c.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return if (i.resolveActivity(c.packageManager) != null) i else null
+    }
+
+    /** 2.1.6: opens the full-screen intent screen, falling back to the app's own details page. */
+    fun openFullScreenIntentSettings(c: Context) {
+        val i = fullScreenIntentSettingsIntent(c)
+            ?: Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { c.startActivity(i) } catch (_: Throwable) {}
+    }
+
+    /** 2.1.6: the last-resort audible alert, posted only when AdhanActivity never opened. */
+    internal fun postAudibleFallbackIfNotShown(c: Context, id: Int, at: Long) {
+        if (!fallbackDue(lastActivityAt.get(), at)) return
+        if (!soundEnabled(c) && !vibrateEnabled(c)) return
+        Loc.refresh(c)
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = ensureChannel(c, sound = soundEnabled(c), vibrate = vibrateEnabled(c))
+        val i = Intent(c, AdhanActivity::class.java)
+            .putExtra("id", id)
+            .putExtra("at", at)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val open = PendingIntent.getActivity(c, 7002, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val name = Prayer.names[id.coerceIn(0, 5)]
+        val b = Notification.Builder(c, channel)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(T("حان موعد أذان ", "Time for adhan: ") + name)
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setTimeoutAfter(300_000)
+            .setFullScreenIntent(open, true)
+        nm.notify(7000 + id, b.build())
+    }
+
+    /**
+     * Creates the channel for these switches. Idempotent: an existing channel keeps its settings.
+     * [isFull] selects the silent channel a full-screen alert starts on; the switches still describe
+     * what AdhanActivity plays itself.
+     */
+    private fun ensureChannel(c: Context, sound: Boolean, vibrate: Boolean, isFull: Boolean = false): String {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         try { nm.deleteNotificationChannel(LEGACY_CHANNEL) } catch (_: Throwable) {}
-        val id = channelFor(sound, vibrate)
+        val audible = !isFull
+        val id = initialChannel(isFull, sound, vibrate)
         val ch = NotificationChannel(id, T("تنبيه الأذان", "Adhan alert"), NotificationManager.IMPORTANCE_HIGH)
-        if (sound) {
+        if (sound && audible) {
             ch.setSound(
                 RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 AudioAttributes.Builder()
@@ -91,7 +165,7 @@ object Adhan {
         } else {
             ch.setSound(null, null)
         }
-        if (vibrate) { ch.enableVibration(true); ch.vibrationPattern = VIBRATION } else { ch.enableVibration(false); ch.vibrationPattern = null }
+        if (vibrate && audible) { ch.enableVibration(true); ch.vibrationPattern = VIBRATION } else { ch.enableVibration(false); ch.vibrationPattern = null }
         nm.createNotificationChannel(ch)
         return id
     }
@@ -129,11 +203,12 @@ object Adhan {
         Loc.refresh(c)
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val isFull = fullScreen(c)
-        val canFull = isFull && (Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
-        // With an active full-screen alert AdhanActivity plays sound and vibration itself, so the
-        // channel stays silent (no double ring/buzz). If full-screen intent permission is denied on
-        // Wear OS 5+ (API 34+), fall back to the audible/vibrating notification channel.
-        val channel = ensureChannel(c, sound = soundEnabled(c) && !canFull, vibrate = vibrateEnabled(c) && !canFull)
+        // 2.1.6: the launch no longer waits for canUseFullScreenIntent(). Wear OS 5+ reports it as
+        // denied for a sideloaded APK, and gating on it is what turned the 2.1.5 alert into a plain
+        // notification. A full-screen alert still starts on the silent channel, because AdhanActivity
+        // rings and buzzes itself; if that activity never opens, AdhanReceiver upgrades this same
+        // notification to the audible channel a moment later, so the alert is never silent either.
+        val channel = ensureChannel(c, sound = soundEnabled(c), vibrate = vibrateEnabled(c), isFull = isFull)
         val i = Intent(c, AdhanActivity::class.java).putExtra("id", id).putExtra("at", at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val open = PendingIntent.getActivity(c, 7002, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val name = Prayer.names[id.coerceIn(0, 5)]
@@ -142,30 +217,47 @@ object Adhan {
         val b = Notification.Builder(c, channel).setSmallIcon(R.mipmap.ic_launcher).setContentTitle(T("حان موعد أذان ", "Time for adhan: ") + name)
             .setCategory(Notification.CATEGORY_ALARM).setContentIntent(open).setAutoCancel(true)
             .setTimeoutAfter(300_000)
-        if (canFull) b.setFullScreenIntent(open, true)
+        if (isFull) b.setFullScreenIntent(open, true)
         nm.notify(7000 + id, b.build())
         c.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putLong("adhan_last_fire", System.currentTimeMillis()).apply()
-        if (canFull) { try { c.startActivity(i) } catch (_: Throwable) {} }
+        if (isFull) { try { c.startActivity(i) } catch (_: Throwable) {} }
     }
 }
 
 class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val app = c.applicationContext
+        // 2.1.6: fire here, synchronously, with the receiver's own Context, before the broadcast
+        // returns. 2.1.5 moved Adhan.fire onto the complication executor, which pushed the
+        // full-screen launch past the alarm broadcast's dispatch window.
+        var fired = false
+        var firedId = 0
+        var firedAt = 0L
+        if (i.hasExtra("id")) {
+            val at = i.getLongExtra("at", 0L)
+            // ignore a stale alarm delivered long after its time (e.g. watch was off)
+            if (Adhan.enabled(c) && System.currentTimeMillis() - at < 5 * 60_000L) {
+                firedId = i.getIntExtra("id", 0)
+                firedAt = at
+                Adhan.fire(c, firedId, firedAt)
+                fired = true
+            }
+        }
         val pending = goAsync()
         PrayerComplicationService.complicationExecutor.execute {
             try {
                 app.getSharedPreferences("wear_prefs", Context.MODE_PRIVATE).edit().putLong("adhan_last_receive", System.currentTimeMillis()).apply()
-                if (i.hasExtra("id")) {
-                    // ignore a stale alarm delivered long after its time (e.g. watch was off)
-                    val at = i.getLongExtra("at", 0L)
-                    if (Adhan.enabled(app) && System.currentTimeMillis() - at < 5 * 60_000L) Adhan.fire(app, i.getIntExtra("id", 0), at)
-                }
                 Adhan.schedule(app)
                 // Prayer transition just happened: refresh complications & tile at zero extra wakeups.
                 try { requestAllComplications(app) } catch (_: Throwable) {}
                 try { androidx.wear.tiles.TileService.getUpdater(app).requestUpdate(PrayerTileService::class.java) } catch (_: Throwable) {}
                 try { PrayerComplicationService.scheduleNextBoundary(app, force = true) } catch (_: Throwable) {}
+                // 2.1.6: give AdhanActivity a moment to open. If it did not, upgrade the notification
+                // to the audible channel so a blocked full-screen launch is never silent.
+                if (fired && Adhan.needsFallbackCheck(app)) {
+                    try { Thread.sleep(1500L) } catch (_: InterruptedException) {}
+                    Adhan.postAudibleFallbackIfNotShown(app, firedId, firedAt)
+                }
             } finally {
                 try { pending.finish() } catch (_: Throwable) {}
             }
@@ -222,6 +314,8 @@ class AdhanActivity : ComponentActivity() {
         Prayer.h24 = getSharedPreferences("wear_prefs", MODE_PRIVATE).getBoolean("h24", false)
         val id = intent.getIntExtra("id", 0).coerceIn(0, 5)
         val at = intent.getLongExtra("at", System.currentTimeMillis())
+        // 2.1.6: tell Adhan the full-screen alert really opened, so the audible fallback stands down.
+        Adhan.lastActivityAt.set(at)
         playFeedback()
         setContent { AdhanScreen(id, at) { finish() } }
     }

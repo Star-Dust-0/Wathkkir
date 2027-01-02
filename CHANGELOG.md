@@ -1,4 +1,24 @@
-# Changelog — سجل التغييرات
+## [Watch 2.1.6] — 2027-01-02 (Hotfix: full-screen adhan on Wear OS 5+)
+
+### إصلاح عاجل في 2.1.6 (تطبيق الساعة)
+
+**تطبيق الساعة (Wear OS 2.1.6) — استعادة تنبيه الأذان بملء الشاشة**
+- **استعادة الشاشة الكاملة على Wear OS 5+ (API 34+)**: لم يعد إطلاق `AdhanActivity` (ولا تسجيل نية ملء الشاشة) مشروطًا بـ `canUseFullScreenIntent()`، التي تعيد `false` افتراضيًا للتطبيقات المثبّتة يدويًا على الساعات الحديثة، وهي سبب ظهور أذان 2.1.5 كإشعار عادي مع زر «فتح التطبيق». عند اختيار «تنبيه إشعار بملء الشاشة» تُسجَّل نية ملء الشاشة دائمًا ويُحاول فتح الشاشة مباشرة.
+- **تشغيل `Adhan.fire()` فورًا داخل `AdhanReceiver.onReceive()`**: بدلًا من تنفيذها على منفّذ الإضافات كما في 2.1.5، حتى يبقى إطلاق الشاشة داخل نافذة إرسال منبّه `AlarmManager`؛ ويظل جدولة الأذان التالي وتحديث الإضافات والبلاطة وحدود الإقامة في الخلفية عبر `goAsync()`.
+- **تنبيه صوتي/اهتزازي احتياطي بلا ازدواج ولا صمت**: تُسجَّل `AdhanActivity` وقت التنبيه عند فتحها، وإذا لم تُفتح خلال ١.٥ ثانية على API 34+ عند رفض إذن ملء الشاشة يُرقّى الإشعار نفسه (المعرّف `7000 + id`) إلى قناة الصوت/الاهتزاز. فإذا نجح فتح الشاشة يبقى كل شيء صامتًا هناك ويرنّ مرة واحدة فقط، وإذا حجبه النظام لا يبقى الأذان صامتًا.
+- **صف إذن «التنبيه بملء الشاشة» في إعدادات الساعة**: يظهر في صفحة الأذونات على API 34+ فقط وعند وجود شاشة النظام المخصصة، ويعرض «مسموح»/«غير مسموح» ويفتحها عند الضغط، ويتحدث تلقائيًا عند العودة من إعدادات النظام.
+- **اختبارات وحدة لسياسة التنبيه**: `channelFor` لكل تركيبة صوت/اهتزاز، وقناة البدء لنمطي التنبيه، وحارس التنبيه الاحتياطي (يُتخطى عندما تُفتح الشاشة، ويُستحق عندما لا تُفتح).
+
+### Watch 2.1.6 Hotfix
+
+**Watch App (Wear OS 2.1.6) — Full-Screen Adhan Restored**
+- **Full-screen alert restored on Wear OS 5+ (API 34+)**: launching `AdhanActivity` and attaching the full-screen intent no longer depend on `canUseFullScreenIntent()`, which reports `false` by default for sideloaded APKs on current watches and is what made the 2.1.5 alert arrive as a plain notification with "Open app". With "Full-screen notification alert" selected, the intent is always attached and the screen is opened directly.
+- **`Adhan.fire()` runs immediately inside `AdhanReceiver.onReceive()`** instead of on the complication executor as in 2.1.5, so the launch stays inside the `AlarmManager` broadcast's dispatch window. Next-alarm scheduling, complication and tile refresh and the iqama boundary alarm still run in the background through `goAsync()`.
+- **Audible fallback with no double alert and no silence**: `AdhanActivity` records the alert time when it opens. If it has not opened within 1.5 s on API 34+ while the full-screen permission is denied, the same notification (`7000 + id`) is upgraded to the sound/vibration channel. When the screen does open, the activity is the only thing that rings; when the system blocks it, the alert is never silent.
+- **New "Full-screen alerts" permission row** in Wear Settings, on API 34+ devices that expose the system screen only, showing Allowed / Not allowed and opening that screen on tap, refreshed automatically on return.
+- **Unit tests for the alert policy**: `channelFor` for all four switch pairs, the initial channel for both alert styles, and the fallback guard (skipped when the activity opened, due when it did not).
+
+---
 
 ## [Phone 4.2.6 / Watch 2.1.5] — 2026-12-27 (Reliability, Alerts & Wear Complication Fix)
 

@@ -492,6 +492,18 @@ fun SettingsContent(sub: Int, w: Float, go: (Int) -> Unit, rootListState: Transf
                             if (!installOk) WearUpdater.openUnknownSources(ctx)
                         })
                     }
+                    item {
+                        // 2.1.6: on Wear OS 5+ a sideloaded APK is not granted full-screen intents by
+                        // default. The row appears only where the system screen exists, and the
+                        // ON_RESUME observer above re-reads it on the way back.
+                        val fsiIntent = remember(ctx) { Adhan.fullScreenIntentSettingsIntent(ctx) }
+                        if (fsiIntent != null) {
+                            val fsiOk = perm >= 0 && Adhan.canUseFullScreenIntent(ctx)
+                            M3RowButton(w, T("التنبيه بملء الشاشة", "Full-screen alerts"), if (fsiOk) T("مسموح", "Allowed") else T("غير مسموح", "Not allowed"), {
+                                if (!fsiOk) Adhan.openFullScreenIntentSettings(ctx)
+                            })
+                        }
+                    }
                     item { Spacer(Modifier.height((w * 0.12f).dp)) }
                 }
             }
