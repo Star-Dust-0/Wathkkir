@@ -126,7 +126,7 @@
 
     'dl.eyebrow': 'Download',
     'dl.title': 'Version 4.2.6',
-    'dl.published': 'Published 27 December 2026',
+    'dl.published': 'Published 2 January 2027',
     'dl.phone': 'Phone app',
     'dl.phoneSize': '14.8 MB \u00b7 Android',
     'dl.watch': 'Watch app',
